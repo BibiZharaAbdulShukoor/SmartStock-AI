@@ -18,6 +18,7 @@ import AIAssistantPage from "../pages/admin/AIAssistantPage";
 import StaffPage from "../pages/admin/StaffPage";
 import NotificationsPage from "../pages/admin/NotificationsPage";
 import SettingsPage from "../pages/admin/SettingsPage";
+import ForgotPasswordPage from "../pages/public/ForgotPasswordPage"
 
 function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
 
       <Route path="/signup" element={<SignUpPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
       <Route path="/admin" element={<AdminLayout />}>

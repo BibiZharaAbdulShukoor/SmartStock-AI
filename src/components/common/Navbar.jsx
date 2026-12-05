@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Menu, X, Search } from "lucide-react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
+
+import ThemeSwitcher from "../ThemeSwitcher";
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -41,11 +43,10 @@ function Navbar() {
             <a
               key={link.name}
               href={link.href}
-              className={`relative whitespace-nowrap text-[15px] font-medium transition-colors duration-200 ${
-                link.active
-                  ? "text-[#A97928]"
-                  : "text-[#171412] hover:text-[#B98735]"
-              }`}
+              className={`relative whitespace-nowrap text-[15px] font-medium transition-colors duration-200 ${link.active
+                ? "text-[#A97928]"
+                : "text-[#171412] hover:text-[#B98735]"
+                }`}
             >
               {link.name}
 
@@ -87,6 +88,9 @@ function Navbar() {
             />
           </div>
 
+          {/* Theme Switcher */}
+          <ThemeSwitcher />
+
           {/* Login */}
           <a
             href="/login"
@@ -103,6 +107,7 @@ function Navbar() {
             Sign Up
           </a>
         </div>
+
 
         {/* Mobile Menu Button */}
         <button
@@ -130,6 +135,11 @@ function Navbar() {
             <Search size={18} className="shrink-0 text-[#171412]" />
           </div>
 
+
+          {/* Mobile Theme Switcher */}
+          <div className="mb-3 flex justify-end">
+            <ThemeSwitcher />
+          </div>
           {/* Mobile Links */}
           <div className="flex flex-col">
             {navLinks.map((link) => (
@@ -137,11 +147,10 @@ function Navbar() {
                 key={link.name}
                 href={link.href}
                 onClick={closeMenu}
-                className={`border-b border-[#E9DED5] py-3 text-sm font-medium ${
-                  link.active
-                    ? "text-[#A97928]"
-                    : "text-[#292521] hover:text-[#B98735]"
-                }`}
+                className={`border-b border-[#E9DED5] py-3 text-sm font-medium ${link.active
+                  ? "text-[#A97928]"
+                  : "text-[#292521] hover:text-[#B98735]"
+                  }`}
               >
                 {link.name}
               </a>
