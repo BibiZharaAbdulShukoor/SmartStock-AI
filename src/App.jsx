@@ -3,16 +3,18 @@ import { Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 
 import LandingPage from "./pages/public/LandingPage";
+
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
-<<<<<<< Updated upstream
+import LoginPage from "./pages/public/LoginPage";
+import ForgotPasswordPage from "./pages/public/ForgotPasswordPage";
+
 
 function App() {
   return (
     <Routes>
       {/* Landing Page */}
       <Route path="/" element={<LandingPage />} />
-=======
 import LoginPage from "./pages/public/LoginPage";
 import ForgotPasswordPage from "./pages/public/ForgotPasswordPage";
 
@@ -25,9 +27,17 @@ function App() {
 
         {/* Public Pages */}
         <Route path="/login" element={<LoginPage />} />
->>>>>>> Stashed changes
 
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+      {/* Public Pages */}
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage />}
+      />
+
 
         {/* Admin Dashboard */}
         <Route path="/admin" element={<DashboardLayout />}>

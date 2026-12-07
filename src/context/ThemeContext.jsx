@@ -1,15 +1,15 @@
+
 import { createContext, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("smartstock-theme") || "light",
-  );
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("smartstock-theme") || "light";
+  });
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.body.dataset.theme = theme;
+    document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("smartstock-theme", theme);
   }, [theme]);
 
