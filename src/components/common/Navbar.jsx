@@ -3,7 +3,6 @@ import { Menu, X, Search } from "lucide-react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 import ThemeSwitcher from "../ThemeSwitcher";
 
-import ThemeSwitcher from "../ThemeSwitcher";
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
