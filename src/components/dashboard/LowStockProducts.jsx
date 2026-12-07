@@ -1,4 +1,4 @@
-/*import { AlertTriangle, Shirt, ArrowUpRight } from "lucide-react";
+import { AlertTriangle, Shirt, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 function LowStockProducts({ products = [] }) {
@@ -9,25 +9,42 @@ function LowStockProducts({ products = [] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
+    <div
+      className="h-full w-full overflow-hidden rounded-2xl border shadow-sm transition-colors duration-300"
+      style={{
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
+        boxShadow: "var(--shadow)",
+      }}
+    >
+      <div
+        className="flex items-center justify-between gap-3 border-b p-4 sm:p-5"
+        style={{ borderColor: "var(--border)" }}
+      >
         <div>
           <div className="flex items-center gap-2">
-            <AlertTriangle size={19} className="text-orange-500" />
+            <AlertTriangle size={19} style={{ color: "var(--primary)" }} />
 
-            <h2 className="text-lg font-bold text-[#111827]">
-              Low Stock Products
+            <h2
+              className="text-lg font-bold"
+              style={{ color: "var(--heading)" }}
+            >
+              Low Stock Dresses
             </h2>
           </div>
 
-          <p className="mt-1 text-xs text-gray-500">
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Dresses that need attention
           </p>
         </div>
 
         <Link
           to="/admin/inventory"
-          className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#0CA0C7] hover:text-[#087D9C]"
+          className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold transition-colors"
+          style={{ color: "var(--primary)" }}
         >
           View All
           <ArrowUpRight size={16} />
@@ -36,48 +53,81 @@ function LowStockProducts({ products = [] }) {
 
       {products.length === 0 ? (
         <div className="px-5 py-12 text-center">
-          <Shirt size={30} className="mx-auto text-gray-300" />
+          <Shirt
+            size={30}
+            className="mx-auto"
+            style={{ color: "var(--champagne)" }}
+          />
 
-          <p className="mt-3 text-sm font-medium text-gray-600">
+          <p
+            className="mt-3 text-sm font-medium"
+            style={{ color: "var(--heading)" }}
+          >
             No low-stock products
           </p>
 
-          <p className="mt-1 text-xs text-gray-400">
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Your inventory has no low-stock alerts.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div>
           {products.map((product, index) => {
             const quantity = getQuantity(product);
 
             return (
               <div
                 key={product.id ?? product._id ?? index}
-                className="flex items-center justify-between gap-3 p-5 transition-colors hover:bg-gray-50"
+                className="flex items-center justify-between gap-3 border-b p-4 transition-colors duration-200 last:border-b-0 sm:p-5"
+                style={{ borderColor: "var(--border)" }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = "var(--light-beige)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="shrink-0 rounded-xl bg-orange-50 p-3 text-orange-500">
+                  <div
+                    className="shrink-0 rounded-xl p-3"
+                    style={{
+                      backgroundColor: "var(--light-beige)",
+                      color: "var(--primary)",
+                    }}
+                  >
                     <Shirt size={21} />
                   </div>
 
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-gray-800">
+                    <p
+                      className="truncate text-sm font-semibold"
+                      style={{ color: "var(--heading)" }}
+                    >
                       {product.name ?? product.title ?? "Unnamed Dress"}
                     </p>
 
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p
+                      className="mt-1 text-xs"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       {product.category ?? "Uncategorized"}
                     </p>
                   </div>
                 </div>
 
                 <span
-                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${
-                    quantity === 0
-                      ? "bg-red-50 text-red-600"
-                      : "bg-orange-50 text-orange-600"
-                  }`}
+                  className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor:
+                      quantity === 0 ? "var(--border)" : "var(--light-beige)",
+                    color:
+                      quantity === 0
+                        ? "var(--text-secondary)"
+                        : "var(--primary)",
+                  }}
                 >
                   {quantity === 0 ? "Out of stock" : `${quantity} left`}
                 </span>
@@ -90,4 +140,4 @@ function LowStockProducts({ products = [] }) {
   );
 }
 
-export default LowStockProducts;*/
+export default LowStockProducts;

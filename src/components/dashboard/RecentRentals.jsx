@@ -1,4 +1,4 @@
-/*import { CalendarDays, ArrowUpRight } from "lucide-react";
+import { CalendarDays, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 function RecentRentals({ rentals = [] }) {
@@ -6,18 +6,30 @@ function RecentRentals({ rentals = [] }) {
     const value = String(status ?? "").toLowerCase();
 
     if (["active", "ongoing", "rented"].includes(value)) {
-      return "bg-green-50 text-green-600";
+      return {
+        backgroundColor: "rgba(34, 197, 94, 0.12)",
+        color: "#22C55E",
+      };
     }
 
     if (["pending", "reserved"].includes(value)) {
-      return "bg-orange-50 text-orange-600";
+      return {
+        backgroundColor: "var(--light-beige)",
+        color: "var(--primary)",
+      };
     }
 
     if (["returned", "completed"].includes(value)) {
-      return "bg-sky-50 text-[#0CA0C7]";
+      return {
+        backgroundColor: "var(--light-beige)",
+        color: "var(--champagne)",
+      };
     }
 
-    return "bg-gray-100 text-gray-600";
+    return {
+      backgroundColor: "var(--border)",
+      color: "var(--text-secondary)",
+    };
   }
 
   function formatDate(value) {
@@ -35,20 +47,42 @@ function RecentRentals({ rentals = [] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
+    <div
+      className="h-full w-full overflow-hidden rounded-2xl border p-4 shadow-sm transition-colors duration-300 sm:p-5"
+      style={{
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
+        boxShadow: "var(--shadow)",
+      }}
+    >
+      <div
+        className="flex items-center justify-between gap-3 border-b p-5"
+        style={{ borderColor: "var(--border)" }}
+      >
         <div>
           <div className="flex items-center gap-2">
-            <CalendarDays size={19} className="text-[#0CA0C7]" />
-            <h2 className="text-lg font-bold text-[#111827]">Recent Rentals</h2>
+            <CalendarDays size={19} style={{ color: "var(--primary)" }} />
+
+            <h2
+              className="text-lg font-bold"
+              style={{ color: "var(--heading)" }}
+            >
+              Recent Rentals
+            </h2>
           </div>
 
-          <p className="mt-1 text-xs text-gray-500">Latest rental activities</p>
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Latest rental activities
+          </p>
         </div>
 
         <Link
           to="/admin/rentals"
-          className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#0CA0C7] hover:text-[#087D9C]"
+          className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold transition-colors"
+          style={{ color: "var(--primary)" }}
         >
           View All
           <ArrowUpRight size={16} />
@@ -57,19 +91,38 @@ function RecentRentals({ rentals = [] }) {
 
       {rentals.length === 0 ? (
         <div className="px-5 py-12 text-center">
-          <CalendarDays size={30} className="mx-auto text-gray-300" />
-          <p className="mt-3 text-sm font-medium text-gray-600">
+          <CalendarDays
+            size={30}
+            className="mx-auto"
+            style={{ color: "var(--champagne)" }}
+          />
+
+          <p
+            className="mt-3 text-sm font-medium"
+            style={{ color: "var(--heading)" }}
+          >
             No rentals yet
           </p>
-          <p className="mt-1 text-xs text-gray-400">
+
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
             New rental records will appear here.
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[570px] text-left">
-            <thead className="bg-gray-50">
-              <tr className="text-xs font-semibold text-gray-500">
+            <thead
+              style={{
+                backgroundColor: "var(--light-beige)",
+              }}
+            >
+              <tr
+                className="text-xs font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 <th className="px-5 py-3">Customer</th>
                 <th className="px-5 py-3">Dress</th>
                 <th className="px-5 py-3">Date</th>
@@ -77,7 +130,7 @@ function RecentRentals({ rentals = [] }) {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {rentals.map((rental, index) => {
                 const customer =
                   rental.customerName ??
@@ -97,29 +150,45 @@ function RecentRentals({ rentals = [] }) {
                 return (
                   <tr
                     key={rental.id ?? rental._id ?? index}
-                    className="text-sm transition-colors hover:bg-gray-50"
+                    className="border-b text-sm transition-colors duration-200 last:border-b-0"
+                    style={{ borderColor: "var(--border)" }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor =
+                        "var(--light-beige)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                    }}
                   >
-                    <td className="whitespace-nowrap px-5 py-4 font-medium text-gray-800">
+                    <td
+                      className="whitespace-nowrap px-5 py-4 font-medium"
+                      style={{ color: "var(--heading)" }}
+                    >
                       {typeof customer === "object"
                         ? (customer.name ?? "Unknown Customer")
                         : customer}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                    <td
+                      className="whitespace-nowrap px-5 py-4"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       {typeof dress === "object"
                         ? (dress.name ?? "Unknown Dress")
                         : dress}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-gray-500">
+                    <td
+                      className="whitespace-nowrap px-5 py-4"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       {formatDate(date)}
                     </td>
 
                     <td className="whitespace-nowrap px-5 py-4">
                       <span
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusStyle(
-                          rental.status,
-                        )}`}
+                        className="rounded-full px-3 py-1.5 text-xs font-semibold capitalize"
+                        style={getStatusStyle(rental.status)}
                       >
                         {rental.status ?? "Unknown"}
                       </span>
@@ -135,4 +204,4 @@ function RecentRentals({ rentals = [] }) {
   );
 }
 
-export default RecentRentals;*/
+export default RecentRentals;

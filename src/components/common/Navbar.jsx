@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Menu, X, Search } from "lucide-react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
+<<<<<<< Updated upstream
+=======
+import ThemeSwitcher from "../ThemeSwitcher";
+
+>>>>>>> Stashed changes
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -15,17 +20,16 @@ function Navbar() {
 
   const closeMenu = () => setIsMenuOpen(false);
 
+  const linkStyle =
+    "relative whitespace-nowrap text-[15px] font-medium text-[var(--heading)] transition-colors duration-200 hover:text-[var(--primary)]";
+
+  const inputStyle =
+    "m-0 h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-[var(--heading)] shadow-none outline-none placeholder:text-[var(--text-secondary)]";
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E9DED5] bg-[#FBF5EF]">
+    <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--surface)] transition-colors duration-300">
       {/* Main Navbar */}
-      <nav
-        className="flex h-[72px] w-full items-center justify-between"
-        style={{
-          paddingLeft: "5.55%",
-          paddingRight: "4.45%",
-          boxSizing: "border-box",
-        }}
-      >
+      <nav className="box-border flex h-[72px] w-full items-center justify-between pl-[5.55%] pr-[4.45%]">
         {/* Logo */}
         <a href="/" onClick={closeMenu} className="flex shrink-0 items-center">
           <img
@@ -41,16 +45,21 @@ function Navbar() {
             <a
               key={link.name}
               href={link.href}
+<<<<<<< Updated upstream
               className={`relative whitespace-nowrap text-[15px] font-medium transition-colors duration-200 ${
                 link.active
                   ? "text-[#A97928]"
                   : "text-[#171412] hover:text-[#B98735]"
+=======
+              className={`${linkStyle} ${
+                link.active ? "text-[var(--primary)]" : ""
+>>>>>>> Stashed changes
               }`}
             >
               {link.name}
 
               {link.active && (
-                <span className="absolute -bottom-[12px] left-0 h-[2px] w-full bg-[#B98735]" />
+                <span className="absolute -bottom-[12px] left-0 h-[2px] w-full bg-[var(--primary)]" />
               )}
             </a>
           ))}
@@ -58,39 +67,25 @@ function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden shrink-0 items-center gap-[10px] lg:flex">
-          {/* Search Bar */}
-          <div
-            className="flex h-[42px] w-[220px] shrink-0 items-center rounded-full border border-[#DDD3CB] bg-[#FFFAF6]"
-            style={{
-              paddingLeft: "11px",
-              paddingRight: "11px",
-              gap: "8px",
-              boxSizing: "border-box",
-            }}
-          >
+          {/* Search */}
+          <div className="box-border flex h-[35px] w-[220px] shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-[11px] transition-colors duration-300">
             <input
               type="text"
               placeholder="Search dresses..."
-              className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-[#292521] outline-none placeholder:text-[#77716B]"
-              style={{
-                padding: 0,
-                margin: 0,
-                border: "none",
-                boxShadow: "none",
-              }}
+              className={inputStyle}
             />
 
             <Search
               size={21}
               strokeWidth={1.8}
-              className="shrink-0 text-[#171412]"
+              className="shrink-0 text-[var(--text-secondary)]"
             />
           </div>
 
           {/* Login */}
           <a
             href="/login"
-            className="flex h-[42px] w-[80px] shrink-0 items-center justify-center rounded-[10px] border border-[#B98735] text-[14px] font-medium text-[#171412] transition-colors duration-200 hover:bg-[#B98735] hover:text-white"
+            className="flex h-[35px] w-[80px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--primary)] text-[14px] font-medium text-[var(--heading)] transition-colors duration-200 hover:bg-[var(--primary)] hover:text-white"
           >
             Login
           </a>
@@ -98,7 +93,7 @@ function Navbar() {
           {/* Sign Up */}
           <a
             href="/signup"
-            className="flex h-[42px] w-[94px] shrink-0 items-center justify-center rounded-[10px] border border-[#B98735] bg-[#B98735] text-[14px] font-medium text-white transition-colors duration-200 hover:bg-[#A97928]"
+            className="flex h-[35px] w-[94px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--primary)] bg-[var(--primary)] text-[14px] font-medium text-white transition-colors duration-200 hover:bg-[var(--primary-hover)]"
           >
             Sign Up
           </a>
@@ -110,7 +105,7 @@ function Navbar() {
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMenuOpen}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#292521] hover:bg-[#EDE3D0] lg:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--heading)] transition-colors hover:bg-[var(--light-beige)] lg:hidden"
         >
           {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -118,18 +113,29 @@ function Navbar() {
 
       {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="border-t border-[#E9DED5] bg-[#FBF5EF] px-5 py-4 lg:hidden">
+        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-5 py-4 transition-colors duration-300 lg:hidden">
           {/* Mobile Search */}
-          <div className="mb-3 flex h-[40px] items-center gap-2 rounded-full border border-[#DDD3CB] bg-[#FFFAF6] px-4">
+          <div className="mb-3 flex h-[40px] items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4">
             <input
               type="text"
               placeholder="Search dresses..."
-              className="h-full min-w-0 flex-1 bg-transparent text-sm text-[#292521] outline-none placeholder:text-[#77716B]"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--heading)] outline-none placeholder:text-[var(--text-secondary)]"
             />
 
-            <Search size={18} className="shrink-0 text-[#171412]" />
+            <Search
+              size={18}
+              className="shrink-0 text-[var(--text-secondary)]"
+            />
           </div>
 
+<<<<<<< Updated upstream
+=======
+          {/* Mobile Theme Switcher */}
+          <div className="mb-3 flex justify-end">
+            <ThemeSwitcher />
+          </div>
+
+>>>>>>> Stashed changes
           {/* Mobile Links */}
           <div className="flex flex-col">
             {navLinks.map((link) => (
@@ -137,10 +143,17 @@ function Navbar() {
                 key={link.name}
                 href={link.href}
                 onClick={closeMenu}
+<<<<<<< Updated upstream
                 className={`border-b border-[#E9DED5] py-3 text-sm font-medium ${
                   link.active
                     ? "text-[#A97928]"
                     : "text-[#292521] hover:text-[#B98735]"
+=======
+                className={`border-b border-[var(--border)] py-3 text-sm font-medium transition-colors duration-200 ${
+                  link.active
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--heading)] hover:text-[var(--primary)]"
+>>>>>>> Stashed changes
                 }`}
               >
                 {link.name}
@@ -153,7 +166,7 @@ function Navbar() {
             <a
               href="/login"
               onClick={closeMenu}
-              className="flex h-[40px] flex-1 items-center justify-center rounded-[10px] border border-[#B98735] text-sm font-medium text-[#292521]"
+              className="flex h-[40px] flex-1 items-center justify-center rounded-[10px] border border-[var(--primary)] text-sm font-medium text-[var(--heading)] transition-colors hover:bg-[var(--primary)] hover:text-white"
             >
               Login
             </a>
@@ -161,7 +174,7 @@ function Navbar() {
             <a
               href="/signup"
               onClick={closeMenu}
-              className="flex h-[40px] flex-1 items-center justify-center rounded-[10px] bg-[#B98735] text-sm font-medium text-white"
+              className="flex h-[40px] flex-1 items-center justify-center rounded-[10px] bg-[var(--primary)] text-sm font-medium text-white transition-colors hover:bg-[var(--primary-hover)]"
             >
               Sign Up
             </a>

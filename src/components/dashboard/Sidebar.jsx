@@ -16,7 +16,8 @@ import {
 import { NavLink } from "react-router-dom";
 
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
-import dressImage from "../../assets/images/img4.jpeg";
+
+import dressImage from "../../assets/images/img8.jpeg";
 
 const menuItems = [
   {
@@ -89,9 +90,12 @@ function Sidebar({ isOpen, onClose }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen w-[273px] flex-col border-r border-[#EDE3D0] bg-[#FFFAF6] transition-transform duration-300
-        ${isOpen ? "translate-x-0" : "-translate-x-full"}
-        lg:relative lg:h-auto lg:min-h-screen lg:shrink-0 lg:translate-x-0 lg:overflow-visible`}
+        className={`fixed left-0 top-0 z-50 flex min-h-screen w-[273px] flex-col border-r transition-all duration-300 lg:relative lg:left-auto lg:top-auto lg:min-h-full lg:translate-x-0 lg:self-stretch
+          ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
+        style={{
+          backgroundColor: "var(--sidebar)",
+          borderColor: "var(--border)",
+        }}
       >
         {/* Logo */}
         <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
@@ -105,7 +109,14 @@ function Sidebar({ isOpen, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 rounded-lg p-2 text-[#51483F] transition hover:bg-[#F2E5D1] lg:hidden"
+            className="absolute right-3 top-3 rounded-lg p-2 transition-colors lg:hidden"
+            style={{ color: "var(--text-secondary)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "var(--light-beige)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "transparent";
+            }}
             aria-label="Close sidebar"
           >
             <X size={20} />
@@ -113,13 +124,7 @@ function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* Menu */}
-        <div
-          style={{
-            padding: "12px 12px",
-            width: "100%",
-            boxSizing: "border-box",
-          }}
-        >
+        <div className="box-border w-full px-3 py-3">
           <nav className="flex flex-col gap-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
@@ -129,20 +134,35 @@ function Sidebar({ isOpen, onClose }) {
                   key={item.path}
                   to={item.path}
                   onClick={onClose}
-                  style={{
-                    margin: "0 8px",
-                    padding: "0 16px",
-                    minHeight: "46px",
-                    width: "calc(100% - 16px)",
-                    boxSizing: "border-box",
+                  style={({ isActive }) => ({
+                    background: isActive
+                      ? "var(--gold-gradient)"
+                      : "transparent",
+                    color: isActive ? "#ffffff" : "var(--heading)",
+                    boxShadow: isActive ? "var(--shadow)" : "none",
+                  })}
+                  onMouseEnter={(e) => {
+                    if (!e.currentTarget.classList.contains("active")) {
+                      const isActive =
+                        e.currentTarget.getAttribute("aria-current") === "page";
+
+                      if (!isActive) {
+                        e.currentTarget.style.backgroundColor =
+                          "var(--light-beige)";
+                        e.currentTarget.style.color = "var(--primary)";
+                      }
+                    }
                   }}
-                  className={({ isActive }) =>
-                    `flex items-center gap-4 rounded-xl transition-all duration-200 ${
-                      isActive
-                        ? "bg-gradient-to-r from-[#DDA64D] to-[#C58B32] text-white shadow-sm"
-                        : "text-[#38332E] hover:bg-[#F3E9D9] hover:text-[#B98735]"
-                    }`
-                  }
+                  onMouseLeave={(e) => {
+                    const isActive =
+                      e.currentTarget.getAttribute("aria-current") === "page";
+
+                    if (!isActive) {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.color = "var(--heading)";
+                    }
+                  }}
+                  className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] box-border items-center gap-4 rounded-xl px-4 transition-all duration-200"
                 >
                   <Icon size={22} strokeWidth={1.7} className="shrink-0" />
 
@@ -154,11 +174,8 @@ function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* Bottom Image */}
-        <div
-          className="mt-auto shrink-0 px-4 pb-5 pt-5"
-          style={{ paddingLeft: "26px" }}
-        >
-          <div className="relative h-[300px] w-[200px] overflow-hidden rounded-xl">
+        <div className="mt-auto shrink-0 px-[26px] pb-5 pt-5">
+          <div className="relative h-[300px] w-[220px] overflow-hidden rounded-xl">
             <img
               src={dressImage}
               alt="Elegant Dress Collection"
@@ -176,14 +193,7 @@ function Sidebar({ isOpen, onClose }) {
                 in Every Detail
               </h3>
 
-              <div
-                className="mx-auto mt-3 flex w-12 items-center"
-                style={{
-                  marginLeft: "auto",
-                  marginRight: "auto",
-                  marginTop: "12px",
-                }}
-              >
+              <div className="mx-auto mt-3 flex w-12 items-center">
                 <span className="h-[2px] flex-1 bg-[#F3E9D9]" />
                 <span className="mx-1 h-1 w-1 rounded-full bg-[#F3E9D9]" />
                 <span className="h-[2px] flex-1 bg-[#F3E9D9]" />

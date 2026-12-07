@@ -126,46 +126,76 @@ function ServicesSection() {
   return (
     <section
       id="services"
-      style={{ paddingTop: "3rem" }}
-      className="w-full bg-[#FAF8F3]"
+      style={{
+        paddingTop: "3rem",
+        backgroundColor: "var(--background)",
+        transition: "background-color 0.35s ease",
+      }}
+      className="w-full"
     >
       {/* Heading */}
       <div className="mb-8 px-5 text-center">
         <div className="flex items-center justify-center gap-3">
-          <span className="h-px w-12 bg-[#C5963D] sm:w-16" />
+          <span
+            className="h-px w-12 sm:w-16"
+            style={{ backgroundColor: "var(--primary)" }}
+          />
 
-          <h2 className="font-serif text-2xl font-bold text-[#292521]">
+          <h2
+            className="font-serif text-2xl font-bold"
+            style={{ color: "var(--heading)" }}
+          >
             Our Services
           </h2>
 
-          <span className="h-px w-12 bg-[#C5963D] sm:w-16" />
+          <span
+            className="h-px w-12 sm:w-16"
+            style={{ backgroundColor: "var(--primary)" }}
+          />
         </div>
 
-        <p className="mt-2 text-xs text-[#8C8983]">
+        <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
           Premium services for your perfect look
         </p>
       </div>
 
       {/* Cards */}
-      <div
-        style={{ paddingTop: "1rem" }}
-        className="flex flex-wrap justify-center gap-4 px-5 sm:px-8 lg:px-16"
-      >
+      <div className="flex flex-wrap justify-center gap-4 px-5 sm:px-8 lg:px-16">
         {services.map((service, index) => (
           <div
             key={index}
-            className="flex h-[180px] w-full flex-none flex-col items-center justify-center rounded-2xl border border-[#EDE3D0] bg-[#fdf5f0] px-3 text-center shadow-sm transition duration-300 hover:border-[#D6B36A] hover:bg-white sm:w-[340px] lg:w-[300px]"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+              transition:
+                "background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.3s ease",
+            }}
+            className="flex h-[180px] w-full flex-none flex-col items-center justify-center rounded-2xl border px-3 text-center shadow-sm hover:shadow-lg sm:w-[340px] lg:w-[300px]"
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = "var(--primary)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "var(--border)";
+            }}
           >
             {/* Icon */}
-            <div className="mb-1 text-[#B88A3B]">{service.icon}</div>
+            <div className="mb-1" style={{ color: "var(--primary)" }}>
+              {service.icon}
+            </div>
 
             {/* Title */}
-            <h3 className="font-serif text-[15px] font-semibold text-[#292521]">
+            <h3
+              className="font-serif text-[15px] font-semibold"
+              style={{ color: "var(--heading)" }}
+            >
               {service.title}
             </h3>
 
             {/* Description */}
-            <p className="mt-1 max-w-[190px] text-xs leading-[18px] text-[#625B53]">
+            <p
+              className="mt-1 max-w-[190px] text-xs leading-[18px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {service.description}
             </p>
           </div>
