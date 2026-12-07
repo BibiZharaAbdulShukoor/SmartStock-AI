@@ -5,14 +5,22 @@ export default function AboutSection() {
   return (
     <section
       id="about"
-      className="w-full bg-[#FAF8F3] py-16 sm:py-20"
-      style={{ paddingTop: "3rem", paddingBottom: "3rem", paddingLeft: "6rem" }}
+      className="w-full py-12 pl-10 transition-colors duration-300 sm:py-20"
+      style={{
+        backgroundColor: "var(--background)",
+      }}
     >
       <div className="mx-auto flex w-full max-w-7xl justify-center px-5 sm:px-8 lg:px-12">
         <div className="grid w-full max-w-6xl grid-cols-1 items-center justify-center gap-10 lg:grid-cols-2 lg:gap-16">
           {/* Left - Image */}
           <div className="relative mx-auto w-full max-w-[550px]">
-            <div className="overflow-hidden rounded-[80px] shadow-lg">
+            <div
+              className="overflow-hidden rounded-[80px] shadow-lg"
+              style={{
+                backgroundColor: "var(--light-beige)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
               <img
                 src={aboutImg}
                 alt="Elegant bridal and evening dress collection"
@@ -21,7 +29,12 @@ export default function AboutSection() {
             </div>
 
             {/* Decorative border */}
-            <div className="pointer-events-none absolute -bottom-3 -right-3 -z-10 h-full w-full rounded-[80px] border border-[#D6B36A] sm:-bottom-4 sm:-right-4" />
+            <div
+              className="pointer-events-none absolute -bottom-3 -right-3 -z-10 h-full w-full rounded-[80px] border sm:-bottom-4 sm:-right-4"
+              style={{
+                borderColor: "var(--champagne)",
+              }}
+            />
           </div>
 
           {/* Right - Content */}
@@ -29,22 +42,34 @@ export default function AboutSection() {
             {/* Small heading */}
             <div className="mb-4 flex items-center gap-3">
               <span
-                className="text-xs font-medium uppercase tracking-[3px]  text-[#C5963D]"
-                style={{ marginBottom: "1rem" }}
+                className="mb-2 text-xs font-medium uppercase tracking-[3px]"
+                style={{ color: "var(--primary)" }}
               >
                 About Our Boutique
               </span>
-              <span className="h-[1px] w-9 bg-[#C5963D]"></span>
+
+              <span
+                className="h-[1px] w-9"
+                style={{ backgroundColor: "var(--primary)" }}
+              />
             </div>
 
             {/* Main heading */}
-            <h2 className="mb-5 text-3xl font-semibold leading-tight text-[#292521] sm:text-4xl lg:text-[42px]">
+            <h2
+              className="mb-5 text-3xl font-semibold leading-tight sm:text-4xl lg:text-[42px]"
+              style={{ color: "var(--heading)" }}
+            >
               Welcome to
-              <span className="mt-1 block text-[#C5963D]">SmartStock AI</span>
+              <span className="mt-1 block" style={{ color: "var(--primary)" }}>
+                SmartStock AI
+              </span>
             </h2>
 
             {/* Description */}
-            <p className="mb-5 text-[15px] leading-7 text-[#8C8983]">
+            <p
+              className="mb-5 text-[15px] leading-7"
+              style={{ color: "var(--text-secondary)" }}
+            >
               We are a modern dress boutique offering elegant wedding and party
               dresses for sale and rental. Our goal is to make finding the
               perfect dress simple, convenient, and enjoyable while providing
@@ -54,14 +79,19 @@ export default function AboutSection() {
             {/* Button */}
             <a
               href="#collection"
-              className="flex items-center gap-1 rounded-full border border-[#B88A3B] bg-white/5 px-3 py-2 text-[10px] font-medium text-[#B88A3B] shadow-lg backdrop-blur-xl transition hover:bg-[#C5963D] hover:text-white"
+              className="mt-[10px] flex h-[30px] min-w-[30px] items-center gap-1 rounded-full border px-[22px] py-[5px] text-[14px] font-normal shadow-lg backdrop-blur-xl transition duration-300 hover:scale-105"
               style={{
-                minWidth: "30px",
-                height: "30px",
-                padding: "5px 22px",
-                fontSize: "14px",
-                fontWeight: 400,
-                marginTop: "10px",
+                borderColor: "var(--primary)",
+                backgroundColor: "var(--surface)",
+                color: "var(--primary)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "var(--primary)";
+                e.currentTarget.style.color = "#ffffff";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "var(--surface)";
+                e.currentTarget.style.color = "var(--primary)";
               }}
             >
               Explore Our Collection

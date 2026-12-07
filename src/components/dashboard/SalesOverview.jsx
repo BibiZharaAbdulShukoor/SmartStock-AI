@@ -1,84 +1,242 @@
-/*import { TrendingUp, BarChart3 } from "lucide-react";
+import { TrendingUp, BarChart3 } from "lucide-react";
 import { formatCurrency } from "../../services/dashboard/dashboardService";
 
 function SalesOverview({ data = [], totalRevenue = 0, monthlyRevenue = 0 }) {
-  const maxRevenue = Math.max(...data.map((item) => item.revenue), 1);
+  const chartWidth = 700;
+  const chartHeight = 210;
+
+  const left = 42;
+  const right = 690;
+  const top = 15;
+  const bottom = 170;
+
+  const values = data.map((item) => Number(item.revenue) || 0);
+
+  const maxRevenue = Math.max(...values, 1);
+  const step = Math.ceil(maxRevenue / 4);
+
+  const points = data.map((item, index) => {
+    const x =
+      data.length > 1
+        ? left + (index / (data.length - 1)) * (right - left)
+        : (left + right) / 2;
+
+    const revenue = Number(item.revenue) || 0;
+    const y = bottom - (revenue / (maxRevenue || 1)) * (bottom - top);
+
+    return { x, y, revenue, month: item.month };
+  });
+
+  const linePath = points
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+
+  const areaPath =
+    points.length > 0
+      ? `${linePath} L ${points[points.length - 1].x} ${bottom} L ${points[0].x} ${bottom} Z`
+      : "";
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div
+      className="h-full w-full rounded-2xl border p-4 shadow-sm transition-colors duration-300 sm:p-5"
+      style={{
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
+        boxShadow: "var(--shadow)",
+      }}
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-sky-50 p-2 text-[#0CA0C7]">
-              <BarChart3 size={20} />
+            <div
+              className="rounded-lg p-2"
+              style={{
+                backgroundColor: "var(--light-beige)",
+                color: "var(--primary)",
+              }}
+            >
+              <BarChart3 size={19} />
             </div>
-            <h2 className="text-lg font-bold text-[#111827]">Sales Overview</h2>
+
+            <h2
+              className="text-base font-bold"
+              style={{ color: "var(--heading)" }}
+            >
+              Sales Overview
+            </h2>
           </div>
 
-          <p className="mt-2 text-sm text-gray-500">
+          <p
+            className="mt-1 text-xs"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Monthly revenue performance
           </p>
         </div>
 
-        <span className="rounded-lg bg-gray-50 px-3 py-2 text-xs font-medium text-gray-600">
+        <span
+          className="rounded-lg px-3 py-2 text-xs font-semibold"
+          style={{
+            backgroundColor: "var(--light-beige)",
+            color: "var(--primary)",
+          }}
+        >
           This Year
         </span>
       </div>
 
-      <div className="mt-7 flex flex-wrap items-end gap-3">
-        <h3 className="text-3xl font-bold text-[#111827]">
-          {formatCurrency(totalRevenue)}
-        </h3>
-        <span className="mb-1 text-xs text-gray-400">
-          Total recorded revenue
-        </span>
+      {/* Revenue Summary */}
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            Total Revenue
+          </p>
+
+          <h3
+            className="mt-1 text-2xl font-bold sm:text-3xl"
+            style={{ color: "var(--heading)" }}
+          >
+            {formatCurrency(totalRevenue)}
+          </h3>
+        </div>
+
+        <div className="flex items-center gap-2 pb-1">
+          <TrendingUp size={16} style={{ color: "var(--primary)" }} />
+
+          <span
+            className="text-sm font-semibold"
+            style={{ color: "var(--primary)" }}
+          >
+            {formatCurrency(monthlyRevenue)}
+          </span>
+
+          <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            This Month
+          </span>
+        </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
-        <TrendingUp size={16} className="text-[#0CA0C7]" />
-        <span className="text-sm font-semibold text-[#0CA0C7]">
-          {formatCurrency(monthlyRevenue)}
-        </span>
-        <span className="text-xs text-gray-400">Revenue this month</span>
-      </div>
-
-      <div className="mt-8 flex h-52 items-end gap-2 sm:gap-4">
-        {data.map((item, index) => {
-          const height =
-            item.revenue > 0
-              ? Math.max((item.revenue / maxRevenue) * 100, 4)
-              : 0;
-
-          return (
-            <div
-              key={`${item.month}-${index}`}
-              className="group flex h-full flex-1 flex-col items-center justify-end"
-              title={`${item.month}: ${formatCurrency(item.revenue)}`}
-            >
-              <div className="mb-2 hidden text-[10px] text-gray-500 group-hover:block">
-                {item.revenue > 0 ? formatCurrency(item.revenue) : ""}
-              </div>
-
-              <div className="flex h-full w-full items-end">
-                <div
-                  style={{ height: `${height}%` }}
-                  className={`w-full rounded-t-md transition-all duration-300 ${
-                    item.revenue > 0
-                      ? "bg-[#61D7E5] group-hover:bg-[#0CA0C7]"
-                      : "bg-gray-100"
-                  }`}
+      {/* Chart */}
+      <div className="mt-6 w-full overflow-hidden">
+        {data.length > 0 ? (
+          <svg
+            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+            className="h-auto w-full"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient
+                id="salesAreaGradient"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  style={{
+                    stopColor: "var(--primary)",
+                    stopOpacity: 0.35,
+                  }}
                 />
-              </div>
 
-              <span className="mt-3 text-[10px] text-gray-400 sm:text-xs">
-                {item.month}
-              </span>
-            </div>
-          );
-        })}
+                <stop
+                  offset="100%"
+                  style={{
+                    stopColor: "var(--primary)",
+                    stopOpacity: 0.02,
+                  }}
+                />
+              </linearGradient>
+            </defs>
+
+            {/* Horizontal Grid Lines */}
+            {[0, 1, 2, 3, 4].map((index) => {
+              const y = top + (index / 4) * (bottom - top);
+              const value = step * (4 - index);
+
+              return (
+                <g key={index}>
+                  <line
+                    x1={left}
+                    y1={y}
+                    x2={right}
+                    y2={y}
+                    stroke="var(--border)"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+
+                  <text
+                    x="32"
+                    y={y + 4}
+                    textAnchor="end"
+                    fill="var(--text-secondary)"
+                    fontSize="10"
+                  >
+                    {value >= 1000 ? `${Math.round(value / 1000)}k` : value}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Area */}
+            <path d={areaPath} fill="url(#salesAreaGradient)" />
+
+            {/* Revenue Line */}
+            <path
+              d={linePath}
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+            {/* Data Points */}
+            {points.map((point, index) => (
+              <g key={index}>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r="5"
+                  fill="var(--primary)"
+                  stroke="var(--surface)"
+                  strokeWidth="2"
+                />
+
+                <title>
+                  {point.month}: {formatCurrency(point.revenue)}
+                </title>
+              </g>
+            ))}
+
+            {/* Month Labels */}
+            {points.map((point, index) => (
+              <text
+                key={index}
+                x={point.x}
+                y="195"
+                textAnchor="middle"
+                fill="var(--text-secondary)"
+                fontSize="10"
+              >
+                {point.month}
+              </text>
+            ))}
+          </svg>
+        ) : (
+          <div
+            className="flex h-[210px] items-center justify-center text-sm"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            No sales data available.
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-export default SalesOverview;*/
+export default SalesOverview;

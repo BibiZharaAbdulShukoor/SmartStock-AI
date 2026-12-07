@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
+
+import { ThemeProvider } from "./context/ThemeContext";
 
 import LandingPage from "./pages/public/LandingPage";
 
@@ -13,6 +15,21 @@ function App() {
     <Routes>
       {/* Landing Page */}
       <Route path="/" element={<LandingPage />} />
+import LoginPage from "./pages/public/LoginPage";
+import ForgotPasswordPage from "./pages/public/ForgotPasswordPage";
+
+function App() {
+  return (
+    <ThemeProvider>
+      <Routes>
+        {/* Landing Page */}
+        <Route path="/" element={<LandingPage />} />
+
+        {/* Public Pages */}
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
       {/* Public Pages */}
       <Route path="/login" element={<LoginPage />} />
 
@@ -21,11 +38,13 @@ function App() {
         element={<ForgotPasswordPage />}
       />
 
-      {/* Admin Dashboard */}
-      <Route path="/admin" element={<DashboardLayout />}>
-        <Route path="dashboard" element={<AdminDashboard />} />
-      </Route>
-    </Routes>
+
+        {/* Admin Dashboard */}
+        <Route path="/admin" element={<DashboardLayout />}>
+          <Route path="dashboard" element={<AdminDashboard />} />
+        </Route>
+      </Routes>
+    </ThemeProvider>
   );
 }
 

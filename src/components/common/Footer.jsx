@@ -1,5 +1,6 @@
 import { useState } from "react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
+
 function Footer() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -67,471 +68,50 @@ function Footer() {
     { name: "Customer Support", href: "#support" },
   ];
 
+  const columnClass =
+    "min-w-0 border-l border-[var(--border)] px-[22px] max-[1100px]:px-[18px] max-[650px]:border-none max-[650px]:p-0";
+
+  const titleClass =
+    "mb-[10px] font-serif text-[19px] font-semibold leading-[1.3] text-[var(--heading)] max-[650px]:text-[17px]";
+
+  const listClass = "flex list-none flex-col gap-2 p-0";
+
+  const linkClass =
+    "inline-block break-all text-[14px] leading-[1.5] text-[var(--text-secondary)] no-underline transition-colors duration-200 hover:text-[var(--primary)]";
+
   return (
-    <footer className="ss-footer">
-      <style>{`
-
-        .ss-footer,
-        .ss-footer * {
-          box-sizing: border-box;
-        }
-
-        .ss-footer {
-          width: 100%;
-          background: #FBEEE5;
-          color: #292521;
-          overflow: hidden;
-        }
-
-        /* Main Footer Container */
-
-        .ss-footer-main {
-          width: 100%;
-          max-width: 1600px;
-          margin: 0 auto;
-         padding: 18px 5.5% 16px;
-        }
-
-        /* Five Columns */
-
-        .ss-footer-grid {
-          display: grid;
-          grid-template-columns:
-            1.35fr
-            0.85fr
-            0.95fr
-            1.15fr
-            1.25fr;
-          gap: 0;
-          width: 100%;
-          align-items: stretch;
-        }
-
-        .ss-footer-column {
-          min-width: 0;
-          padding: 0 22px;
-          border-left: 1px solid #EDE3D0;
-        }
-
-        .ss-footer-column:first-child {
-          padding-left: 0;
-          border-left: none;
-        }
-
-        .ss-footer-column:last-child {
-          padding-right: 0;
-        }
-
-        /* Footer Headings */
-
-        .ss-footer-title {
-          margin: 0 0 10px;
-          font-family: Georgia, serif;
-          font-size: 19px;
-          font-weight: 600;
-          line-height: 1.3;
-          color: #292521;
-        }
-
-        /* Brand */
-
-        .ss-footer-brand {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 12px;
-          text-decoration: none;
-          color: inherit;
-        }
-
-        .ss-footer-logo {
-          display: block;
-          width: 150px;
-          max-width: 100%;
-          height: auto;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-
-        .ss-footer-description {
-          max-width: 240px;
-          margin: 0 0 16px;
-          font-size: 14px;
-          line-height: 1.8;
-          color: #8C8983;
-          overflow-wrap: break-word;
-        }
-
-        /* Social Icons */
-
-        .ss-footer-socials {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .ss-footer-social {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 38px;
-          height: 38px;
-          flex-shrink: 0;
-          border: 1px solid #D6B36A;
-          border-radius: 50%;
-          color: #292521;
-          transition: 0.2s ease;
-        }
-
-        .ss-footer-social:hover {
-          background: #C5963D;
-          color: white;
-          border-color: #A97928;
-        }
-
-        .ss-footer-social svg {
-          width: 17px;
-          height: 17px;
-        }
-
-        /* Footer Links */
-
-        .ss-footer-list {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          padding: 0;
-          margin: 0;
-          list-style: none;
-        }
-
-        .ss-footer-list a {
-          display: inline-block;
-          font-size: 14px;
-          line-height: 1.5;
-          color: #8C8983;
-          text-decoration: none;
-          transition: color 0.2s ease;
-          overflow-wrap: anywhere;
-        }
-
-        .ss-footer-list a:hover {
-          color: #A97928;
-        }
-
-        /* Support Information */
-
-        .ss-footer-contact-item {
-          display: flex;
-          align-items: flex-start;
-          gap: 13px;
-          margin-bottom: 10px;
-          min-width: 0;
-        }
-
-        .ss-footer-contact-icon {
-          width: 20px;
-          height: 20px;
-          flex-shrink: 0;
-          color: #C5963D;
-        }
-
-        .ss-footer-contact-text {
-          min-width: 0;
-          font-size: 14px;
-          line-height: 1.5;
-          color: #8C8983;
-          overflow-wrap: anywhere;
-          text-decoration: none;
-        }
-
-        .ss-footer-contact-text:hover {
-          color: #A97928;
-        }
-
-        /* Newsletter */
-
-        .ss-footer-newsletter-text {
-          margin: 0 0 12px;
-          font-size: 14px;
-          line-height: 1.7;
-          color: #8C8983;
-        }
-
-        .ss-footer-form {
-          display: flex;
-          align-items: center;
-          width: 100%;
-          height: 46px;
-          padding: 5px 6px 5px 13px;
-          gap: 8px;
-          border: 1px solid #EDE3D0;
-          border-radius: 30px;
-          background: #FFFFFF;
-          transition: border-color 0.2s ease;
-        }
-
-        .ss-footer-form:focus-within {
-          border-color: #C5963D;
-        }
-
-        .ss-footer-input {
-          flex: 1;
-          min-width: 0;
-          width: 100%;
-          height: 100%;
-          padding: 0;
-          margin: 0;
-          border: none !important;
-          outline: none !important;
-          background: transparent !important;
-          box-shadow: none !important;
-          font-family: inherit;
-          font-size: 12px;
-          color: #292521;
-        }
-
-        .ss-footer-input::placeholder {
-          color: #8C8983;
-          opacity: 1;
-        }
-
-        .ss-footer-submit {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 36px;
-          height: 36px;
-          flex-shrink: 0;
-          padding: 0;
-          border: none;
-          border-radius: 50%;
-          background: #C5963D;
-          color: white;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .ss-footer-submit:hover {
-          background: #A97928;
-        }
-
-        .ss-footer-submit svg {
-          width: 17px;
-          height: 17px;
-        }
-
-        .ss-footer-message {
-          margin-top: 10px;
-          font-size: 12px;
-          color: #A97928;
-        }
-
-        /* Bottom Footer */
-
-        .ss-footer-bottom {
-          width: 100%;
-          border-top: 1px solid #EDE3D0;
-        }
-
-        .ss-footer-bottom-inner {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          width: 100%;
-          max-width: 1600px;
-          min-height: 45px;
-          margin: 0 auto;
-          padding: 7px 5.5%;
-        }
-
-        .ss-footer-copyright {
-          margin: 0;
-          font-size: 12px;
-          color: #8C8983;
-          white-space: nowrap;
-        }
-
-        .ss-footer-bottom-links {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-
-        .ss-footer-bottom-links a {
-          font-size: 12px;
-          color: #8C8983;
-          text-decoration: none;
-          white-space: nowrap;
-          transition: color 0.2s ease;
-        }
-
-        .ss-footer-bottom-links a:hover {
-          color: #A97928;
-        }
-
-        .ss-footer-divider {
-          color: #D6B36A;
-          font-size: 12px;
-        }
-
-        .ss-footer-top {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 42px;
-          height: 42px;
-          flex-shrink: 0;
-          border-radius: 50%;
-          background: #C5963D;
-          color: white;
-          text-decoration: none;
-          transition: 0.2s ease;
-        }
-
-        .ss-footer-top:hover {
-          background: #A97928;
-          transform: translateY(-3px);
-        }
-
-        .ss-footer-top svg {
-          width: 20px;
-          height: 20px;
-        }
-
-        /* Medium Screens */
-
-        @media (max-width: 1100px) {
-
-          .ss-footer-main {
-            padding-left: 4%;
-            padding-right: 4%;
-          }
-
-          .ss-footer-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            row-gap: 35px;
-          }
-
-          .ss-footer-column {
-            padding-left: 18px;
-            padding-right: 18px;
-          }
-
-          .ss-footer-column:nth-child(4) {
-            border-left: none;
-            padding-left: 0;
-          }
-
-          .ss-footer-bottom-inner {
-            padding-left: 4%;
-            padding-right: 4%;
-          }
-        }
-
-        /* Mobile Screens */
-
-        @media (max-width: 650px) {
-
-          .ss-footer-main {
-            padding: 30px 22px;
-          }
-
-          .ss-footer-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 30px 16px;
-          }
-
-          .ss-footer-column {
-            padding: 0;
-            border: none;
-          }
-
-          .ss-footer-column:first-child {
-            grid-column: 1 / -1;
-          }
-
-          .ss-footer-column:nth-child(4) {
-            border: none;
-          }
-
-          .ss-footer-title {
-            font-size: 17px;
-          }
-
-          .ss-footer-brand-name {
-            font-size: 20px;
-          }
-
-          .ss-footer-description {
-            max-width: 300px;
-          }
-
-          .ss-footer-bottom-inner {
-            flex-direction: column;
-            gap: 16px;
-            padding: 20px 15px;
-            text-align: center;
-          }
-
-          .ss-footer-copyright {
-            white-space: normal;
-          }
-
-          .ss-footer-bottom-links {
-            gap: 8px;
-          }
-
-        }
-
-        /* Very Small Screens */
-
-        @media (max-width: 380px) {
-
-          .ss-footer-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .ss-footer-column:first-child {
-            grid-column: auto;
-          }
-
-        }
-
-      `}</style>
-
+    <footer className="box-border w-full overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] text-[var(--heading)] transition-colors duration-300 [&_*]:box-border">
       {/* Main Footer */}
-
-      <div className="ss-footer-main">
-        <div className="ss-footer-grid">
+      <div className="mx-auto w-full max-w-[1600px] px-[5.5%] py-[18px] pb-4 max-[1100px]:px-[4%] max-[650px]:px-[22px] max-[650px]:py-[30px]">
+        <div className="grid w-full grid-cols-[1.35fr_0.85fr_0.95fr_1.15fr_1.25fr] items-stretch gap-0 max-[1100px]:grid-cols-3 max-[1100px]:gap-y-[35px] max-[650px]:grid-cols-2 max-[650px]:gap-x-4 max-[650px]:gap-y-[30px] max-[380px]:grid-cols-1">
           {/* Brand Section */}
-
-          <div className="ss-footer-column">
-            <a href="#home" className="ss-footer-brand">
+          <div
+            className={`${columnClass} border-l-0 pl-0 max-[650px]:col-span-2 max-[380px]:col-span-1`}
+          >
+            <a
+              href="#home"
+              className="mb-3 flex items-center gap-[10px] text-inherit no-underline"
+            >
               <img
                 src={logo}
                 alt="SmartStock AI - Bridal & Evening Wear"
-                className="ss-footer-logo"
+                className="block h-auto w-[150px] max-w-full shrink-0 object-contain"
               />
             </a>
 
-            <p className="ss-footer-description">
+            <p className="mb-4 max-w-[240px] break-words text-[14px] leading-[1.8] text-[var(--text-secondary)] max-[650px]:max-w-[300px]">
               Your Dream Dress, Our Priority. Discover elegant wedding and
               evening dresses for your special moments.
             </p>
 
             {/* Social Media */}
-
-            <div className="ss-footer-socials">
+            <div className="flex items-center gap-3">
               {socialLinks.map((social) => (
                 <a
                   key={social.name}
                   href={social.href}
                   aria-label={social.name}
-                  className="ss-footer-social"
+                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[var(--soft-gold)] text-[var(--heading)] transition duration-200 hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -540,6 +120,7 @@ function Footer() {
                     strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    className="h-[17px] w-[17px]"
                   >
                     {social.icon}
                   </svg>
@@ -549,57 +130,62 @@ function Footer() {
           </div>
 
           {/* Quick Links */}
+          <div className={`${columnClass} max-[650px]:pl-0`}>
+            <h3 className={titleClass}>Quick Links</h3>
 
-          <div className="ss-footer-column">
-            <h3 className="ss-footer-title">Quick Links</h3>
-
-            <ul className="ss-footer-list">
+            <ul className={listClass}>
               {quickLinks.map((link) => (
                 <li key={link.name}>
-                  <a href={link.href}>{link.name}</a>
+                  <a href={link.href} className={linkClass}>
+                    {link.name}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
 
           {/* Services */}
+          <div className={columnClass}>
+            <h3 className={titleClass}>Our Services</h3>
 
-          <div className="ss-footer-column">
-            <h3 className="ss-footer-title">Our Services</h3>
-
-            <ul className="ss-footer-list">
+            <ul className={listClass}>
               {services.map((service) => (
                 <li key={service.name}>
-                  <a href={service.href}>{service.name}</a>
+                  <a href={service.href} className={linkClass}>
+                    {service.name}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
 
           {/* Customer Support */}
+          <div
+            className={`${columnClass} max-[1100px]:border-l-0 max-[1100px]:pl-0`}
+          >
+            <h3 className={titleClass}>Customer Support</h3>
 
-          <div className="ss-footer-column">
-            <h3 className="ss-footer-title">Customer Support</h3>
-
-            <ul className="ss-footer-list">
-              <li className="ss-footer-contact-item">
+            <ul className={listClass}>
+              {/* Phone */}
+              <li className="mb-[10px] flex min-w-0 items-start gap-[13px]">
                 <svg
                   viewBox="0 0 24 24"
-                  className="ss-footer-contact-icon"
+                  className="h-5 w-5 shrink-0 text-[var(--primary)]"
                   fill="currentColor"
                 >
                   <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2c1.1.4 2.3.6 3.6.6a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.6 3.6a1 1 0 0 1-.2 1z" />
                 </svg>
 
-                <a href="tel:+93701234567" className="ss-footer-contact-text">
+                <a href="tel:+93701234567" className={linkClass}>
                   +93 70 123 4567
                 </a>
               </li>
 
-              <li className="ss-footer-contact-item">
+              {/* Email */}
+              <li className="mb-[10px] flex min-w-0 items-start gap-[13px]">
                 <svg
                   viewBox="0 0 24 24"
-                  className="ss-footer-contact-icon"
+                  className="h-5 w-5 shrink-0 text-[var(--primary)]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.8"
@@ -608,18 +194,16 @@ function Footer() {
                   <path d="m22 7-10 7L2 7" />
                 </svg>
 
-                <a
-                  href="mailto:info@smartstock.ai"
-                  className="ss-footer-contact-text"
-                >
+                <a href="mailto:info@smartstock.ai" className={linkClass}>
                   info@smartstock.ai
                 </a>
               </li>
 
-              <li className="ss-footer-contact-item">
+              {/* Address */}
+              <li className="mb-[10px] flex min-w-0 items-start gap-[13px]">
                 <svg
                   viewBox="0 0 24 24"
-                  className="ss-footer-contact-icon"
+                  className="h-5 w-5 shrink-0 text-[var(--primary)]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.8"
@@ -628,7 +212,7 @@ function Footer() {
                   <circle cx="12" cy="10" r="2.5" />
                 </svg>
 
-                <span className="ss-footer-contact-text">
+                <span className="min-w-0 break-words text-[14px] leading-[1.5] text-[var(--text-secondary)]">
                   Kabul, Afghanistan
                 </span>
               </li>
@@ -636,28 +220,30 @@ function Footer() {
           </div>
 
           {/* Newsletter */}
+          <div className={`${columnClass} border-r-0 pr-0`}>
+            <h3 className={titleClass}>Newsletter</h3>
 
-          <div className="ss-footer-column">
-            <h3 className="ss-footer-title">Newsletter</h3>
-
-            <p className="ss-footer-newsletter-text">
+            <p className="mb-3 text-[14px] leading-[1.7] text-[var(--text-secondary)]">
               Subscribe for the latest updates, new arrivals and special offers.
             </p>
 
-            <form onSubmit={handleSubscribe} className="ss-footer-form">
+            <form
+              onSubmit={handleSubscribe}
+              className="flex h-[46px] w-full items-center gap-2 rounded-[30px] border border-[var(--border)] bg-[var(--background)] py-[5px] pl-[13px] pr-[6px] transition-colors duration-200 focus-within:border-[var(--primary)]"
+            >
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Your Email Address"
-                className="ss-footer-input"
+                className="m-0 h-full w-full min-w-0 flex-1 border-0 bg-transparent p-0 font-sans text-[12px] text-[var(--heading)] shadow-none outline-none placeholder:text-[var(--text-secondary)]"
                 required
               />
 
               <button
                 type="submit"
                 aria-label="Subscribe"
-                className="ss-footer-submit"
+                className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[var(--primary)] p-0 text-white transition-colors duration-200 hover:bg-[var(--primary-hover)]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -666,6 +252,7 @@ function Footer() {
                   strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  className="h-[17px] w-[17px]"
                 >
                   <path d="m22 2-7 20-4-9-9-4Z" />
                   <path d="M22 2 11 13" />
@@ -674,7 +261,10 @@ function Footer() {
             </form>
 
             {message && (
-              <p className="ss-footer-message" role="status">
+              <p
+                className="mt-[10px] text-[12px] text-[var(--primary)]"
+                role="status"
+              >
                 {message}
               </p>
             )}
@@ -683,26 +273,45 @@ function Footer() {
       </div>
 
       {/* Bottom Footer */}
-
-      <div className="ss-footer-bottom">
-        <div className="ss-footer-bottom-inner">
-          <p className="ss-footer-copyright">
+      <div className="w-full border-t border-[var(--border)]">
+        <div className="mx-auto flex min-h-[45px] w-full max-w-[1600px] items-center justify-between gap-5 px-[5.5%] py-[7px] max-[1100px]:px-[4%] max-[650px]:flex-col max-[650px]:gap-4 max-[650px]:px-[15px] max-[650px]:py-5 max-[650px]:text-center">
+          <p className="m-0 whitespace-nowrap text-[12px] text-[var(--text-secondary)] max-[650px]:whitespace-normal">
             © 2026 SmartStock AI. All rights reserved.
           </p>
 
-          <div className="ss-footer-bottom-links">
-            <a href="#privacy">Privacy Policy</a>
+          <div className="flex flex-wrap items-center justify-center gap-3 max-[650px]:gap-2">
+            <a
+              href="#privacy"
+              className="whitespace-nowrap text-[12px] text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--primary)]"
+            >
+              Privacy Policy
+            </a>
 
-            <span className="ss-footer-divider">|</span>
+            <span className="text-[12px] text-[var(--soft-gold)]">|</span>
 
-            <a href="#terms">Terms of Service</a>
+            <a
+              href="#terms"
+              className="whitespace-nowrap text-[12px] text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--primary)]"
+            >
+              Terms of Service
+            </a>
 
-            <span className="ss-footer-divider">|</span>
+            <span className="text-[12px] text-[var(--soft-gold)]">|</span>
 
-            <a href="#refund">Refund Policy</a>
+            <a
+              href="#refund"
+              className="whitespace-nowrap text-[12px] text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--primary)]"
+            >
+              Refund Policy
+            </a>
           </div>
 
-          <a href="#home" aria-label="Back to top" className="ss-footer-top">
+          {/* Back to Top */}
+          <a
+            href="#home"
+            aria-label="Back to top"
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-white no-underline transition duration-200 hover:-translate-y-[3px] hover:bg-[var(--primary-hover)]"
+          >
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -710,6 +319,7 @@ function Footer() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              className="h-5 w-5"
             >
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />

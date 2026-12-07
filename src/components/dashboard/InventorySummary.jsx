@@ -1,44 +1,65 @@
-/*import { Package, CheckCircle2, CalendarCheck } from "lucide-react";
+import { Package, CheckCircle2, CalendarCheck } from "lucide-react";
 
 function InventorySummary({ inventory }) {
   const items = [
     {
       title: "Available",
       value: inventory.available,
-      color: "bg-[#0CA0C7]",
+      color: "var(--primary)",
       icon: CheckCircle2,
-      iconColor: "text-[#0CA0C7]",
+      iconColor: "var(--primary)",
     },
     {
       title: "Rented / Unavailable",
       value: inventory.rented,
-      color: "bg-orange-400",
+      color: "var(--soft-gold)",
       icon: CalendarCheck,
-      iconColor: "text-orange-500",
+      iconColor: "var(--champagne)",
     },
   ];
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+    <div
+      className="h-full w-full rounded-2xl border p-4 shadow-sm transition-colors duration-300 sm:p-5"
+      style={{
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
+        boxShadow: "var(--shadow)",
+      }}
+    >
       <div className="flex items-center gap-2">
-        <div className="rounded-lg bg-sky-50 p-2 text-[#0CA0C7]">
+        <div
+          className="rounded-lg p-2"
+          style={{
+            backgroundColor: "var(--light-beige)",
+            color: "var(--primary)",
+          }}
+        >
           <Package size={20} />
         </div>
 
-        <h2 className="text-lg font-bold text-[#111827]">Inventory Summary</h2>
+        <h2 className="text-lg font-bold" style={{ color: "var(--heading)" }}>
+          Inventory Summary
+        </h2>
       </div>
 
-      <p className="mt-2 text-sm text-gray-500">
+      <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
         Current inventory distribution
       </p>
 
       <div className="mt-7">
-        <div className="flex h-4 overflow-hidden rounded-full bg-gray-100">
+        <div
+          className="flex h-4 overflow-hidden rounded-full"
+          style={{ backgroundColor: "var(--light-beige)" }}
+        >
           {items.map((item) => (
             <div
               key={item.title}
-              style={{ width: `${item.value}%` }}
-              className={`${item.color} transition-all duration-500`}
+              style={{
+                width: `${item.value}%`,
+                backgroundColor: item.color,
+              }}
+              className="transition-all duration-500"
             />
           ))}
         </div>
@@ -54,12 +75,20 @@ function InventorySummary({ inventory }) {
               className="flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3">
-                <Icon size={19} className={item.iconColor} />
+                <Icon size={19} style={{ color: item.iconColor }} />
 
-                <span className="text-sm text-gray-600">{item.title}</span>
+                <span
+                  className="text-sm"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {item.title}
+                </span>
               </div>
 
-              <span className="text-sm font-bold text-[#111827]">
+              <span
+                className="text-sm font-bold"
+                style={{ color: "var(--heading)" }}
+              >
                 {item.value}%
               </span>
             </div>
@@ -67,14 +96,28 @@ function InventorySummary({ inventory }) {
         })}
       </div>
 
-      <div className="mt-7 rounded-xl bg-[#EFFAFF] p-4">
-        <p className="text-sm font-semibold text-[#0CA0C7]">Total Inventory</p>
+      <div
+        className="mt-7 rounded-xl border p-4 transition-colors duration-300"
+        style={{
+          backgroundColor: "var(--light-beige)",
+          borderColor: "var(--border)",
+        }}
+      >
+        <p
+          className="text-sm font-semibold"
+          style={{ color: "var(--primary)" }}
+        >
+          Total Inventory
+        </p>
 
-        <p className="mt-1 text-2xl font-bold text-[#111827]">
+        <p
+          className="mt-1 text-2xl font-bold"
+          style={{ color: "var(--heading)" }}
+        >
           {inventory.total}
         </p>
 
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
           Total dress quantities recorded in your store
         </p>
       </div>
@@ -82,4 +125,4 @@ function InventorySummary({ inventory }) {
   );
 }
 
-export default InventorySummary; */
+export default InventorySummary;
