@@ -3,7 +3,6 @@ import { Menu, X, Search } from "lucide-react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 import ThemeSwitcher from "../ThemeSwitcher";
 
-
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -46,11 +45,6 @@ function Navbar() {
               className={`${linkStyle} ${
                 link.active ? "text-[var(--primary)]" : ""
               }`}
-              className={`relative whitespace-nowrap text-[15px] font-medium transition-colors duration-200 ${link.active
-                ? "text-[#A97928]"
-                : "text-[#171412] hover:text-[#B98735]"
-                }`}
-
             >
               {link.name}
 
@@ -98,7 +92,6 @@ function Navbar() {
           </a>
         </div>
 
-
         {/* Mobile Menu Button */}
         <button
           type="button"
@@ -133,13 +126,6 @@ function Navbar() {
             <ThemeSwitcher />
           </div>
 
-
-
-          {/* Mobile Theme Switcher */}
-          <div className="mb-3 flex justify-end">
-            <ThemeSwitcher />
-          </div>
-
           {/* Mobile Links */}
           <div className="flex flex-col">
             {navLinks.map((link) => (
@@ -152,12 +138,6 @@ function Navbar() {
                     ? "text-[var(--primary)]"
                     : "text-[var(--heading)] hover:text-[var(--primary)]"
                 }`}
-
-                className={`border-b border-[#E9DED5] py-3 text-sm font-medium ${link.active
-                  ? "text-[#A97928]"
-                  : "text-[#292521] hover:text-[#B98735]"
-                  }`}
-
               >
                 {link.name}
               </a>
