@@ -2,62 +2,42 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
-import SignUpPage from "../pages/public/SignUpPage";
+import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 import AdminLayout from "../Layouts/AdminLayout";
 
 import AdminDashboard from "../pages/admin/AdminDashboard";
-import DressesPage from "../pages/admin/DressesPage";
-import InventoryPage from "../pages/admin/InventoryPage";
+import DressManagement from "../pages/admin/DressManagement";
+import AddDress from "../pages/admin/AddDress";
+import DressDetails from "../pages/admin/DressDetails";
+import EditDress from "../pages/admin/EditDress";
+
+// Categories Management
 import CategoriesPage from "../pages/admin/CategoriesPage";
-import CustomersPage from "../pages/admin/CustomersPage";
-import RentalsPage from "../pages/admin/RentalsPage";
-import OrdersPage from "../pages/admin/OrdersPage";
-import ReportsPage from "../pages/admin/ReportsPage";
-import AIAssistantPage from "../pages/admin/AIAssistantPage";
-import StaffPage from "../pages/admin/StaffPage";
-import NotificationsPage from "../pages/admin/NotificationsPage";
-import SettingsPage from "../pages/admin/SettingsPage";
-import ForgotPasswordPage from "../pages/public/ForgotPasswordPage"
 
 function AppRoutes() {
   return (
     <Routes>
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
-
       <Route path="/login" element={<LoginPage />} />
-
-      <Route path="/signup" element={<SignUpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
 
+        {/* Dashboard */}
         <Route path="dashboard" element={<AdminDashboard />} />
 
-        <Route path="dresses" element={<DressesPage />} />
+        {/* Dress Management */}
+        <Route path="dresses" element={<DressManagement />} />
+        <Route path="dresses/add" element={<AddDress />} />
+        <Route path="dresses/:id/edit" element={<EditDress />} />
+        <Route path="dresses/:id" element={<DressDetails />} />
 
-        <Route path="inventory" element={<InventoryPage />} />
-
+        {/* Categories Management */}
         <Route path="categories" element={<CategoriesPage />} />
-
-        <Route path="customers" element={<CustomersPage />} />
-
-        <Route path="rentals" element={<RentalsPage />} />
-
-        <Route path="orders" element={<OrdersPage />} />
-
-        <Route path="reports" element={<ReportsPage />} />
-
-        <Route path="ai-assistant" element={<AIAssistantPage />} />
-
-        <Route path="staff" element={<StaffPage />} />
-
-        <Route path="notifications" element={<NotificationsPage />} />
-
-        <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Routes>
   );

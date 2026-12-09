@@ -21,7 +21,7 @@ function HeroSection() {
         className="absolute inset-0 transition-colors duration-300"
         style={{
           background:
-            "linear-gradient(90deg, color-mix(in srgb, var(--background) 88%, transparent) 0%, color-mix(in srgb, var(--background) 70%, transparent) 25%, color-mix(in srgb, var(--background) 15%, transparent) 50%, transparent 70%)",
+            "linear-gradient(90deg, color-mix(in srgb, var(--background) 65%, transparent) 0%, color-mix(in srgb, var(--background) 40%, transparent) 25%, color-mix(in srgb, var(--background) 8%, transparent) 50%, transparent 70%)",
         }}
       />
 

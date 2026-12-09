@@ -1,9 +1,7 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import logo from "../../assets/images/logo.png";
-import bridalImage from "../../assets/images/bridal-login.jpg";
-
+import logo from "../../assets/images/SmartStock-AI-Logo.png";
+import bridalImage from "../../assets/images/bridal-login.png";
 
 import {
   Eye,
@@ -150,7 +148,7 @@ export default function LoginPage() {
     try {
       // Get Registered Users
       const savedUsers = JSON.parse(
-        localStorage.getItem("smartstock_users") || "[]"
+        localStorage.getItem("smartstock_users") || "[]",
       );
 
       if (!Array.isArray(savedUsers)) {
@@ -161,7 +159,7 @@ export default function LoginPage() {
       const user = savedUsers.find(
         (item) =>
           item.email?.toLowerCase() === email.trim().toLowerCase() &&
-          item.password === password
+          item.password === password,
       );
 
       // Check User Credentials
@@ -186,14 +184,14 @@ export default function LoginPage() {
       if (rememberMe) {
         localStorage.setItem(
           "smartstock_current_user",
-          JSON.stringify(currentUser)
+          JSON.stringify(currentUser),
         );
 
         sessionStorage.removeItem("smartstock_current_user");
       } else {
         sessionStorage.setItem(
           "smartstock_current_user",
-          JSON.stringify(currentUser)
+          JSON.stringify(currentUser),
         );
 
         localStorage.removeItem("smartstock_current_user");
@@ -217,16 +215,12 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-dvh w-full items-center justify-center overflow-x-hidden overflow-y-auto bg-[var(--background)] px-3 py-4 sm:px-5 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:px-6 lg:py-3">
-
       {/* Main Login Card */}
       <div className="mx-auto grid min-h-[620px] w-full max-w-[1050px] grid-cols-1 overflow-hidden rounded-[24px] bg-[var(--surface)] shadow-[0_8px_30px_rgba(75,45,25,0.14)] sm:rounded-[30px] lg:h-[min(700px,calc(100dvh-24px))] lg:min-h-0 lg:grid-cols-2 lg:rounded-[36px]">
-
         {/* LEFT PANEL - LOGIN FORM */}
         <section className="flex min-h-full flex-col bg-[var(--surface)] px-5 py-6 sm:px-8 lg:min-h-0 lg:overflow-hidden lg:px-9 lg:py-6 xl:px-11">
-
           {/* FORM CONTENT */}
           <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center gap-2.5 lg:translate-x-10">
-
             {/* Logo and Welcome Section */}
             <div className="flex w-full flex-col items-center text-center">
               <img
@@ -289,14 +283,9 @@ export default function LoginPage() {
               onSubmit={handleSubmit}
               className="flex w-full flex-col gap-2.5"
             >
-
               {/* Email Input */}
               <div style={inputWrapperStyle}>
-                <Mail
-                  size={22}
-                  strokeWidth={1.7}
-                  style={inputIconStyle}
-                />
+                <Mail size={22} strokeWidth={1.7} style={inputIconStyle} />
 
                 <input
                   type="text"
@@ -321,11 +310,7 @@ export default function LoginPage() {
 
               {/* Password Input */}
               <div style={inputWrapperStyle}>
-                <Lock
-                  size={22}
-                  strokeWidth={1.7}
-                  style={inputIconStyle}
-                />
+                <Lock size={22} strokeWidth={1.7} style={inputIconStyle} />
 
                 <input
                   type={showPassword ? "text" : "password"}
@@ -354,9 +339,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition hover:text-[var(--primary-hover)]"
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
                     <EyeOff size={22} strokeWidth={1.7} />
@@ -438,7 +421,6 @@ export default function LoginPage() {
 
             {/* Social Login Buttons */}
             <div className="grid w-full grid-cols-2 gap-3 sm:gap-4">
-
               {/* Google Button */}
               <button
                 type="button"
@@ -472,7 +454,6 @@ export default function LoginPage() {
                     transform="translate(0 -2)"
                   />
                 </svg>
-
                 Google
               </button>
 
@@ -488,7 +469,6 @@ export default function LoginPage() {
                 >
                   <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.24-5.1 5.52.4.35.76 1.02.76 2.06V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z" />
                 </svg>
-
                 GitHub
               </button>
             </div>
@@ -547,7 +527,7 @@ export default function LoginPage() {
 
           {/* Image Bottom Content */}
           <div className="absolute bottom-[8%] left-[7%] right-[7%] z-10">
-            <h2 className="font-serif text-3xl italic tracking-wide text-[var(--champagne)] xl:text-4xl">
+            <h2 className="font-serif text-3xl italic tracking-wide text-[var(--primary)] xl:text-4xl">
               Elegance Meets Intelligence
             </h2>
 
