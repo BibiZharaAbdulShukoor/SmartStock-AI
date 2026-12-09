@@ -6,7 +6,10 @@ import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 import AdminLayout from "../Layouts/AdminLayout";
 
+// Dashboard
 import AdminDashboard from "../pages/admin/AdminDashboard";
+
+// Dress Management
 import DressManagement from "../pages/admin/DressManagement";
 import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
@@ -14,6 +17,13 @@ import EditDress from "../pages/admin/EditDress";
 
 // Categories Management
 import CategoriesPage from "../pages/admin/CategoriesPage";
+
+// Reservations & Rentals
+import RentalsPage from "../pages/admin/RentalsPage";
+import NewReservation from "../pages/admin/NewReservation";
+import RentalDetailsPage from "../pages/admin/RentalDetailsPage";
+import EditRental from "../pages/admin/EditRental";
+import RentalCalendarPage from "../pages/admin/RentalCalendarPage";
 
 function AppRoutes() {
   return (
@@ -38,6 +48,13 @@ function AppRoutes() {
 
         {/* Categories Management */}
         <Route path="categories" element={<CategoriesPage />} />
+
+        {/* Reservations & Rentals */}
+        <Route path="rentals" element={<RentalsPage />} />
+        <Route path="rentals/new" element={<NewReservation />} />
+        <Route path="rentals/calendar" element={<RentalCalendarPage />} />
+        <Route path="rentals/:id/edit" element={<EditRental />} />
+        <Route path="rentals/:id" element={<RentalDetailsPage />} />
       </Route>
     </Routes>
   );
