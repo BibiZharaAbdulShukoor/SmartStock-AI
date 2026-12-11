@@ -1,3 +1,4 @@
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
@@ -24,6 +25,13 @@ import NewReservation from "../pages/admin/NewReservation";
 import RentalDetailsPage from "../pages/admin/RentalDetailsPage";
 import EditRental from "../pages/admin/EditRental";
 import RentalCalendarPage from "../pages/admin/RentalCalendarPage";
+
+// Customer Management
+import CustomersPage from "../pages/admin/CustomersPage";
+import CustomerAnalyticsPage from "../pages/admin/CustomerAnalyticsPage";
+import AddCustomerPage from "../pages/admin/AddCustomerPage";
+import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
+import EditCustomerPage from "../pages/admin/EditCustomerPage";
 
 function AppRoutes() {
   return (
@@ -55,6 +63,13 @@ function AppRoutes() {
         <Route path="rentals/calendar" element={<RentalCalendarPage />} />
         <Route path="rentals/:id/edit" element={<EditRental />} />
         <Route path="rentals/:id" element={<RentalDetailsPage />} />
+
+        {/* Customer Management */}
+        <Route path="customers/analytics" element={<CustomerAnalyticsPage />} />
+        <Route path="customers/add" element={<AddCustomerPage />} />
+        <Route path="customers/:id/edit" element={<EditCustomerPage />} />
+        <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="customers" element={<CustomersPage />} />
       </Route>
     </Routes>
   );
