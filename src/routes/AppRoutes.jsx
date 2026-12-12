@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+﻿import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
@@ -15,7 +15,8 @@ import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
 
-// Categories Management
+// Available Admin Pages
+import InventoryPage from "../pages/admin/InventoryPage";
 import CategoriesPage from "../pages/admin/CategoriesPage";
 
 // Reservations & Rentals
@@ -46,7 +47,10 @@ function AppRoutes() {
         <Route path="dresses/:id/edit" element={<EditDress />} />
         <Route path="dresses/:id" element={<DressDetails />} />
 
-        {/* Categories Management */}
+        {/* Inventory Management */}
+        <Route path="inventory" element={<InventoryPage />} />
+
+        {/* Categories */}
         <Route path="categories" element={<CategoriesPage />} />
 
         {/* Reservations & Rentals */}
@@ -55,7 +59,19 @@ function AppRoutes() {
         <Route path="rentals/calendar" element={<RentalCalendarPage />} />
         <Route path="rentals/:id/edit" element={<EditRental />} />
         <Route path="rentals/:id" element={<RentalDetailsPage />} />
+
+        {/* Temporary routes for pages not implemented yet */}
+        <Route path="customers" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="orders" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="reports" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="ai-assistant" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="staff" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="notifications" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="settings" element={<Navigate to="/admin/dashboard" replace />} />
       </Route>
+
+      {/* Unknown Pages */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
