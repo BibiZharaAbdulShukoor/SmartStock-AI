@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
@@ -33,6 +32,10 @@ import CustomerAnalyticsPage from "../pages/admin/CustomerAnalyticsPage";
 import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
 import EditCustomerPage from "../pages/admin/EditCustomerPage";
+// Reports & Analytics
+import ReportsPage from "../pages/admin/ReportsPage";
+import TopSellingPage from "../pages/admin/TopSellingPage";
+import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
 
 function AppRoutes() {
   return (
@@ -74,6 +77,10 @@ function AppRoutes() {
         <Route path="customers/:id/edit" element={<EditCustomerPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="customers" element={<CustomersPage />} />
+        {/* Reports & Analytics */}
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports/top-selling" element={<TopSellingPage />} />
+        <Route path="reports/activities" element={<AllActivitiesPage />} />
       </Route>
 
       {/* Unknown Pages */}

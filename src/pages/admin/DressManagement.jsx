@@ -163,6 +163,8 @@ export default function DressManagement() {
             Add New Dress
           </Link>
         </header>
+        {/* Summary Cards */}
+        <DressSummaryCards dresses={dresses} />
 
         {/* Filters */}
         <DressFilters
@@ -245,7 +247,6 @@ export default function DressManagement() {
         </div>
 
         {/* Summary Cards */}
-        <DressSummaryCards dresses={dresses} />
       </div>
 
       {/* Delete Modal */}
