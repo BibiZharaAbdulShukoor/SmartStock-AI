@@ -1,4 +1,5 @@
-﻿import { Routes, Route, Navigate } from "react-router-dom";
+
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
@@ -25,6 +26,13 @@ import NewReservation from "../pages/admin/NewReservation";
 import RentalDetailsPage from "../pages/admin/RentalDetailsPage";
 import EditRental from "../pages/admin/EditRental";
 import RentalCalendarPage from "../pages/admin/RentalCalendarPage";
+
+// Customer Management
+import CustomersPage from "../pages/admin/CustomersPage";
+import CustomerAnalyticsPage from "../pages/admin/CustomerAnalyticsPage";
+import AddCustomerPage from "../pages/admin/AddCustomerPage";
+import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
+import EditCustomerPage from "../pages/admin/EditCustomerPage";
 
 function AppRoutes() {
   return (
@@ -60,14 +68,12 @@ function AppRoutes() {
         <Route path="rentals/:id/edit" element={<EditRental />} />
         <Route path="rentals/:id" element={<RentalDetailsPage />} />
 
-        {/* Temporary routes for pages not implemented yet */}
-        <Route path="customers" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="orders" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="reports" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="ai-assistant" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="staff" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="notifications" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="settings" element={<Navigate to="/admin/dashboard" replace />} />
+        {/* Customer Management */}
+        <Route path="customers/analytics" element={<CustomerAnalyticsPage />} />
+        <Route path="customers/add" element={<AddCustomerPage />} />
+        <Route path="customers/:id/edit" element={<EditCustomerPage />} />
+        <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="customers" element={<CustomersPage />} />
       </Route>
 
       {/* Unknown Pages */}
