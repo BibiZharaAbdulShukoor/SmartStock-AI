@@ -27,9 +27,9 @@ function Navbar({ onMenuClick }) {
 
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-50 h-[58px] border-b transition-colors duration-300 lg:left-[273px]"
+      className="fixed left-0 right-0 top-0 z-50 h-[58px] border-b backdrop-blur-xl transition-all duration-300 lg:left-[273px]"
       style={{
-        backgroundColor: "var(--surface)",
+        backgroundColor: "color-mix(in srgb, var(--surface) 72%, transparent)",
         borderColor: "var(--border)",
       }}
     >
@@ -152,9 +152,10 @@ function Navbar({ onMenuClick }) {
             {/* Dropdown */}
             {profileOpen && (
               <div
-                className="absolute right-0 top-full mt-3 w-[250px] overflow-hidden rounded-2xl border shadow-xl transition-colors duration-300"
+                className="absolute right-0 top-full mt-3 w-[250px] overflow-hidden rounded-2xl border shadow-xl backdrop-blur-xl transition-colors duration-300"
                 style={{
-                  backgroundColor: "var(--surface)",
+                  backgroundColor:
+                    "color-mix(in srgb, var(--surface) 92%, transparent)",
                   borderColor: "var(--border)",
                   boxShadow: "var(--shadow)",
                 }}

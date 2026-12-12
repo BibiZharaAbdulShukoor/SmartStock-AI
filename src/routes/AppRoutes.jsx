@@ -34,6 +34,11 @@ import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
 import EditCustomerPage from "../pages/admin/EditCustomerPage";
 
+// Reports & Analytics
+import ReportsPage from "../pages/admin/ReportsPage";
+import TopSellingPage from "../pages/admin/TopSellingPage";
+import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
+
 function AppRoutes() {
   return (
     <Routes>
@@ -75,13 +80,18 @@ function AppRoutes() {
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="customers" element={<CustomersPage />} />
 
-        {/* Temporary routes for pages not implemented yet */}
+        {/* Reports & Analytics */}
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports/top-selling" element={<TopSellingPage />} />
+        <Route path="reports/activities" element={<AllActivitiesPage />} />
+
+        {/* Temporary Routes for Pages Not Implemented Yet */}
         <Route path="orders" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="reports" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="ai-assistant" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="staff" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="notifications" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="settings" element={<Navigate to="/admin/dashboard" replace />} />
+
       </Route>
 
       {/* Unknown Pages */}
