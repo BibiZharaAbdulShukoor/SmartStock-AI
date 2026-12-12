@@ -156,7 +156,7 @@ export function RentalCharts({ onStatus }) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[1.8fr_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
       <section className={`${panel} p-4`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-[var(--heading)]">

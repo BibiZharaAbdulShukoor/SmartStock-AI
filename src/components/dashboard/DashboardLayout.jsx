@@ -9,14 +9,27 @@ function DashboardLayout() {
 
   return (
     <div
-      className="flex min-h-screen w-full items-stretch transition-colors duration-300"
-      style={{ backgroundColor: "var(--background)" }}
+      className="min-h-screen w-full transition-colors duration-300"
+      style={{
+        backgroundColor: "var(--background)",
+        backgroundImage: `
+          linear-gradient(
+            var(--dashboard-overlay),
+            var(--dashboard-overlay)
+          ),
+          url(${dashboardBG})
+        `,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        backgroundAttachment: "fixed",
+      }}
     >
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main Content */}
-      <div className="min-w-0 flex-1">
+      <div className="min-h-screen min-w-0 lg:ml-[273px]">
         {/* Navbar */}
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
@@ -28,18 +41,7 @@ function DashboardLayout() {
             minHeight: "100vh",
             paddingTop: "52px",
             boxSizing: "border-box",
-            backgroundColor: "var(--background)",
-            backgroundImage: `
-  linear-gradient(
-    var(--dashboard-overlay),
-    var(--dashboard-overlay)
-  ),
-  url(${dashboardBG})
-`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundRepeat: "no-repeat",
-            backgroundAttachment: "fixed",
+            backgroundColor: "transparent",
           }}
         >
           <div
