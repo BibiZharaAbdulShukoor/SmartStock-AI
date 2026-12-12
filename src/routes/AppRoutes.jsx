@@ -16,7 +16,8 @@ import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
 
-// Categories Management
+// Available Admin Pages
+import InventoryPage from "../pages/admin/InventoryPage";
 import CategoriesPage from "../pages/admin/CategoriesPage";
 
 // Reservations & Rentals
@@ -54,7 +55,10 @@ function AppRoutes() {
         <Route path="dresses/:id/edit" element={<EditDress />} />
         <Route path="dresses/:id" element={<DressDetails />} />
 
-        {/* Categories Management */}
+        {/* Inventory Management */}
+        <Route path="inventory" element={<InventoryPage />} />
+
+        {/* Categories */}
         <Route path="categories" element={<CategoriesPage />} />
 
         {/* Reservations & Rentals */}
@@ -71,6 +75,9 @@ function AppRoutes() {
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="customers" element={<CustomersPage />} />
       </Route>
+
+      {/* Unknown Pages */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
