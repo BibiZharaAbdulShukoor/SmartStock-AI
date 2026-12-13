@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
+import SignUpPage from "../pages/public/SignUpPage";
+import ResetPasswordPage from "../pages/public/ResetPasswordPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 import AdminLayout from "../Layouts/AdminLayout";
@@ -43,6 +45,8 @@ function AppRoutes() {
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignUpPage />} />
+     <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
