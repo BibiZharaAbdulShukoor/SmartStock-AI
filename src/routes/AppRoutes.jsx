@@ -1,6 +1,6 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+﻿import { Routes, Route, Navigate } from "react-router-dom";
 
-import LandingPage from "../pages/public/LandingPage";
+import WelcomePage from "../pages/public/WelcomePage";
 import LoginPage from "../pages/public/LoginPage";
 import SignUpPage from "../pages/public/SignUpPage";
 import ResetPasswordPage from "../pages/public/ResetPasswordPage";
@@ -43,10 +43,10 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public Pages */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<WelcomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
-     <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
@@ -85,6 +85,7 @@ function AppRoutes() {
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/top-selling" element={<TopSellingPage />} />
         <Route path="reports/activities" element={<AllActivitiesPage />} />
+
       </Route>
 
       {/* Unknown Pages */}
@@ -94,3 +95,4 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+
