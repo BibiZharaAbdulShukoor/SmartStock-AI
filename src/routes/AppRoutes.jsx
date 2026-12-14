@@ -8,6 +8,13 @@ import ResetPasswordPage from "../pages/public/ResetPasswordPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 import AdminLayout from "../Layouts/AdminLayout";
+import OrdersPage from "../pages/admin/OrdersPage";
+import AllOrdersPage from "../pages/admin/AllOrdersPage";
+import NewOrderPage from "../pages/admin/NewOrderPage";
+import OrderDetailsPage from "../pages/admin/OrderDetailsPage";
+import EditOrderPage from "../pages/admin/EditOrderPage";
+import OrderTrackingPage from "../pages/admin/OrderTrackingPage";
+import ReturnsPage from "../pages/admin/ReturnsPage";
 
 // Dashboard
 import AdminDashboard from "../pages/admin/AdminDashboard";
@@ -90,7 +97,13 @@ function AppRoutes() {
         <Route path="reports/activities" element={<AllActivitiesPage />} />
 
         {/* Temporary Routes for Pages Not Implemented Yet */}
-        <Route path="orders" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="orders/new" element={<NewOrderPage />} />
+        <Route path="orders/all" element={<AllOrdersPage />} />
+        <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
+        <Route path="orders/returns" element={<ReturnsPage />} />
+<Route path="orders/:id/edit" element={<EditOrderPage />} />
+<Route path="orders/:id" element={<OrderDetailsPage />} />
+        <Route path="orders" element={<OrdersPage />} />
         <Route path="ai-assistant" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="staff" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="notifications" element={<Navigate to="/admin/dashboard" replace />} />
@@ -105,3 +118,11 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+
+
+
+
+
+
+
+
