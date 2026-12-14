@@ -1,7 +1,7 @@
 ﻿
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import LandingPage from "../pages/public/LandingPage";
+import WelcomePage from "../pages/public/WelcomePage";
 import LoginPage from "../pages/public/LoginPage";
 import SignUpPage from "../pages/public/SignUpPage";
 import ResetPasswordPage from "../pages/public/ResetPasswordPage";
@@ -52,10 +52,10 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public Pages */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<WelcomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
-     <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
@@ -101,8 +101,8 @@ function AppRoutes() {
         <Route path="orders/all" element={<AllOrdersPage />} />
         <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
         <Route path="orders/returns" element={<ReturnsPage />} />
-<Route path="orders/:id/edit" element={<EditOrderPage />} />
-<Route path="orders/:id" element={<OrderDetailsPage />} />
+        <Route path="orders/:id/edit" element={<EditOrderPage />} />
+        <Route path="orders/:id" element={<OrderDetailsPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="ai-assistant" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="staff" element={<Navigate to="/admin/dashboard" replace />} />
@@ -118,6 +118,7 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+
 
 
 
