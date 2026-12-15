@@ -12,17 +12,16 @@ import {
   FileText,
   Users,
 } from "lucide-react";
-import {
-  getCustomers,
-  updateCustomers,
-} from "../../data/customerStore";
+import { getCustomers, updateCustomers } from "../../data/customerStore";
+import useNotifications from "../../hooks/useNotifications";
 
 export default function EditCustomerPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
 
   const customer = getCustomers().find(
-    (item) => String(item.id) === String(id)
+    (item) => String(item.id) === String(id),
   );
 
   const [formData, setFormData] = useState(() => ({
@@ -36,9 +35,7 @@ export default function EditCustomerPage() {
     notes: customer?.notes || "",
   }));
 
-  const [profileImage, setProfileImage] = useState(
-    customer?.avatar || ""
-  );
+  const [profileImage, setProfileImage] = useState(customer?.avatar || "");
   const [message, setMessage] = useState("");
 
   const handleChange = (event) => {
@@ -57,6 +54,7 @@ export default function EditCustomerPage() {
 
     if (file) {
       setProfileImage(URL.createObjectURL(file));
+      setMessage("");
     }
   };
 
@@ -64,7 +62,7 @@ export default function EditCustomerPage() {
     event.preventDefault();
 
     const originalCustomer = getCustomers().find(
-      (item) => String(item.id) === String(id)
+      (item) => String(item.id) === String(id),
     );
 
     if (!originalCustomer) {
@@ -72,11 +70,19 @@ export default function EditCustomerPage() {
       return;
     }
 
+    const updatedName = formData.name.trim();
+    const updatedEmail = formData.email.trim();
+    const updatedPhone = formData.phone.trim();
+
+    if (!updatedName || !updatedEmail) {
+      setMessage("Name and email are required.");
+      return;
+    }
+
     const hasChanges =
       Object.keys(formData).some(
         (key) =>
-          String(formData[key] ?? "") !==
-          String(originalCustomer[key] ?? "")
+          String(formData[key] ?? "") !== String(originalCustomer[key] ?? ""),
       ) || profileImage !== (originalCustomer.avatar || "");
 
     if (!hasChanges) {
@@ -94,7 +100,7 @@ export default function EditCustomerPage() {
     const emailExists = existingCustomers.some(
       (item) =>
         String(item.id) !== String(id) &&
-        item.email?.toLowerCase() === formData.email.trim().toLowerCase()
+        item.email?.toLowerCase() === updatedEmail.toLowerCase(),
     );
 
     if (emailExists) {
@@ -102,28 +108,40 @@ export default function EditCustomerPage() {
       return;
     }
 
+    const updatedCustomer = {
+      ...originalCustomer,
+      ...formData,
+      name: updatedName,
+      email: updatedEmail,
+      phone: updatedPhone,
+      avatar: profileImage,
+      activities: [
+        {
+          title: "Customer Information Updated",
+          description: "Customer profile information was updated.",
+          date: new Date().toISOString(),
+        },
+        ...(originalCustomer.activities || []),
+      ],
+    };
+
     updateCustomers((previousCustomers) =>
       previousCustomers.map((item) =>
-        String(item.id) === String(id)
-          ? {
-              ...item,
-              ...formData,
-              name: formData.name.trim(),
-              email: formData.email.trim(),
-              phone: formData.phone.trim(),
-              avatar: profileImage,
-              activities: [
-                {
-                  title: "Customer Information Updated",
-                  description: "Customer profile information was updated.",
-                  date: new Date().toISOString(),
-                },
-                ...(item.activities || []),
-              ],
-            }
-          : item
-      )
+        String(item.id) === String(id) ? updatedCustomer : item,
+      ),
     );
+
+    // Create notification
+    addNotification({
+      sourceId: `customer-updated-${id}-${Date.now()}`,
+      type: "customer",
+      priority: updatedCustomer.status === "Blocked" ? "warning" : "info",
+      title: "Customer Updated",
+      description: `${updatedName}'s profile information has been updated successfully.`,
+      createdAt: new Date().toISOString(),
+      target: `/admin/customers/${id}`,
+      icon: "user-round",
+    });
 
     navigate(`/admin/customers/${id}`);
   };
@@ -150,7 +168,7 @@ export default function EditCustomerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--background)] p-4 sm:p-6 lg:p-8">
+    <main className="min-h-screen  p-4 sm:p-6 lg:p-8">
       {/* Page Header */}
       <div className="mb-6">
         <Link
@@ -274,7 +292,10 @@ export default function EditCustomerPage() {
             <label className={`${labelClass} sm:col-span-2`}>
               Address
               <span className="mt-2 flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3">
-                <MapPin size={17} className="mt-3 text-[var(--text-secondary)]" />
+                <MapPin
+                  size={17}
+                  className="mt-3 text-[var(--text-secondary)]"
+                />
                 <textarea
                   name="address"
                   value={formData.address}
