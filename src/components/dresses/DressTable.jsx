@@ -3,6 +3,35 @@ import { Link } from "react-router-dom";
 import StockBadge from "./StockBadge";
 import { COLOR_HEX, formatPrice } from "../../utils/dressUtils";
 
+const getInitials = (name = "") => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length === 0) return "DR";
+
+  return words
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 3);
+};
+
+const getAvatarColor = (name = "") => {
+  const palettes = [
+    "bg-[#29323D] text-white",
+    "bg-[#854C4C] text-white",
+    "bg-[#A7A69F] text-white",
+    "bg-[#687968] text-white",
+    "bg-[#A58A69] text-white",
+    "bg-[#77708A] text-white",
+  ];
+
+  const index = name
+    .split("")
+    .reduce((total, character) => total + character.charCodeAt(0), 0);
+
+  return palettes[index % palettes.length];
+};
+
 export default function DressTable({
   dresses,
   selectedIds,
@@ -31,7 +60,7 @@ export default function DressTable({
               </th>
 
               {[
-                "Dress Image",
+                "Dress",
                 "Dress Name",
                 "Category",
                 "Size",
@@ -67,18 +96,16 @@ export default function DressTable({
                   />
                 </td>
 
+                {/* Automatic Dress Initials */}
                 <td className="px-3 py-2">
-                  <img
-                    src={
-                      dress.image || "https://placehold.co/100x120?text=Dress"
-                    }
-                    alt={dress.name}
-                    className="h-16 w-14 rounded-lg border border-[var(--border)] object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://placehold.co/100x120?text=Dress";
-                    }}
-                  />
+                  <div
+                    title={dress.name}
+                    className={`flex h-16 w-14 items-center justify-center rounded-lg border border-[var(--border)] text-sm font-bold tracking-wide shadow-sm ${getAvatarColor(
+                      dress.name,
+                    )}`}
+                  >
+                    {getInitials(dress.name)}
+                  </div>
                 </td>
 
                 <td className="px-3 py-3">
@@ -143,6 +170,7 @@ export default function DressTable({
                     </Link>
 
                     <button
+                      type="button"
                       title="Delete dress"
                       onClick={() => onDelete(dress)}
                       className="rounded-lg bg-red-50 p-2 text-red-600 transition-colors hover:bg-red-100 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900"

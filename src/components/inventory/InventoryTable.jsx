@@ -12,13 +12,54 @@ import {
   Square,
 } from "lucide-react";
 
-// Format price values for a clean inventory table.
+// =====================================
+// FORMAT PRICE
+// =====================================
+
 const formatPrice = (value) =>
   new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 
-// Inventory status is calculated from the current quantity.
+// =====================================
+// DRESS INITIALS
+// =====================================
+
+const getDressInitials = (name = "") =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+
+// =====================================
+// DRESS COLORS
+// =====================================
+
+const getDressColor = (name = "") => {
+  const colors = [
+    "bg-[#80778F]",
+    "bg-[#293741]",
+    "bg-[#AAA9A2]",
+    "bg-[#805052]",
+    "bg-[#687E70]",
+    "bg-[#A58B70]",
+  ];
+
+  const index = [...name].reduce(
+    (total, char) => total + char.charCodeAt(0),
+    0,
+  );
+
+  return colors[index % colors.length];
+};
+
+// =====================================
+// STOCK STATUS
+// =====================================
+
 function getStatus(quantity) {
   const amount = Number(quantity) || 0;
 
@@ -32,15 +73,21 @@ function getStatus(quantity) {
   if (amount <= 5) {
     return {
       label: "Low Stock",
-      className: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+      className:
+        "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
     };
   }
 
   return {
     label: "In Stock",
-    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+    className:
+      "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   };
 }
+
+// =====================================
+// MAIN COMPONENT
+// =====================================
 
 export default function InventoryTable({
   dresses = [],
@@ -56,24 +103,24 @@ export default function InventoryTable({
   onSelectionChange,
   selectedIds = [],
 }) {
-  // Selected dress IDs are controlled by the parent InventoryPage.
+  // =====================================
+  // STATES
+  // =====================================
 
-  // Current pagination settings.
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-
-  // Show or hide the additional filter controls.
   const [showFilters, setShowFilters] = useState(false);
 
-  // Update selected IDs and notify the parent page.
+  // =====================================
+  // SELECTION
+  // =====================================
+
   const updateSelection = (ids) => {
     onSelectionChange?.(ids);
   };
 
-  // Reset pagination whenever the displayed inventory changes.
   const resetPage = () => setCurrentPage(1);
 
-  // Search, filter, and sort changes are handled by useInventory.
   const handleSearch = (value) => {
     setSearchTerm(value);
     resetPage();
@@ -84,6 +131,7 @@ export default function InventoryTable({
       ...current,
       [key]: value,
     }));
+
     resetPage();
   };
 
@@ -92,46 +140,56 @@ export default function InventoryTable({
     resetPage();
   };
 
-  // Clear all search and filter values.
+  // =====================================
+  // RESET
+  // =====================================
+
   const handleReset = () => {
     setSearchTerm("");
+
     setFilters({
       category: "all",
       status: "all",
       minQuantity: "",
       maxQuantity: "",
     });
+
     setSortBy("newest");
+
     updateSelection([]);
     resetPage();
   };
 
-  // Calculate the current page and visible records.
-  const totalRecords = dresses.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / rowsPerPage));
-  const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * rowsPerPage;
-  const visibleDresses = dresses.slice(
-    startIndex,
-    startIndex + rowsPerPage
-  );
+  // =====================================
+  // PAGINATION
+  // =====================================
 
-  // Select or deselect all records on the current page.
+  const totalRecords = dresses.length;
+
+  const totalPages = Math.max(1, Math.ceil(totalRecords / rowsPerPage));
+
+  const safePage = Math.min(currentPage, totalPages);
+
+  const startIndex = (safePage - 1) * rowsPerPage;
+
+  const visibleDresses = dresses.slice(startIndex, startIndex + rowsPerPage);
+
+  // =====================================
+  // SELECT ALL
+  // =====================================
+
   const allVisibleSelected =
     visibleDresses.length > 0 &&
-    visibleDresses.every((dress) =>
-      selectedIds.includes(String(dress.id))
-    );
+    visibleDresses.every((dress) => selectedIds.includes(String(dress.id)));
 
   const toggleSelectAll = () => {
     if (allVisibleSelected) {
       const visibleIds = new Set(
-        visibleDresses.map((dress) => String(dress.id))
+        visibleDresses.map((dress) => String(dress.id)),
       );
 
-      updateSelection(
-        selectedIds.filter((id) => !visibleIds.has(id))
-      );
+      updateSelection(selectedIds.filter((id) => !visibleIds.has(id)));
+
       return;
     }
 
@@ -143,7 +201,10 @@ export default function InventoryTable({
     updateSelection([...combined]);
   };
 
-  // Select or deselect one dress.
+  // =====================================
+  // SELECT SINGLE DRESS
+  // =====================================
+
   const toggleDress = (id) => {
     const key = String(id);
 
@@ -154,23 +215,30 @@ export default function InventoryTable({
     }
   };
 
-  // Pagination button numbers.
+  // =====================================
+  // PAGE NUMBERS
+  // =====================================
+
   const pageNumbers = useMemo(
     () => Array.from({ length: totalPages }, (_, index) => index + 1),
-    [totalPages]
+    [totalPages],
   );
+
+  // =====================================
+  // RENDER
+  // =====================================
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      {/* TABLE HEADER */}
 
-      {/* Table heading and search controls */}
       <div className="space-y-4 border-b border-[var(--border)] p-4 sm:p-5">
-
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-semibold text-[var(--heading)]">
               Stock Details
             </h2>
+
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Manage and monitor your dress inventory.
             </p>
@@ -201,12 +269,14 @@ export default function InventoryTable({
           </div>
         </div>
 
-        {/* Search by dress name or SKU */}
+        {/* SEARCH */}
+
         <div className="relative">
           <Search
             size={17}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
           />
+
           <input
             type="text"
             value={searchTerm}
@@ -216,14 +286,15 @@ export default function InventoryTable({
           />
         </div>
 
-        {/* Additional inventory filters */}
+        {/* FILTERS */}
+
         {showFilters && (
           <div className="grid grid-cols-1 gap-3 rounded-xl bg-[var(--background)] p-4 sm:grid-cols-2 xl:grid-cols-4">
-
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
                 Category
               </label>
+
               <select
                 value={filters.category}
                 onChange={(event) =>
@@ -232,6 +303,7 @@ export default function InventoryTable({
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--heading)] outline-none"
               >
                 <option value="all">All Categories</option>
+
                 {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -244,6 +316,7 @@ export default function InventoryTable({
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
                 Stock Status
               </label>
+
               <select
                 value={filters.status}
                 onChange={(event) =>
@@ -262,6 +335,7 @@ export default function InventoryTable({
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
                 Minimum Quantity
               </label>
+
               <input
                 type="number"
                 min="0"
@@ -278,6 +352,7 @@ export default function InventoryTable({
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
                 Maximum Quantity
               </label>
+
               <input
                 type="number"
                 min="0"
@@ -292,7 +367,8 @@ export default function InventoryTable({
           </div>
         )}
 
-        {/* Sorting and selected records */}
+        {/* SORTING */}
+
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-xs text-[var(--text-secondary)]">
             {selectedIds.length > 0
@@ -304,6 +380,7 @@ export default function InventoryTable({
             <label className="whitespace-nowrap text-xs text-[var(--text-secondary)]">
               Sort by:
             </label>
+
             <select
               value={sortBy}
               onChange={(event) => handleSortChange(event.target.value)}
@@ -322,10 +399,10 @@ export default function InventoryTable({
         </div>
       </div>
 
-      {/* Inventory records table */}
+      {/* INVENTORY TABLE */}
+
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[950px] border-collapse text-left">
-
           <thead className="bg-[var(--background)]">
             <tr className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
               <th className="w-12 px-4 py-4">
@@ -342,6 +419,7 @@ export default function InventoryTable({
                   )}
                 </button>
               </th>
+
               <th className="px-3 py-4">Dress</th>
               <th className="px-3 py-4">Category</th>
               <th className="px-3 py-4">Size / Color</th>
@@ -355,6 +433,7 @@ export default function InventoryTable({
           <tbody className="divide-y divide-[var(--border)]">
             {visibleDresses.map((dress) => {
               const status = getStatus(dress.quantity);
+
               const isSelected = selectedIds.includes(String(dress.id));
 
               return (
@@ -364,6 +443,8 @@ export default function InventoryTable({
                     isSelected ? "bg-[#5F6F5C]/5" : ""
                   }`}
                 >
+                  {/* CHECKBOX */}
+
                   <td className="px-4 py-3">
                     <button
                       type="button"
@@ -379,17 +460,23 @@ export default function InventoryTable({
                     </button>
                   </td>
 
+                  {/* DRESS INITIALS AND NAME */}
+
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={dress.image || "https://placehold.co/80x100?text=Dress"}
-                        alt={dress.name}
-                        className="h-14 w-11 rounded-lg border border-[var(--border)] object-cover"
-                      />
-                      <div>
-                        <p className="font-medium text-[var(--heading)]">
+                      <div
+                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white shadow-sm ${getDressColor(
+                          dress.name,
+                        )}`}
+                      >
+                        {getDressInitials(dress.name)}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[var(--heading)]">
                           {dress.name}
                         </p>
+
                         <p className="mt-1 text-xs text-[var(--text-secondary)]">
                           {dress.sku || "No SKU"}
                         </p>
@@ -397,29 +484,45 @@ export default function InventoryTable({
                     </div>
                   </td>
 
+                  {/* CATEGORY */}
+
                   <td className="px-3 py-3 text-sm text-[var(--heading)]">
                     {dress.category || "—"}
                   </td>
 
+                  {/* SIZE / COLOR */}
+
                   <td className="px-3 py-3 text-sm text-[var(--heading)]">
                     <span>{dress.size || "—"}</span>
+
                     <span className="mx-1 text-[var(--text-secondary)]">/</span>
+
                     <span>{dress.color || "—"}</span>
                   </td>
+
+                  {/* PRICE */}
 
                   <td className="px-3 py-3 text-sm font-medium text-[var(--heading)]">
                     ${formatPrice(dress.price)}
                   </td>
 
+                  {/* QUANTITY */}
+
                   <td className="px-3 py-3 text-sm font-semibold text-[var(--heading)]">
                     {Number(dress.quantity) || 0}
                   </td>
 
+                  {/* STATUS */}
+
                   <td className="px-3 py-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}
+                    >
                       {status.label}
                     </span>
                   </td>
+
+                  {/* ACTIONS */}
 
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-center gap-2">
@@ -427,7 +530,7 @@ export default function InventoryTable({
                         type="button"
                         onClick={() => onView?.(dress)}
                         title="View inventory details"
-                        className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:border-[#5F6F5C] hover:text-[#5F6F5C]"
+                        className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:border-[#5F6F5C] hover:bg-[#5F6F5C]/10 hover:text-[#5F6F5C]"
                       >
                         <Eye size={16} />
                       </button>
@@ -435,8 +538,8 @@ export default function InventoryTable({
                       <button
                         type="button"
                         onClick={() => onUpdate?.(dress)}
-                        title="Update stock"
-                        className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:border-[#5F6F5C] hover:text-[#5F6F5C]"
+                        title="Edit dress"
+                        className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:border-[#5F6F5C] hover:bg-[#5F6F5C]/10 hover:text-[#5F6F5C]"
                       >
                         <Pencil size={16} />
                       </button>
@@ -446,6 +549,8 @@ export default function InventoryTable({
               );
             })}
 
+            {/* EMPTY STATE */}
+
             {visibleDresses.length === 0 && (
               <tr>
                 <td colSpan="8" className="px-4 py-14 text-center">
@@ -453,9 +558,11 @@ export default function InventoryTable({
                     size={34}
                     className="mx-auto mb-3 text-[var(--text-secondary)]"
                   />
+
                   <p className="font-medium text-[var(--heading)]">
                     No dresses found
                   </p>
+
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
                     Try changing your search or filter settings.
                   </p>
@@ -466,10 +573,11 @@ export default function InventoryTable({
         </table>
       </div>
 
-      {/* Table pagination */}
-      <div className="flex flex-col justify-between gap-4 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:flex-row sm:items-center">
+      {/* PAGINATION */}
 
-        {/* Rows per page */}
+      <div className="flex flex-col justify-between gap-4 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:flex-row sm:items-center">
+        {/* ROWS PER PAGE */}
+
         <div className="flex items-center gap-3">
           <span className="text-xs font-medium text-[var(--text-secondary)]">
             Rows per page
@@ -491,43 +599,38 @@ export default function InventoryTable({
           </select>
         </div>
 
-        {/* Pagination information and navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        {/* PAGINATION INFO */}
 
-          {/* Records information */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-xs text-[var(--text-secondary)]">
             Showing{" "}
             <span className="font-semibold text-[var(--heading)]">
               {totalRecords === 0 ? 0 : startIndex + 1}
-            </span>
-            {" "}to{" "}
+            </span>{" "}
+            to{" "}
             <span className="font-semibold text-[var(--heading)]">
               {Math.min(startIndex + rowsPerPage, totalRecords)}
-            </span>
-            {" "}of{" "}
+            </span>{" "}
+            of{" "}
             <span className="font-semibold text-[var(--heading)]">
               {totalRecords}
-            </span>
-            {" "}dresses
+            </span>{" "}
+            dresses
           </p>
 
-          {/* Page buttons */}
-          <div className="flex items-center gap-1.5">
+          {/* PAGE BUTTONS */}
 
-            {/* Previous page */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={safePage === 1}
-              onClick={() =>
-                setCurrentPage((page) => Math.max(1, page - 1))
-              }
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--heading)] transition hover:border-[#5F6F5C] hover:bg-[#5F6F5C]/10 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft size={17} />
             </button>
 
-            {/* Page numbers */}
             {pageNumbers.map((page) => (
               <button
                 key={page}
@@ -544,25 +647,20 @@ export default function InventoryTable({
               </button>
             ))}
 
-            {/* Next page */}
             <button
               type="button"
               disabled={safePage === totalPages || totalRecords === 0}
               onClick={() =>
-                setCurrentPage((page) =>
-                  Math.min(totalPages, page + 1)
-                )
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
               }
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--heading)] transition hover:border-[#5F6F5C] hover:bg-[#5F6F5C]/10 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight size={17} />
             </button>
-
           </div>
         </div>
-      </div>    </section>
+      </div>
+    </section>
   );
 }
-
-

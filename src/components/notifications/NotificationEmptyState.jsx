@@ -1,0 +1,2 @@
+import { BellRing } from "lucide-react";
+export default function NotificationEmptyState(){return <div className="flex flex-col items-center justify-center px-5 py-16 text-center"><div className="rounded-full bg-[var(--light-beige)] p-5 text-[var(--primary)]"><BellRing size={30}/></div><h3 className="mt-4 font-semibold">No notifications found</h3><p className="mt-1 text-sm text-[var(--text-secondary)]">Try changing your filters or check back later.</p></div>}
