@@ -1,37 +1,7 @@
-import { useEffect, useState } from "react";
+﻿import { Link } from "react-router-dom";
 import { TrendingUp, Shirt } from "lucide-react";
 
-function BestSellingDresses() {
-  const [dresses, setDresses] = useState([]);
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("smartstock_dresses") || "[]",
-      );
-
-      const sorted = saved
-        .map((dress) => ({
-          ...dress,
-          soldCount: Number(
-            dress.soldQuantity ??
-              dress.totalSold ??
-              dress.sold ??
-              dress.sales ??
-              0,
-          ),
-        }))
-        .filter((dress) => dress.soldCount > 0)
-        .sort((a, b) => b.soldCount - a.soldCount)
-        .slice(0, 5);
-
-      setDresses(sorted);
-    } catch (error) {
-      console.error("Could not load best-selling dresses:", error);
-      setDresses([]);
-    }
-  }, []);
-
+function BestSellingDresses({ dresses = [] }) {
   return (
     <div
       className="h-full w-full rounded-2xl border p-4 shadow-sm transition-colors duration-300 sm:p-5"
@@ -41,20 +11,13 @@ function BestSellingDresses() {
         boxShadow: "var(--shadow)",
       }}
     >
-      {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2
-            className="text-base font-bold"
-            style={{ color: "var(--heading)" }}
-          >
+          <h2 className="text-base font-bold" style={{ color: "var(--heading)" }}>
             Best-Selling Dresses
           </h2>
 
-          <p
-            className="mt-1 text-xs"
-            style={{ color: "var(--text-secondary)" }}
-          >
+          <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
             Top performing products
           </p>
         </div>
@@ -70,58 +33,63 @@ function BestSellingDresses() {
         </div>
       </div>
 
-      {/* Dresses List */}
       <div className="mt-5 space-y-4">
         {dresses.length > 0 ? (
-          dresses.map((dress, index) => (
-            <div
-              key={dress.id ?? dress._id ?? dress.name ?? index}
-              className="flex items-center gap-3"
-            >
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg"
-                style={{
-                  backgroundColor: "var(--light-beige)",
-                }}
-              >
-                {dress.image || dress.imageUrl ? (
-                  <img
-                    src={dress.image ?? dress.imageUrl}
-                    alt={dress.name ?? "Dress"}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Shirt size={19} style={{ color: "var(--primary)" }} />
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p
-                  className="truncate text-xs font-semibold"
-                  style={{ color: "var(--heading)" }}
+          dresses.map((dress, index) => {
+            const dressId = dress.id ?? dress._id;
+            const content = (
+              <>
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+                  style={{ backgroundColor: "var(--light-beige)" }}
                 >
-                  {dress.name ?? dress.title ?? "Unnamed Dress"}
-                </p>
+                  {dress.image || dress.imageUrl ? (
+                    <img
+                      src={dress.image ?? dress.imageUrl}
+                      alt={dress.name ?? dress.title ?? "Dress"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Shirt size={19} style={{ color: "var(--primary)" }} />
+                  )}
+                </div>
 
-                <p
-                  className="mt-1 text-[11px]"
-                  style={{ color: "var(--text-secondary)" }}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold" style={{ color: "var(--heading)" }}>
+                    {dress.name ?? dress.title ?? "Unnamed Dress"}
+                  </p>
+
+                  <p className="mt-1 text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                    {dress.soldCount} sold
+                  </p>
+                </div>
+
+                <span
+                  className="shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold"
+                  style={{
+                    backgroundColor: "var(--light-beige)",
+                    color: "var(--primary)",
+                  }}
                 >
-                  {dress.soldCount} sold
-                </p>
-              </div>
+                  #{index + 1}
+                </span>
+              </>
+            );
 
-              <span
-                className="shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold"
-                style={{
-                  backgroundColor: "var(--light-beige)",
-                  color: "var(--primary)",
-                }}
+            return dressId ? (
+              <Link
+                key={dressId}
+                to={`/admin/dresses/${dressId}`}
+                className="flex items-center gap-3 rounded-lg outline-none transition-opacity hover:opacity-75 focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
-                #{index + 1}
-              </span>
-            </div>
-          ))
+                {content}
+              </Link>
+            ) : (
+              <div key={dress.name ?? index} className="flex items-center gap-3">
+                {content}
+              </div>
+            );
+          })
         ) : (
           <div className="flex min-h-[190px] flex-col items-center justify-center text-center">
             <div
@@ -134,18 +102,12 @@ function BestSellingDresses() {
               <Shirt size={23} />
             </div>
 
-            <p
-              className="mt-3 text-xs font-semibold"
-              style={{ color: "var(--heading)" }}
-            >
+            <p className="mt-3 text-xs font-semibold" style={{ color: "var(--heading)" }}>
               No sales data available
             </p>
 
-            <p
-              className="mt-1 text-[11px]"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Sold dress quantities will appear here.
+            <p className="mt-1 text-[11px]" style={{ color: "var(--text-secondary)" }}>
+              Paid order quantities will appear here.
             </p>
           </div>
         )}
@@ -155,3 +117,4 @@ function BestSellingDresses() {
 }
 
 export default BestSellingDresses;
+

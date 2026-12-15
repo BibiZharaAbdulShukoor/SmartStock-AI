@@ -1,7 +1,8 @@
-import { CalendarDays, ArrowUpRight } from "lucide-react";
-import { Link } from "react-router-dom";
+﻿import { CalendarDays, ArrowUpRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 
 function RecentRentals({ rentals = [] }) {
+  const navigate = useNavigate();
   function getStatusStyle(status) {
     const value = String(status ?? "").toLowerCase();
 
@@ -132,6 +133,8 @@ function RecentRentals({ rentals = [] }) {
 
             <tbody>
               {rentals.map((rental, index) => {
+                const rentalId = rental.id ?? rental._id;
+
                 const customer =
                   rental.customerName ??
                   rental.customer?.name ??
@@ -145,11 +148,20 @@ function RecentRentals({ rentals = [] }) {
                   "Unknown Dress";
 
                 const date =
-                  rental.rentalDate ?? rental.createdAt ?? rental.date;
+                  rental.reservationDate ?? rental.rentalDate ?? rental.createdAt ?? rental.date;
 
                 return (
                   <tr
-                    key={rental.id ?? rental._id ?? index}
+                    key={rentalId ?? index}
+                    onClick={() => rentalId && navigate(`/admin/rentals/${rentalId}`)}
+                    onKeyDown={(event) => {
+                      if (rentalId && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        navigate(`/admin/rentals/${rentalId}`);
+                      }
+                    }}
+                    tabIndex={rentalId ? 0 : undefined}
+                    role={rentalId ? "link" : undefined}
                     className="border-b text-sm transition-colors duration-200 last:border-b-0"
                     style={{ borderColor: "var(--border)" }}
                     onMouseEnter={(e) => {
@@ -205,3 +217,6 @@ function RecentRentals({ rentals = [] }) {
 }
 
 export default RecentRentals;
+
+
+

@@ -1,11 +1,10 @@
-const STORAGE_KEYS = {
+﻿const STORAGE_KEYS = {
   dresses: "smartstock_dresses",
   rentals: "smartstock_rentals",
   orders: "smartstock_orders",
   customers: "smartstock_customers",
 };
 
-// Read saved data safely
 function readData(key) {
   try {
     const saved = localStorage.getItem(key);
@@ -19,66 +18,88 @@ function readData(key) {
   }
 }
 
-// Convert values to numbers safely
 function toNumber(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
 }
 
-// Get dress quantity
 function getQuantity(dress) {
-  return toNumber(dress.quantity ?? dress.stock ?? dress.totalQuantity ?? 0);
+  return Math.max(
+    0,
+    toNumber(dress.quantity ?? dress.stock ?? dress.totalQuantity ?? 0),
+  );
 }
 
-// Get item date
 function getItemDate(item) {
-  const date = item.createdAt ?? item.orderDate ?? item.rentalDate ?? item.date;
+  const value =
+    item.orderDate ??
+    item.reservationDate ??
+    item.rentalDate ??
+    item.createdAt ??
+    item.date ??
+    item.created_at;
 
-  if (!date) return null;
+  if (!value) return null;
 
-  const parsed = new Date(date);
+  const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-// Get order revenue
+function getOrderStatus(order) {
+  return String(order.orderStatus ?? order.status ?? "").toLowerCase();
+}
+
+function isCancelledOrReturned(order) {
+  return [
+    "cancelled",
+    "canceled",
+    "rejected",
+    "returned",
+    "refunded",
+  ].includes(getOrderStatus(order)) ||
+    String(order.paymentStatus ?? "").toLowerCase() === "refunded";
+}
+
+function isPaidOrder(order) {
+  return (
+    String(order.paymentStatus ?? "").toLowerCase() === "paid" &&
+    !isCancelledOrReturned(order)
+  );
+}
+
 function getOrderRevenue(order) {
   return toNumber(
     order.totalAmount ?? order.total ?? order.amount ?? order.price ?? 0,
   );
 }
 
-// Get dress status
 function getDressStatus(dress) {
-  return String(dress.status ?? "").toLowerCase();
+  return String(dress.status ?? "")
+    .toLowerCase()
+    .replace(/[-_]/g, " ")
+    .trim();
 }
 
-// Format currency
 export function formatCurrency(value) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
-  }).format(value);
+  }).format(toNumber(value));
 }
 
-// Filter orders by selected date range
 function filterOrdersByDate(orders, startDate, endDate) {
   if (!startDate || !endDate) return orders;
 
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-
-  start.setHours(0, 0, 0, 0);
-  end.setHours(23, 59, 59, 999);
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T23:59:59.999`);
 
   return orders.filter((order) => {
     const date = getItemDate(order);
-
     return date && date >= start && date <= end;
   });
 }
 
-// Get monthly revenue
 function getMonthlyRevenue(orders) {
   const currentYear = new Date().getFullYear();
 
@@ -100,7 +121,109 @@ function getMonthlyRevenue(orders) {
   return monthlyData;
 }
 
-// Main dashboard data
+function getBestSellingDresses(orders, dresses) {
+  const sales = new Map();
+
+  orders.forEach((order) => {
+    if (!isPaidOrder(order) || !Array.isArray(order.items)) return;
+
+    order.items.forEach((item) => {
+      const quantity = Math.max(0, toNumber(item.quantity));
+      if (!quantity) return;
+
+      const id = item.dressId ?? item.productId ?? item.dressName ?? item.name;
+      if (!id) return;
+
+      const key = String(id);
+      const current = sales.get(key) ?? {
+        id: key,
+        name: item.dressName ?? item.name ?? "Unnamed Dress",
+        soldCount: 0,
+      };
+
+      current.soldCount += quantity;
+      sales.set(key, current);
+    });
+  });
+
+  return [...sales.values()]
+    .sort((a, b) => b.soldCount - a.soldCount)
+    .slice(0, 5)
+    .map((sale) => {
+      const dress = dresses.find(
+        (item) =>
+          String(item.id ?? item._id ?? "") === sale.id ||
+          String(item.name ?? item.title ?? "") === sale.name,
+      );
+
+      return {
+        ...sale,
+        id: dress?.id ?? dress?._id ?? null,
+        name: dress?.name ?? dress?.title ?? sale.name,
+        image: dress?.image ?? dress?.imageUrl ?? null,
+      };
+    });
+}
+
+
+function getRecentActivities(orders, rentals, customers) {
+  const activities = [];
+
+  orders.forEach((order) => {
+    const date = getItemDate(order);
+    if (!date) return;
+
+    const orderNumber = order.orderNumber ?? order.id ?? "Order";
+    const customer = order.customerName ?? order.customer?.name;
+
+    activities.push({
+      id: `order-${order.id ?? orderNumber}`,
+      title: `Order ${orderNumber}${customer ? ` from ${customer}` : ""}`,
+      date: date.toISOString(),
+      type: "order",
+    });
+  });
+
+  rentals.forEach((rental) => {
+    const date = getItemDate(rental);
+    if (!date) return;
+
+    const customer =
+      rental.customerName ??
+      rental.customer?.name ??
+      rental.customer ??
+      "Customer";
+
+    activities.push({
+      id: `rental-${rental.id ?? date.getTime()}`,
+      title: `Rental activity for ${typeof customer === "object" ? customer.name ?? "Customer" : customer}`,
+      date: date.toISOString(),
+      type: "rental",
+    });
+  });
+
+  customers.forEach((customer) => {
+    const date = getItemDate(customer);
+    if (!date) return;
+
+    const name =
+      customer.name ??
+      [customer.firstName, customer.lastName].filter(Boolean).join(" ") ??
+      "Customer";
+
+    activities.push({
+      id: `customer-${customer.id ?? customer._id ?? date.getTime()}`,
+      title: `Customer registered: ${name}`,
+      date: date.toISOString(),
+      type: "customer",
+    });
+  });
+
+  return activities
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 5);
+}
+
 export function getDashboardData(dateRange = {}) {
   const dresses = readData(STORAGE_KEYS.dresses);
   const rentals = readData(STORAGE_KEYS.rentals);
@@ -109,7 +232,6 @@ export function getDashboardData(dateRange = {}) {
 
   const { startDate = null, endDate = null } = dateRange;
 
-  // Products
   const totalDresses = dresses.reduce(
     (total, dress) => total + getQuantity(dress),
     0,
@@ -117,101 +239,82 @@ export function getDashboardData(dateRange = {}) {
 
   const availableDresses = dresses.reduce((total, dress) => {
     const status = getDressStatus(dress);
-    const quantity = getQuantity(dress);
+    const unavailableStatuses = [
+      "maintenance",
+      "unavailable",
+      "out of stock",
+      "rented",
+    ];
 
-    if (
-      status === "maintenance" ||
-      status === "unavailable" ||
-      status === "out of stock"
-    ) {
-      return total;
-    }
-
-    return total + quantity;
+    if (unavailableStatuses.includes(status)) return total;
+    return total + getQuantity(dress);
   }, 0);
-
-  // Low stock products
-  const lowStockProducts = dresses
-    .filter((dress) => {
-      const quantity = getQuantity(dress);
-      return quantity > 0 && quantity <= 3;
-    })
-    .sort((a, b) => getQuantity(a) - getQuantity(b));
 
   const outOfStockProducts = dresses.filter(
     (dress) => getQuantity(dress) === 0,
   );
 
-  // Rentals
-  const activeRentals = rentals.filter((rental) => {
-    const status = String(rental.status ?? "").toLowerCase();
+  const lowStockProducts = dresses
+    .filter((dress) => {
+      const quantity = getQuantity(dress);
+      return quantity > 0 && quantity <= 5;
+    })
+    .sort((a, b) => getQuantity(a) - getQuantity(b));
 
-    return ["active", "ongoing", "rented"].includes(status);
-  });
+  const activeRentals = rentals.filter((rental) =>
+    ["active", "ongoing", "rented"].includes(
+      String(rental.status ?? "").toLowerCase(),
+    ),
+  );
 
-  const pendingRentals = rentals.filter((rental) => {
-    const status = String(rental.status ?? "").toLowerCase();
+  const pendingRentals = rentals.filter((rental) =>
+    ["pending", "reserved"].includes(
+      String(rental.status ?? "").toLowerCase(),
+    ),
+  );
 
-    return ["pending", "reserved"].includes(status);
-  });
-
-  // Completed orders
-  const completedOrders = orders.filter((order) => {
-    const status = String(order.status ?? "").toLowerCase();
-
-    return !["cancelled", "canceled", "rejected"].includes(status);
-  });
-
-  // Apply selected date range
+  const paidOrders = orders.filter(isPaidOrder);
   const filteredOrders = filterOrdersByDate(
-    completedOrders,
+    paidOrders,
     startDate,
     endDate,
   );
 
-  // Total revenue for selected period
   const totalRevenue = filteredOrders.reduce(
     (total, order) => total + getOrderRevenue(order),
     0,
   );
 
-  // Current month revenue
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-
-  const monthlyRevenue = filteredOrders
+  const now = new Date();
+  const monthlyRevenue = paidOrders
     .filter((order) => {
       const date = getItemDate(order);
 
       return (
         date &&
-        date.getMonth() === currentMonth &&
-        date.getFullYear() === currentYear
+        date.getMonth() === now.getMonth() &&
+        date.getFullYear() === now.getFullYear()
       );
     })
     .reduce((total, order) => total + getOrderRevenue(order), 0);
 
-  // Recent rentals
   const recentRentals = [...rentals]
-    .sort((a, b) => {
-      const dateA = getItemDate(a)?.getTime() ?? 0;
-      const dateB = getItemDate(b)?.getTime() ?? 0;
-
-      return dateB - dateA;
-    })
+    .sort(
+      (a, b) =>
+        (getItemDate(b)?.getTime() ?? 0) -
+        (getItemDate(a)?.getTime() ?? 0),
+    )
     .slice(0, 5);
 
-  // Monthly revenue chart data
-  const monthlyRevenueData = getMonthlyRevenue(filteredOrders);
-
-  // Inventory percentages
   const availablePercentage =
-    totalDresses > 0 ? Math.round((availableDresses / totalDresses) * 100) : 0;
+    totalDresses > 0
+      ? Math.round((availableDresses / totalDresses) * 100)
+      : 0;
 
-  const rentedQuantity = Math.max(totalDresses - availableDresses, 0);
-
-  const rentedPercentage =
-    totalDresses > 0 ? Math.round((rentedQuantity / totalDresses) * 100) : 0;
+  const unavailablePercentage =
+    totalDresses > 0
+      ? 100 - availablePercentage
+      : 0;
 
   return {
     stats: {
@@ -224,18 +327,17 @@ export function getDashboardData(dateRange = {}) {
       monthlyRevenue,
       pendingRentals: pendingRentals.length,
     },
-
-    monthlyRevenueData,
+    monthlyRevenueData: getMonthlyRevenue(paidOrders),
     recentRentals,
-
+    recentActivities: getRecentActivities(orders, rentals, customers),
+    bestSellingDresses: getBestSellingDresses(paidOrders, dresses),
     filteredOrders,
-
     lowStockProducts: [...outOfStockProducts, ...lowStockProducts].slice(0, 5),
-
     inventory: {
       available: availablePercentage,
-      rented: rentedPercentage,
+      unavailable: unavailablePercentage,
       total: totalDresses,
     },
   };
 }
+
