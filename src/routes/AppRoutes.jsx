@@ -1,3 +1,4 @@
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "../pages/public/LandingPage";
@@ -7,6 +8,11 @@ import ResetPasswordPage from "../pages/public/ResetPasswordPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 import AdminLayout from "../Layouts/AdminLayout";
+
+// Settings
+import SettingsPage from "../pages/admin/SettingsPage";
+import SystemLogsPage from "../pages/admin/SystemLogsPage";
+import ActiveSessionsPage from "../pages/admin/ActiveSessionsPage";
 
 // Dashboard
 import AdminDashboard from "../pages/admin/AdminDashboard";
@@ -34,6 +40,7 @@ import CustomerAnalyticsPage from "../pages/admin/CustomerAnalyticsPage";
 import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
 import EditCustomerPage from "../pages/admin/EditCustomerPage";
+
 // Reports & Analytics
 import ReportsPage from "../pages/admin/ReportsPage";
 import TopSellingPage from "../pages/admin/TopSellingPage";
@@ -46,7 +53,7 @@ function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
-     <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Layout */}
@@ -55,6 +62,11 @@ function AppRoutes() {
 
         {/* Dashboard */}
         <Route path="dashboard" element={<AdminDashboard />} />
+
+        {/* Settings */}
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/logs" element={<SystemLogsPage />} />
+        <Route path="settings/sessions" element={<ActiveSessionsPage />} />
 
         {/* Dress Management */}
         <Route path="dresses" element={<DressManagement />} />
@@ -81,6 +93,7 @@ function AppRoutes() {
         <Route path="customers/:id/edit" element={<EditCustomerPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="customers" element={<CustomersPage />} />
+
         {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/top-selling" element={<TopSellingPage />} />

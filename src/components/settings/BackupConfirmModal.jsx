@@ -1,0 +1,4 @@
+import { X, AlertTriangle } from "lucide-react";
+export default function BackupConfirmModal({ action, onClose, onConfirm }) {
+  return <div className="settings-modal-backdrop" role="presentation" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><div className="settings-modal"><button className="modal-close" type="button" onClick={onClose}><X/></button><div className="modal-warning-icon"><AlertTriangle/></div><h2>{action}?</h2><p>{action==="Restore Backup" ? "Restoring may replace your current data. This demo does not connect to a real backup service." : "This action is a frontend demonstration and is not connected to a server."}</p><div className="modal-actions"><button type="button" className="outline-action" onClick={onClose}>Cancel</button><button type="button" className="primary-button" onClick={onConfirm}>Confirm</button></div></div></div>;
+}
