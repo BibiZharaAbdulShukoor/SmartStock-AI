@@ -13,6 +13,7 @@ import ChangePasswordModal from "../../components/settings/ChangePasswordModal";
 import EditStoreModal from "../../components/settings/EditStoreModal";
 import BackupConfirmModal from "../../components/settings/BackupConfirmModal";
 import MaintenanceConfirmModal from "../../components/settings/MaintenanceConfirmModal";
+import { loadSettings, saveSettings } from "../../components/settings/settingsStorage";
 import "./Settings.css";
 
 const initial = {
@@ -28,8 +29,8 @@ const initial = {
 };
 
 export default function SettingsPage() {
-  const [data,setData]=useState(initial);
-  const [savedData,setSavedData]=useState(initial);
+  const [data,setData]=useState(()=>loadSettings(initial));
+  const [savedData,setSavedData]=useState(data);
   const [activeTab,setActiveTab]=useState("general");
   const [saving,setSaving]=useState(false);
   const [saved,setSaved]=useState(false);
@@ -38,7 +39,19 @@ export default function SettingsPage() {
   const hasChanges=useMemo(()=>JSON.stringify(data)!==JSON.stringify(savedData),[data,savedData]);
   useEffect(()=>{ if(data.theme==="dark") document.documentElement.setAttribute("data-theme","dark"); else document.documentElement.setAttribute("data-theme","light"); },[data.theme]);
   const update=(key,value)=>{setData(prev=>({...prev,[key]:value}));setSaved(false);};
-  const save=()=>{setSaving(true);setTimeout(()=>{setSavedData(data);setSaving(false);setSaved(true);setToast("Settings saved successfully.");setTimeout(()=>setToast(""),3000);},650);};
+  const save=()=>{setSaving(true);setTimeout(()=>{
+    const ok=saveSettings(data);
+    if(ok){setSavedData(data);setSaved(true);setToast("Settings saved successfully.");}
+    else{setToast("Could not save: browser storage is full. Try a smaller logo.");}
+    setSaving(false);setTimeout(()=>setToast(""),3000);
+  },650);};
+  // Ask before closing or refreshing the tab if there are unsaved changes
+  useEffect(()=>{
+    if(!hasChanges) return;
+    const warn=e=>{e.preventDefault();e.returnValue="";};
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[hasChanges]);
   const confirmAction=()=>{const action=modal?.action;setModal(null);setToast(`${action} completed in preview mode.`);setTimeout(()=>setToast(""),3000);};
   const side=<><StoreInformation compact value={data.store} onChange={v=>update("store",v)} onEdit={()=>setModal({type:"editStore"})}/><ThemeLanguage theme={data.theme} onThemeChange={v=>update("theme",v)} language={data.language} onLanguageChange={v=>update("language",v)}/><SupportCard/></>;
   return <div className="settings-page">
