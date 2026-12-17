@@ -1,10 +1,12 @@
 import { useNavigate, useParams } from "react-router-dom";
 import DressForm from "../../components/dresses/DressForm";
 import useDresses from "../../hooks/useDresses";
+import useNotifications from "../../hooks/useNotifications";
 
 export default function EditDress() {
   const { id } = useParams();
   const { dresses, updateDress } = useDresses();
+  const { addNotification } = useNotifications();
   const navigate = useNavigate();
 
   const dress = dresses.find((item) => String(item.id) === String(id));
@@ -25,6 +27,18 @@ export default function EditDress() {
 
   const handleUpdate = (values) => {
     updateDress(id, values);
+
+    addNotification({
+      sourceId: `dress-updated-${id}-${Date.now()}`,
+      type: "inventory",
+      priority: "info",
+      title: "Dress Updated",
+      description: `${values.name} information has been updated successfully.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/dresses",
+      icon: "shirt",
+    });
+
     navigate("/admin/dresses", { replace: true });
   };
 

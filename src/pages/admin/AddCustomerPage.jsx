@@ -1,6 +1,8 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addCustomer, getCustomers } from "../../data/customerStore";
+import useNotifications from "../../hooks/useNotifications";
+
 import {
   ArrowLeft,
   UserRound,
@@ -16,6 +18,7 @@ import {
 
 function AddCustomerPage() {
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -52,15 +55,23 @@ function AddCustomerPage() {
     }
   };
 
-  // Save the new customer in the shared app data
+  // Save new customer
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    const name = formData.name.trim();
+    const email = formData.email.trim().toLowerCase();
+    const phone = formData.phone.trim();
+
+    if (!name || !email || !phone) {
+      setMessage("Please fill in all required fields.");
+      return;
+    }
 
     const existingCustomers = getCustomers();
 
     const emailExists = existingCustomers.some(
-      (customer) =>
-        customer.email.toLowerCase() === formData.email.trim().toLowerCase()
+      (customer) => customer.email?.trim().toLowerCase() === email,
     );
 
     if (emailExists) {
@@ -68,13 +79,18 @@ function AddCustomerPage() {
       return;
     }
 
+    const now = new Date().toISOString();
+
     const newCustomer = {
       ...formData,
       id: `CUS-${Date.now()}`,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      joinDate: new Date().toISOString().slice(0, 10),
+      name,
+      email,
+      phone,
+      address: formData.address.trim(),
+      city: formData.city.trim(),
+      notes: formData.notes.trim(),
+      joinDate: now.slice(0, 10),
       totalOrders: 0,
       totalSpent: 0,
       avatar: profileImage,
@@ -83,24 +99,35 @@ function AddCustomerPage() {
         {
           title: "Customer Added",
           description: "New customer profile created.",
-          date: new Date().toISOString(),
+          date: now,
         },
       ],
     };
 
     addCustomer(newCustomer);
+
+    // Create notification after successful customer creation
+    addNotification({
+      sourceId: `customer-added-${newCustomer.id}`,
+      type: "customer",
+      priority: "info",
+      title: "New Customer Added",
+      description: `${newCustomer.name} has been added to your customer list.`,
+      createdAt: now,
+      target: "/admin/customers",
+      icon: "user-round",
+    });
+
     navigate("/admin/customers");
   };
 
   const inputClass =
     "mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--heading)] outline-none transition placeholder:text-[var(--text-secondary)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10";
 
-  const labelClass =
-    "text-sm font-medium text-[var(--heading)]";
+  const labelClass = "text-sm font-medium text-[var(--heading)]";
 
   return (
     <div className="min-h-screen space-y-6 bg-[var(--background)] p-4 text-[var(--heading)] sm:p-6 lg:p-8">
-
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
@@ -117,6 +144,7 @@ function AddCustomerPage() {
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Add New Customer
             </h1>
+
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Create a new customer profile for your boutique.
             </p>
@@ -126,7 +154,6 @@ function AddCustomerPage() {
 
       {/* Customer Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-
         {/* Profile Image */}
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-2">
@@ -143,10 +170,7 @@ function AddCustomerPage() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <UserRound
-                  size={38}
-                  className="text-[var(--primary)]"
-                />
+                <UserRound size={38} className="text-[var(--primary)]" />
               )}
             </div>
 
@@ -181,6 +205,7 @@ function AddCustomerPage() {
               <label className={labelClass}>
                 Full Name <span className="text-red-500">*</span>
               </label>
+
               <input
                 type="text"
                 name="name"
@@ -196,11 +221,13 @@ function AddCustomerPage() {
               <label className={labelClass}>
                 Email Address <span className="text-red-500">*</span>
               </label>
+
               <div className="relative">
                 <Mail
                   size={17}
                   className="absolute left-4 top-[22px] text-[var(--text-secondary)]"
                 />
+
                 <input
                   type="email"
                   name="email"
@@ -217,11 +244,13 @@ function AddCustomerPage() {
               <label className={labelClass}>
                 Phone Number <span className="text-red-500">*</span>
               </label>
+
               <div className="relative">
                 <Phone
                   size={17}
                   className="absolute left-4 top-[22px] text-[var(--text-secondary)]"
                 />
+
                 <input
                   type="tel"
                   name="phone"
@@ -236,6 +265,7 @@ function AddCustomerPage() {
 
             <div>
               <label className={labelClass}>City</label>
+
               <input
                 type="text"
                 name="city"
@@ -248,11 +278,13 @@ function AddCustomerPage() {
 
             <div className="md:col-span-2">
               <label className={labelClass}>Address</label>
+
               <div className="relative">
                 <MapPin
                   size={17}
                   className="absolute left-4 top-[22px] text-[var(--text-secondary)]"
                 />
+
                 <input
                   type="text"
                   name="address"
@@ -276,6 +308,7 @@ function AddCustomerPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
               <label className={labelClass}>Customer Status</label>
+
               <select
                 name="status"
                 value={formData.status}
@@ -290,6 +323,7 @@ function AddCustomerPage() {
 
             <div>
               <label className={labelClass}>Customer Segment</label>
+
               <select
                 name="segment"
                 value={formData.segment}
@@ -313,6 +347,7 @@ function AddCustomerPage() {
           </div>
 
           <label className={labelClass}>Additional Notes</label>
+
           <textarea
             name="notes"
             value={formData.notes}
@@ -323,10 +358,10 @@ function AddCustomerPage() {
           />
         </section>
 
-        {/* Demo Message */}
+        {/* Error Message */}
         {message && (
           <div
-            role="status"
+            role="alert"
             className="rounded-xl border border-[var(--border)] bg-[var(--light-beige)] p-4 text-sm text-[var(--heading)]"
           >
             {message}
@@ -358,4 +393,3 @@ function AddCustomerPage() {
 }
 
 export default AddCustomerPage;
-

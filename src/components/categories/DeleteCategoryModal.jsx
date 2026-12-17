@@ -12,8 +12,10 @@ export default function DeleteCategoryModal({ category, onClose, onConfirm }) {
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-2 transition hover:bg-[var(--light-beige)]"
+            aria-label="Close modal"
           >
             <X size={20} className="text-[var(--text-secondary)]" />
           </button>
@@ -36,6 +38,7 @@ export default function DeleteCategoryModal({ category, onClose, onConfirm }) {
 
         <div className="mt-6 flex justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)]"
           >
@@ -43,6 +46,7 @@ export default function DeleteCategoryModal({ category, onClose, onConfirm }) {
           </button>
 
           <button
+            type="button"
             onClick={onConfirm}
             className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
           >

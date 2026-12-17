@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
 import {
   Search,
@@ -7,14 +8,143 @@ import {
   User,
   Settings,
   LogOut,
+  Package,
+  Users,
+  CalendarDays,
+  ShoppingBag,
+  X,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
 import NotificationDropdown from "./NotificationDropdown";
 import ThemeSwitcher from "../ThemeSwitcher";
 
+// =====================================
+// READ DATA FROM LOCAL STORAGE
+// =====================================
+
+const getStorageData = (key) => {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+};
+
+// =====================================
+// GLOBAL SEARCH DATA
+// =====================================
+
+const getSearchData = () => {
+  const dresses = getStorageData("smartstock_dresses");
+  const customers = getStorageData("smartstock_customers");
+  const rentals = getStorageData("smartstock_rentals");
+  const orders = getStorageData("smartstock_orders");
+
+  return [
+    ...dresses.map((item) => ({
+      id: item.id,
+      title: item.name || item.dressName || item.title || "Unnamed Dress",
+      subtitle: `Dress • ${item.category || "Inventory"}`,
+      icon: Package,
+      path: "/admin/dresses",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...customers.map((item) => ({
+      id: item.id,
+      title: item.name || item.fullName || "Unnamed Customer",
+      subtitle: `Customer • ${item.email || item.phone || ""}`,
+      icon: Users,
+      path: "/admin/customers",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...rentals.map((item) => ({
+      id: item.id,
+      title: item.customer || item.customerName || item.name || "Rental",
+      subtitle: `Rental • ${item.dress || item.dressName || item.status || ""}`,
+      icon: CalendarDays,
+      path: "/admin/rentals",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...orders.map((item) => ({
+      id: item.id,
+      title: item.customer || item.customerName || item.name || "Order",
+      subtitle: `Order • ${item.status || item.orderStatus || ""}`,
+      icon: ShoppingBag,
+      path: "/admin/orders",
+      searchText: Object.values(item).join(" "),
+    })),
+  ];
+};
+
+// =====================================
+// NAVBAR
+// =====================================
+
 function Navbar({ onMenuClick }) {
+  const navigate = useNavigate();
+
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchData, setSearchData] = useState(getSearchData);
+
+  // Refresh search data when local storage changes
+  useEffect(() => {
+    const updateSearchData = () => {
+      setSearchData(getSearchData());
+    };
+
+    window.addEventListener("storage", updateSearchData);
+    window.addEventListener("smartstock:data-updated", updateSearchData);
+
+    return () => {
+      window.removeEventListener("storage", updateSearchData);
+      window.removeEventListener("smartstock:data-updated", updateSearchData);
+    };
+  }, []);
+
+  // =====================================
+  // FILTER SEARCH RESULTS
+  // =====================================
+
+  const filteredResults = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    if (!query) return [];
+
+    return searchData
+      .filter((item) => {
+        const searchableText =
+          `${item.title} ${item.subtitle} ${item.searchText}`.toLowerCase();
+
+        return searchableText.includes(query);
+      })
+      .slice(0, 8);
+  }, [searchTerm, searchData]);
+
+  // =====================================
+  // OPEN SEARCH RESULT
+  // =====================================
+
+  const handleResultClick = (item) => {
+    navigate(item.path);
+    setSearchTerm("");
+    setSearchOpen(false);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter" && filteredResults.length > 0) {
+      handleResultClick(filteredResults[0]);
+    }
+
+    if (e.key === "Escape") {
+      setSearchOpen(false);
+    }
+  };
 
   const menuItemStyle = {
     color: "var(--text-secondary)",
@@ -53,27 +183,141 @@ function Navbar({ onMenuClick }) {
             <Menu size={21} />
           </button>
 
-          {/* Search */}
-          <div
-            className="hidden h-[36px] w-[220px] shrink-0 items-center gap-3 rounded-full border px-3 transition-colors duration-300 sm:flex md:w-[280px]"
-            style={{
-              backgroundColor: "var(--light-beige)",
-              borderColor: "var(--border)",
-            }}
-          >
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              className="shrink-0"
-              style={{ color: "var(--text-secondary)" }}
-            />
+          {/* Desktop Search */}
+          <div className="relative hidden sm:block">
+            <div
+              className="flex h-[36px] w-[220px] shrink-0 items-center gap-3 rounded-full border px-3 transition-colors duration-300 md:w-[280px]"
+              style={{
+                backgroundColor: "var(--light-beige)",
+                borderColor: searchOpen ? "var(--primary)" : "var(--border)",
+              }}
+            >
+              <Search
+                size={16}
+                strokeWidth={1.8}
+                className="shrink-0"
+                style={{ color: "var(--text-secondary)" }}
+              />
 
-            <input
-              type="text"
-              placeholder="Search here..."
-              className="h-full w-full min-w-0 bg-transparent text-left text-xs outline-none"
-              style={{ color: "var(--heading)" }}
-            />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Search here..."
+                className="h-full w-full min-w-0 bg-transparent text-left text-xs outline-none"
+                style={{ color: "var(--heading)" }}
+              />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSearchOpen(false);
+                  }}
+                  aria-label="Clear search"
+                >
+                  <X size={15} style={{ color: "var(--text-secondary)" }} />
+                </button>
+              )}
+            </div>
+
+            {/* Search Results */}
+            {searchOpen && searchTerm.trim() && (
+              <div
+                className="absolute left-0 top-full z-[100] mt-2 w-[280px] overflow-hidden rounded-xl border shadow-xl md:w-[340px]"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--border)",
+                  boxShadow: "var(--shadow)",
+                }}
+              >
+                <div
+                  className="border-b px-4 py-3 text-[11px] font-semibold"
+                  style={{
+                    color: "var(--text-secondary)",
+                    borderColor: "var(--border)",
+                  }}
+                >
+                  SEARCH RESULTS
+                </div>
+
+                {filteredResults.length > 0 ? (
+                  <div className="max-h-[320px] overflow-y-auto p-2">
+                    {filteredResults.map((item, index) => {
+                      const Icon = item.icon;
+
+                      return (
+                        <button
+                          key={`${item.path}-${item.id || index}`}
+                          type="button"
+                          onClick={() => handleResultClick(item)}
+                          className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors"
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              "var(--light-beige)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              "transparent";
+                          }}
+                        >
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                            style={iconBoxStyle}
+                          >
+                            <Icon size={17} />
+                          </span>
+
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className="block truncate text-xs font-semibold"
+                              style={{ color: "var(--heading)" }}
+                            >
+                              {item.title}
+                            </span>
+
+                            <span
+                              className="mt-1 block truncate text-[10px]"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {item.subtitle}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="px-4 py-8 text-center">
+                    <Search
+                      size={23}
+                      className="mx-auto mb-2"
+                      style={{ color: "var(--text-secondary)" }}
+                    />
+
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: "var(--heading)" }}
+                    >
+                      No results found
+                    </p>
+
+                    <p
+                      className="mt-1 text-[10px]"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      Try searching with another name.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -82,14 +326,12 @@ function Navbar({ onMenuClick }) {
           {/* Mobile Search */}
           <button
             type="button"
+            onClick={() => {
+              setSearchOpen(!searchOpen);
+              setSearchTerm("");
+            }}
             className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors sm:hidden"
             style={{ color: "var(--text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--light-beige)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
             aria-label="Search"
           >
             <Search size={19} />

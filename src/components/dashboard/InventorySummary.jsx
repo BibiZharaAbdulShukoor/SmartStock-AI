@@ -1,20 +1,24 @@
-import { Package, CheckCircle2, CalendarCheck } from "lucide-react";
+﻿import { Package, CheckCircle2, AlertTriangle } from "lucide-react";
 
-function InventorySummary({ inventory }) {
+function InventorySummary({ inventory = {} }) {
+  const available = Number(inventory.available) || 0;
+  const unavailable = Number(inventory.unavailable) || 0;
+  const total = Number(inventory.total) || 0;
+
   const items = [
     {
       title: "Available",
-      value: inventory.available,
+      value: available,
       color: "var(--primary)",
       icon: CheckCircle2,
       iconColor: "var(--primary)",
     },
     {
-      title: "Rented / Unavailable",
-      value: inventory.rented,
+      title: "Unavailable",
+      value: unavailable,
       color: "var(--soft-gold)",
-      icon: CalendarCheck,
-      iconColor: "var(--champagne)",
+      icon: AlertTriangle,
+      iconColor: "var(--text-secondary)",
     },
   ];
 
@@ -56,7 +60,7 @@ function InventorySummary({ inventory }) {
             <div
               key={item.title}
               style={{
-                width: `${item.value}%`,
+                width: `${Math.min(100, Math.max(0, item.value))}%`,
                 backgroundColor: item.color,
               }}
               className="transition-all duration-500"
@@ -89,7 +93,7 @@ function InventorySummary({ inventory }) {
                 className="text-sm font-bold"
                 style={{ color: "var(--heading)" }}
               >
-                {item.value}%
+                {item.value.toFixed(1)}%
               </span>
             </div>
           );
@@ -114,7 +118,7 @@ function InventorySummary({ inventory }) {
           className="mt-1 text-2xl font-bold"
           style={{ color: "var(--heading)" }}
         >
-          {inventory.total}
+          {total.toLocaleString()}
         </p>
 
         <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
@@ -126,3 +130,4 @@ function InventorySummary({ inventory }) {
 }
 
 export default InventorySummary;
+

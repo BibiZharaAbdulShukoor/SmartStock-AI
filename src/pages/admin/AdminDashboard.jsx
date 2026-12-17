@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 
 import {
   Shirt,
@@ -128,11 +128,21 @@ function AdminDashboard() {
 
     window.addEventListener("storage", loadDashboard);
     window.addEventListener("smartstock:data-updated", loadDashboard);
+    window.addEventListener("smartstock:inventory-updated", loadDashboard);
+    window.addEventListener("smartstock-orders-updated", loadDashboard);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") loadDashboard();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("focus", loadDashboard);
 
     return () => {
       window.removeEventListener("storage", loadDashboard);
       window.removeEventListener("smartstock:data-updated", loadDashboard);
+      window.removeEventListener("smartstock:inventory-updated", loadDashboard);
+      window.removeEventListener("smartstock-orders-updated", loadDashboard);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", loadDashboard);
     };
   }, [loadDashboard]);
@@ -190,6 +200,7 @@ function AdminDashboard() {
       value: stats.totalDresses.toLocaleString(),
       description: "Total dress quantities",
       icon: Shirt,
+      to: "/admin/dresses",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -198,6 +209,7 @@ function AdminDashboard() {
       value: stats.availableDresses.toLocaleString(),
       description: "Ready for rental",
       icon: CheckCircle2,
+      to: "/admin/inventory",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -206,6 +218,7 @@ function AdminDashboard() {
       value: stats.lowStock.toLocaleString(),
       description: "Products needing attention",
       icon: AlertTriangle,
+      to: "/admin/inventory",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -214,6 +227,7 @@ function AdminDashboard() {
       value: stats.activeRentals.toLocaleString(),
       description: "Currently rented",
       icon: CalendarDays,
+      to: "/admin/rentals",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -222,6 +236,7 @@ function AdminDashboard() {
       value: formatCurrency(stats.totalRevenue),
       description: "Recorded order revenue",
       icon: DollarSign,
+      to: "/admin/orders",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -230,6 +245,7 @@ function AdminDashboard() {
       value: stats.totalCustomers.toLocaleString(),
       description: "Registered customers",
       icon: Users,
+      to: "/admin/customers",
       iconColor: "text-[#B98A3D]",
       iconBg: "bg-[#F7EBD3]",
     },
@@ -434,7 +450,7 @@ function AdminDashboard() {
           monthlyRevenue={stats.monthlyRevenue}
         />
 
-        <BestSellingDresses />
+        <BestSellingDresses dresses={dashboard.bestSellingDresses} />
       </section>
 
       {/* Inventory Summary + Low Stock Products */}
@@ -447,12 +463,12 @@ function AdminDashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Recent Rentals */}
         <div className="lg:col-span-2">
-          <RecentRentals />
+          <RecentRentals rentals={dashboard.recentRentals} />
         </div>
 
         {/* Recent Activity */}
         <div className="lg:col-span-1">
-          <RecentActivity />
+          <RecentActivity activities={dashboard.recentActivities} />
         </div>
       </div>
     </div>
@@ -460,3 +476,6 @@ function AdminDashboard() {
 }
 
 export default AdminDashboard;
+
+
+

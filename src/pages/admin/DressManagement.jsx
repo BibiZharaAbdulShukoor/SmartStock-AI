@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { Plus, Shirt, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
+
 import useDresses from "../../hooks/useDresses";
+import useNotifications from "../../hooks/useNotifications";
+
 import DressFilters from "../../components/dresses/DressFilters";
 import DressTable from "../../components/dresses/DressTable";
 import DressSummaryCards from "../../components/dresses/DressSummaryCards";
@@ -11,6 +14,7 @@ const PAGE_SIZE = 6;
 
 export default function DressManagement() {
   const { dresses, deleteDress, deleteMany } = useDresses();
+  const { addNotification } = useNotifications();
 
   const [filters, setFilters] = useState({
     search: "",
@@ -25,6 +29,7 @@ export default function DressManagement() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [page, setPage] = useState(1);
 
+  // Filter dresses
   const filtered = useMemo(
     () =>
       dresses.filter((dress) => {
@@ -67,6 +72,7 @@ export default function DressManagement() {
     [dresses, filters],
   );
 
+  // Pagination
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
   const currentPage = Math.min(page, totalPages);
@@ -76,6 +82,7 @@ export default function DressManagement() {
     currentPage * PAGE_SIZE,
   );
 
+  // Select one dress
   const toggleOne = (id) => {
     const value = String(id);
 
@@ -86,8 +93,9 @@ export default function DressManagement() {
     );
   };
 
+  // Select all visible dresses
   const toggleAll = () => {
-    const visibleIds = visibleDresses.map((d) => String(d.id));
+    const visibleIds = visibleDresses.map((dress) => String(dress.id));
 
     const allChecked = visibleIds.every((id) => selectedIds.includes(id));
 
@@ -98,6 +106,7 @@ export default function DressManagement() {
     );
   };
 
+  // Reset filters
   const resetFilters = () => {
     setFilters({
       search: "",
@@ -111,23 +120,69 @@ export default function DressManagement() {
     setPage(1);
   };
 
+  // Delete one dress + notification
   const confirmDelete = () => {
-    deleteDress(deleteTarget.id);
+    if (!deleteTarget) return;
+
+    const deletedDress = deleteTarget;
+
+    deleteDress(deletedDress.id);
 
     setSelectedIds((current) =>
-      current.filter((id) => id !== String(deleteTarget.id)),
+      current.filter((id) => id !== String(deletedDress.id)),
     );
+
+    addNotification({
+      sourceId: `dress-deleted-${deletedDress.id}`,
+      type: "inventory",
+      priority: "info",
+      title: "Dress Deleted",
+      description: `${deletedDress.name} was removed from your dress inventory.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/dresses",
+      icon: "trash-2",
+    });
 
     setDeleteTarget(null);
   };
 
+  // Delete selected dresses + one group notification
   const removeSelected = () => {
     if (!selectedIds.length) return;
 
-    if (window.confirm(`Delete ${selectedIds.length} selected dresses?`)) {
-      deleteMany(selectedIds);
+    const selectedDresses = dresses.filter((dress) =>
+      selectedIds.includes(String(dress.id)),
+    );
+
+    if (!selectedDresses.length) {
       setSelectedIds([]);
+      return;
     }
+
+    const confirmed = window.confirm(
+      `Delete ${selectedDresses.length} selected dresses?`,
+    );
+
+    if (!confirmed) return;
+
+    const deletedNames = selectedDresses.map((dress) => dress.name).join(", ");
+
+    const deletedIds = selectedDresses.map((dress) => String(dress.id)).sort();
+
+    deleteMany(deletedIds);
+
+    addNotification({
+      sourceId: `dresses-bulk-deleted-${deletedIds.join("-")}`,
+      type: "inventory",
+      priority: "warning",
+      title: "Multiple Dresses Deleted",
+      description: `${selectedDresses.length} dresses were removed: ${deletedNames}.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/dresses",
+      icon: "trash-2",
+    });
+
+    setSelectedIds([]);
   };
 
   return (
@@ -163,6 +218,7 @@ export default function DressManagement() {
             Add New Dress
           </Link>
         </header>
+
         {/* Summary Cards */}
         <DressSummaryCards dresses={dresses} />
 
@@ -245,8 +301,6 @@ export default function DressManagement() {
             </button>
           </div>
         </div>
-
-        {/* Summary Cards */}
       </div>
 
       {/* Delete Modal */}

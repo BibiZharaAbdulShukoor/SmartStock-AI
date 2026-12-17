@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import useNotifications from "../../hooks/useNotifications";
 
 import CategoryHeader from "../../components/categories/CategoryHeader";
 import CategorySummary from "../../components/categories/CategorySummary";
@@ -13,7 +14,9 @@ import CategoryPagination from "../../components/categories/CategoryPagination";
 import categoriesData from "../../data/categoriesData";
 
 export default function CategoriesPage() {
-  const [categories] = useState(categoriesData);
+  const { addNotification } = useNotifications();
+
+  const [categories, setCategories] = useState(categoriesData);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
@@ -27,11 +30,15 @@ export default function CategoriesPage() {
   const [editingCategory, setEditingCategory] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  // Filter and sort categories
   const filteredCategories = useMemo(() => {
     let result = categories.filter((category) => {
+      const name = category.name || "";
+      const description = category.description || "";
+
       const matchesSearch =
-        category.name.toLowerCase().includes(search.toLowerCase()) ||
-        category.description.toLowerCase().includes(search.toLowerCase());
+        name.toLowerCase().includes(search.toLowerCase()) ||
+        description.toLowerCase().includes(search.toLowerCase());
 
       const matchesStatus = status === "All" || category.status === status;
 
@@ -43,9 +50,9 @@ export default function CategoriesPage() {
     } else if (sort === "desc") {
       result.sort((a, b) => b.name.localeCompare(a.name));
     } else if (sort === "high") {
-      result.sort((a, b) => b.totalDresses - a.totalDresses);
+      result.sort((a, b) => (b.totalDresses || 0) - (a.totalDresses || 0));
     } else if (sort === "low") {
-      result.sort((a, b) => a.totalDresses - b.totalDresses);
+      result.sort((a, b) => (a.totalDresses || 0) - (b.totalDresses || 0));
     }
 
     return result;
@@ -61,24 +68,111 @@ export default function CategoriesPage() {
     page * pageSize,
   );
 
+  // Open Add Modal
   const openAddModal = () => {
     setEditingCategory(null);
     setFormOpen(true);
   };
 
+  // Open Edit Modal
   const openEditModal = (category) => {
     setEditingCategory(category);
     setFormOpen(true);
   };
 
+  // Add or Update Category
+  const handleSaveCategory = (values) => {
+    const now = new Date().toISOString();
+
+    if (editingCategory) {
+      setCategories((previous) =>
+        previous.map((item) =>
+          item.id === editingCategory.id
+            ? {
+                ...item,
+                ...values,
+                id: item.id,
+                totalDresses: item.totalDresses || 0,
+              }
+            : item,
+        ),
+      );
+
+      addNotification({
+        sourceId: `category-updated-${editingCategory.id}-${Date.now()}`,
+        type: "inventory",
+        priority: "info",
+        title: "Category Updated",
+        description: `${values.name} category has been updated successfully.`,
+        createdAt: now,
+        target: "/admin/categories",
+        icon: "tags",
+      });
+    } else {
+      const newCategory = {
+        id: `category-${Date.now()}`,
+        ...values,
+        totalDresses: 0,
+      };
+
+      setCategories((previous) => [newCategory, ...previous]);
+
+      addNotification({
+        sourceId: `category-added-${newCategory.id}`,
+        type: "inventory",
+        priority: "info",
+        title: "New Category Added",
+        description: `${newCategory.name} has been added to your categories.`,
+        createdAt: now,
+        target: "/admin/categories",
+        icon: "tags",
+      });
+    }
+
+    setFormOpen(false);
+    setEditingCategory(null);
+    setPage(1);
+  };
+
+  // View Category
   const handleView = (category) => {
     window.alert(
-      `${category.name}\n${category.description}\nTotal Dresses: ${category.totalDresses}`,
+      `${category.name}\n${category.description || ""}\nTotal Dresses: ${
+        category.totalDresses || 0
+      }`,
     );
   };
 
+  // Delete Category
+  const handleDeleteCategory = () => {
+    if (!deleteTarget) return;
+
+    const deletedCategory = deleteTarget;
+
+    setCategories((previous) =>
+      previous.filter((item) => item.id !== deletedCategory.id),
+    );
+
+    setSelected((previous) =>
+      previous.filter((id) => id !== deletedCategory.id),
+    );
+
+    addNotification({
+      sourceId: `category-deleted-${deletedCategory.id}-${Date.now()}`,
+      type: "inventory",
+      priority: "warning",
+      title: "Category Deleted",
+      description: `${deletedCategory.name} category has been deleted.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/categories",
+      icon: "tags",
+    });
+
+    setDeleteTarget(null);
+  };
+
   return (
-    <main className="min-h-screen  p-4 text-[var(--heading)] sm:p-6 lg:p-8">
+    <main className="min-h-screen p-4 text-[var(--heading)] sm:p-6 lg:p-8">
       <div className="mx-auto max-w-[1600px] space-y-5">
         {/* Header */}
         <CategoryHeader onAdd={openAddModal} />
@@ -89,7 +183,6 @@ export default function CategoriesPage() {
         {/* Chart and Popular Categories */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.55fr_1fr]">
           <CategoryOverview />
-
           <PopularCategories />
         </div>
 
@@ -113,7 +206,10 @@ export default function CategoriesPage() {
                   setPage(1);
                 }}
                 sort={sort}
-                setSort={setSort}
+                setSort={(value) => {
+                  setSort(value);
+                  setPage(1);
+                }}
               />
             </div>
           </div>
@@ -144,7 +240,10 @@ export default function CategoriesPage() {
             setPage={setPage}
             totalPages={totalPages}
             pageSize={pageSize}
-            setPageSize={setPageSize}
+            setPageSize={(value) => {
+              setPageSize(value);
+              setPage(1);
+            }}
             totalItems={filteredCategories.length}
           />
         </section>
@@ -153,15 +252,19 @@ export default function CategoriesPage() {
       {/* Add / Edit Modal */}
       <CategoryFormModal
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingCategory(null);
+        }}
         category={editingCategory}
+        onSave={handleSaveCategory}
       />
 
       {/* Delete Confirmation */}
       <DeleteCategoryModal
         category={deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteCategory}
       />
     </main>
   );
