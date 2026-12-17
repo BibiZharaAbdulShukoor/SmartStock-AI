@@ -10,22 +10,27 @@ export default function CategoryHeader({ onAdd }) {
 
         <div>
           <h1 className="font-serif text-3xl font-semibold text-[var(--heading)] sm:text-4xl">
-            Categories Management
+            {onAdd ? "Category List" : "Categories Management"}
           </h1>
 
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Organize your dresses by category for better management.
+            {onAdd
+              ? "View and manage all your dress categories."
+              : "Organize your dresses by category for better management."}
           </p>
         </div>
       </div>
 
-      <button
-        onClick={onAdd}
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
-      >
-        <Plus size={19} />
-        Add New Category
-      </button>
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
+        >
+          <Plus size={19} />
+          Add New Category
+        </button>
+      )}
     </div>
   );
 }
