@@ -1,6 +1,4 @@
-﻿
-
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import {
   ArrowRight,
   UserRound,
@@ -16,11 +14,10 @@ import ThemeSwitcher from "../../components/ThemeSwitcher";
 export default function WelcomePage() {
   return (
     <main className="relative isolate h-dvh w-full overflow-hidden bg-[var(--background)] text-[var(--heading)]">
-
       {/* Background decoration */}
       <div className="pointer-events-none absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full bg-[var(--light-beige)] opacity-60 blur-3xl animate-[soft-glow_8s_ease-in-out_infinite]" />
       <div className="pointer-events-none absolute -bottom-48 left-[25%] h-[400px] w-[400px] rounded-full bg-[var(--sidebar-bg)] opacity-60 blur-3xl animate-[soft-glow_10s_ease-in-out_infinite_reverse]" />
-{/* Right image section */}
+      {/* Right image section */}
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[54%] lg:block">
         <svg
           className="h-full w-full"
@@ -32,7 +29,6 @@ export default function WelcomePage() {
               <path d="M 140 -20 C -60 170 -5 370 205 515 C 415 660 300 850 30 1020 L 1020 1020 L 1020 -20 Z" />
             </clipPath>
           </defs>
-
 
           <image
             href={bridalImage}
@@ -69,24 +65,22 @@ export default function WelcomePage() {
 
       {/* Main content - separated from image */}
       <div className="relative z-10 flex h-full w-full flex-col items-center px-6 sm:px-10 lg:w-[46%] lg:px-[4%] xl:px-[5%]">
-
         {/* Brand */}
-<header className="flex w-full shrink-0 flex-col items-center gap-1 pt-4 sm:pt-5 lg:pt-5">
-  <img
-    src={logo}
-    alt="SmartStock AI Logo"
-    className="h-[76px] w-[84px] shrink-0 object-contain animate-[logo-entrance_0.9s_ease-out_both] sm:h-[86px] sm:w-[94px]"
-  />
+        <header className="flex w-full shrink-0 flex-col items-center gap-1 pt-4 sm:pt-5 lg:pt-5">
+          <img
+            src={logo}
+            alt="SmartStock AI Logo"
+            className="h-[76px] w-[84px] shrink-0 object-contain animate-[logo-entrance_0.9s_ease-out_both] sm:h-[86px] sm:w-[94px]"
+          />
 
-  <h2 className="animate-[text-entrance_0.8s_ease-out_0.15s_both] font-serif text-xl font-bold tracking-tight sm:text-2xl">
-    SmartStock AI
-  </h2>
-</header>
+          <h2 className="animate-[text-entrance_0.8s_ease-out_0.15s_both] font-serif text-xl font-bold tracking-tight sm:text-2xl">
+            SmartStock AI
+          </h2>
+        </header>
 
         {/* Welcome content */}
         <section className="flex min-h-0 w-full flex-1 flex-col items-center justify-center py-3 text-center">
           <div className="flex w-full max-w-[440px] flex-col items-center text-center">
-
             {/* Heading */}
             <h1 className="animate-[text-entrance_0.8s_ease-out_0.25s_both] font-serif text-[clamp(30px,3.1vw,49px)] font-semibold leading-[1.08] tracking-tight">
               Luxury Bridal &
@@ -125,7 +119,6 @@ export default function WelcomePage() {
 
             {/* Features */}
             <div className="mt-6 grid w-full grid-cols-3 divide-x divide-[var(--border)] border-t border-[var(--border)] pt-4 sm:mt-7">
-
               <div className="flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-center animate-[feature-entrance_0.7s_ease-out_0.8s_both] sm:gap-2 sm:pr-2">
                 <Gem
                   size={21}
@@ -161,7 +154,6 @@ export default function WelcomePage() {
                   Management
                 </span>
               </div>
-
             </div>
           </div>
         </section>
@@ -266,12 +258,3 @@ export default function WelcomePage() {
     </main>
   );
 }
-
-
-
-
-
-
-
-
-

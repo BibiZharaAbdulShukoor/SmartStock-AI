@@ -1,5 +1,37 @@
 import { Eye, Pencil, Trash2 } from "lucide-react";
 
+// Generate initials from category name
+const getInitials = (name) => {
+  if (!name) return "?";
+
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 3)
+    .map((word) => word.charAt(0))
+    .join("")
+    .toUpperCase();
+};
+
+// Generate consistent avatar color based on category name
+const getAvatarColor = (name) => {
+  const colors = [
+    "bg-[#a88d72]",
+    "bg-[#81778f]",
+    "bg-[#a5a49c]",
+    "bg-[#293b45]",
+    "bg-[#9b8b78]",
+    "bg-[#748578]",
+    "bg-[#9b8490]",
+  ];
+
+  const value = (name || "")
+    .split("")
+    .reduce((total, char) => total + char.charCodeAt(0), 0);
+
+  return colors[value % colors.length];
+};
+
 export default function CategoriesTable({
   categories,
   selected,
@@ -77,36 +109,40 @@ export default function CategoriesTable({
                   />
                 </td>
 
+                {/* Category Initials */}
                 <td className="px-3 py-2">
-                  <img
-                    src={category.image}
-                    alt={category.name}
-                    className="h-12 w-12 rounded-lg border border-[var(--border)] object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://placehold.co/100x100?text=Dress";
-                    }}
-                  />
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--border)] text-sm font-bold text-white shadow-sm ${getAvatarColor(
+                      category.name,
+                    )}`}
+                  >
+                    {getInitials(category.name)}
+                  </div>
                 </td>
 
+                {/* Category Name */}
                 <td className="px-3 py-3">
                   <span className="whitespace-nowrap text-sm font-semibold text-[var(--heading)]">
                     {category.name}
                   </span>
                 </td>
 
+                {/* Description */}
                 <td className="px-3 py-3 text-sm text-[var(--text-secondary)]">
                   {category.description}
                 </td>
 
+                {/* Total Dresses */}
                 <td className="px-3 py-3 text-sm font-medium text-[var(--heading)]">
-                  {category.totalDresses.toLocaleString()}
+                  {(Number(category.totalDresses) || 0).toLocaleString()}
                 </td>
 
+                {/* Total Value */}
                 <td className="px-3 py-3 text-sm font-medium text-[var(--heading)]">
-                  ${category.totalValue.toLocaleString()}
+                  ${(Number(category.totalValue) || 0).toLocaleString()}
                 </td>
 
+                {/* Status */}
                 <td className="px-3 py-3">
                   <span
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
@@ -119,6 +155,7 @@ export default function CategoriesTable({
                   </span>
                 </td>
 
+                {/* Actions */}
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-2">
                     <button

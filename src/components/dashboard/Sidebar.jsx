@@ -16,9 +16,10 @@ import {
   ChevronDown,
   ChevronRight,
   PackageSearch,
+  List,
 } from "lucide-react";
 
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
@@ -49,6 +50,13 @@ const menuItems = [
     title: "Categories",
     path: "/admin/categories",
     icon: Tags,
+    children: [
+      {
+        title: "Category List",
+        path: "/admin/categories/list",
+        icon: List,
+      },
+    ],
   },
   {
     title: "Customers",
@@ -94,14 +102,18 @@ const menuItems = [
 
 function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [inventoryOpen, setInventoryOpen] = useState(
     location.pathname.startsWith("/admin/inventory"),
   );
 
+  const [categoriesOpen, setCategoriesOpen] = useState(
+    location.pathname.startsWith("/admin/categories"),
+  );
+
   return (
     <>
-      {/* Mobile Overlay */}
       {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
@@ -109,7 +121,6 @@ function Sidebar({ isOpen, onClose }) {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-y-auto overscroll-contain border-r backdrop-blur-xl transition-transform duration-300
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
@@ -130,7 +141,6 @@ function Sidebar({ isOpen, onClose }) {
             className="w-[175px] object-contain"
           />
 
-          {/* Mobile Close Button */}
           <button
             type="button"
             onClick={onClose}
@@ -148,29 +158,34 @@ function Sidebar({ isOpen, onClose }) {
             {menuItems.map((item) => {
               const Icon = item.icon;
 
-              // Inventory Menu
               if (item.children) {
-                const isInventoryActive =
-                  location.pathname === item.path ||
-                  location.pathname.startsWith("/admin/inventory/");
+                const isActive = location.pathname.startsWith(item.path);
+
+                const isOpen =
+                  item.title === "Inventory" ? inventoryOpen : categoriesOpen;
+
+                const setOpen =
+                  item.title === "Inventory"
+                    ? setInventoryOpen
+                    : setCategoriesOpen;
 
                 return (
                   <div key={item.path}>
                     <button
                       type="button"
                       onClick={() => {
-                        setInventoryOpen((prev) => !prev);
-                        if (location.pathname !== item.path) {
-                          window.history.pushState({}, "", item.path);
-                          window.dispatchEvent(new PopStateEvent("popstate"));
+                        setOpen((prev) => !prev);
+
+                        if (!isActive) {
+                          navigate(item.path);
                         }
                       }}
                       style={{
-                        background: isInventoryActive
+                        background: isActive
                           ? "var(--gold-gradient)"
                           : "transparent",
-                        color: isInventoryActive ? "#ffffff" : "var(--heading)",
-                        boxShadow: isInventoryActive ? "var(--shadow)" : "none",
+                        color: isActive ? "#ffffff" : "var(--heading)",
+                        boxShadow: isActive ? "var(--shadow)" : "none",
                       }}
                       className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 transition-all duration-200"
                     >
@@ -180,15 +195,14 @@ function Sidebar({ isOpen, onClose }) {
                         {item.title}
                       </span>
 
-                      {inventoryOpen ? (
+                      {isOpen ? (
                         <ChevronDown size={17} />
                       ) : (
                         <ChevronRight size={17} />
                       )}
                     </button>
 
-                    {/* Inventory Submenu */}
-                    {inventoryOpen && (
+                    {isOpen && (
                       <div className="ml-7 mt-2 flex flex-col gap-1 border-l-2 border-[var(--border)] pl-3">
                         {item.children.map((child) => {
                           const ChildIcon = child.icon;
@@ -197,6 +211,7 @@ function Sidebar({ isOpen, onClose }) {
                             <NavLink
                               key={child.path}
                               to={child.path}
+                              end
                               onClick={onClose}
                               style={({ isActive }) => ({
                                 background: isActive
