@@ -17,6 +17,10 @@ import OrderDetailsPage from "../pages/admin/OrderDetailsPage";
 import EditOrderPage from "../pages/admin/EditOrderPage";
 import OrderTrackingPage from "../pages/admin/OrderTrackingPage";
 import ReturnsPage from "../pages/admin/ReturnsPage";
+// Settings
+import SettingsPage from "../pages/admin/SettingsPage";
+import SystemLogsPage from "../pages/admin/SystemLogsPage";
+import ActiveSessionsPage from "../pages/admin/ActiveSessionsPage";
 
 // Dashboard
 import AdminDashboard from "../pages/admin/AdminDashboard";
@@ -46,7 +50,7 @@ import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
 import EditCustomerPage from "../pages/admin/EditCustomerPage";
 
-// Reports
+// Reports & Analytics
 import ReportsPage from "../pages/admin/ReportsPage";
 import TopSellingPage from "../pages/admin/TopSellingPage";
 import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
@@ -80,6 +84,11 @@ function AppRoutes() {
 
         {/* Dashboard */}
         <Route path="dashboard" element={<AdminDashboard />} />
+
+        {/* Settings */}
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/logs" element={<SystemLogsPage />} />
+        <Route path="settings/sessions" element={<ActiveSessionsPage />} />
 
         {/* Dress Management */}
         <Route path="dresses" element={<DressManagement />} />
@@ -122,6 +131,9 @@ function AppRoutes() {
         <Route path="orders/:id" element={<OrderDetailsPage />} />
 
         {/* Reports */}
+        <Route path="customers" element={<CustomersPage />} />
+
+        {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/top-selling" element={<TopSellingPage />} />
         <Route path="reports/activities" element={<AllActivitiesPage />} />

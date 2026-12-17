@@ -1,0 +1,7 @@
+import { useState } from "react";
+import { X, Eye, EyeOff } from "lucide-react";
+export default function ChangePasswordModal({ onClose, onSubmit }) {
+  const [show,setShow]=useState(false); const [form,setForm]=useState({current:"",next:"",confirm:""}); const [error,setError]=useState("");
+  const submit=e=>{e.preventDefault(); if(form.next.length<8)return setError("New password must be at least 8 characters."); if(form.next!==form.confirm)return setError("Passwords do not match."); onSubmit();};
+  return <div className="settings-modal-backdrop" role="presentation" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><form className="settings-modal" onSubmit={submit}><button className="modal-close" type="button" onClick={onClose}><X/></button><h2>Change Password</h2><p>Enter your current password and choose a new one.</p>{[["current","Current Password"],["next","New Password"],["confirm","Confirm Password"]].map(([k,l])=><label className="settings-field" key={k}><span>{l}</span><div className="password-input"><input required type={show?"text":"password"} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/><button type="button" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>)}{error&&<p className="form-error">{error}</p>}<div className="modal-actions"><button type="button" className="outline-action" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">Update Password</button></div></form></div>;
+}
