@@ -1,23 +1,14 @@
-
-
-
 export const DRESSES_KEY = "smartstock_dresses";
 
 export const STOCK_HISTORY_KEY = "smartstock_stock_history";
 
 export const INVENTORY_UPDATED_EVENT = "smartstock:inventory-updated";
 
-
-
-
 function isStorageAvailable() {
   return (
-    typeof window !== "undefined" &&
-    typeof window.localStorage !== "undefined"
+    typeof window !== "undefined" && typeof window.localStorage !== "undefined"
   );
 }
-
-
 
 function readStorage(key) {
   if (!isStorageAvailable()) {
@@ -49,9 +40,6 @@ function readStorage(key) {
   }
 }
 
-
-
-
 function writeStorage(key, data) {
   if (!isStorageAvailable()) {
     throw new Error("LocalStorage is not available.");
@@ -72,21 +60,13 @@ function writeStorage(key, data) {
   }
 }
 
-
-
-
 function notifyInventoryUpdated() {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.dispatchEvent(
-    new CustomEvent(INVENTORY_UPDATED_EVENT),
-  );
+  window.dispatchEvent(new CustomEvent(INVENTORY_UPDATED_EVENT));
 }
-
-
-
 
 function validateQuantity(quantity) {
   const parsedQuantity = Number(quantity);
@@ -96,29 +76,19 @@ function validateQuantity(quantity) {
     !Number.isInteger(parsedQuantity) ||
     parsedQuantity < 0
   ) {
-    throw new Error(
-      "Quantity must be a valid non-negative integer.",
-    );
+    throw new Error("Quantity must be a valid non-negative integer.");
   }
 
   return parsedQuantity;
 }
 
-
-
 function getDressIdentifier(dress) {
   return dress?.id ?? dress?._id ?? dress?.dressId ?? null;
 }
 
-
-
-
 export function getDresses() {
   return readStorage(DRESSES_KEY);
 }
-
-
-
 
 export function saveDresses(dresses) {
   if (!Array.isArray(dresses)) {
@@ -132,9 +102,6 @@ export function saveDresses(dresses) {
   return dresses;
 }
 
-
-
-
 export function getDressById(dressId) {
   if (dressId === null || dressId === undefined) {
     return null;
@@ -144,21 +111,14 @@ export function getDressById(dressId) {
 
   return (
     dresses.find(
-      (dress) =>
-        String(getDressIdentifier(dress)) === String(dressId),
+      (dress) => String(getDressIdentifier(dress)) === String(dressId),
     ) ?? null
   );
 }
 
-
-
-
 export function getStockHistory() {
   return readStorage(STOCK_HISTORY_KEY);
 }
-
-
-
 
 export function saveStockHistory(history) {
   if (!Array.isArray(history)) {
@@ -172,22 +132,15 @@ export function saveStockHistory(history) {
   return history;
 }
 
-
-
-
 export function getDressStockHistory(dressId) {
   if (dressId === null || dressId === undefined) {
     return [];
   }
 
   return getStockHistory().filter(
-    (record) =>
-      String(record.dressId) === String(dressId),
+    (record) => String(record.dressId) === String(dressId),
   );
 }
-
-
-
 
 export function recordStockMovement({
   dressId,
@@ -231,10 +184,7 @@ export function recordStockMovement({
     note: String(note).trim(),
   };
 
-  const updatedHistory = [
-    newRecord,
-    ...history,
-  ];
+  const updatedHistory = [newRecord, ...history];
 
   writeStorage(STOCK_HISTORY_KEY, updatedHistory);
 
@@ -242,8 +192,6 @@ export function recordStockMovement({
 
   return newRecord;
 }
-
-
 
 export function updateDressQuantity(
   dressId,
@@ -261,8 +209,7 @@ export function updateDressQuantity(
 
   // Find the selected dress in the shared database.
   const dressIndex = dresses.findIndex(
-    (dress) =>
-      String(getDressIdentifier(dress)) === String(dressId),
+    (dress) => String(getDressIdentifier(dress)) === String(dressId),
   );
 
   if (dressIndex === -1) {
@@ -274,14 +221,13 @@ export function updateDressQuantity(
   // Read the previous quantity using the supported quantity fields.
   const previousQuantity = validateQuantity(
     selectedDress.quantity ??
-    selectedDress.stock ??
-    selectedDress.totalQuantity ??
-    0,
+      selectedDress.stock ??
+      selectedDress.totalQuantity ??
+      0,
   );
 
   // Calculate the difference between the old and new quantities.
-  const changedQuantity =
-    validatedNewQuantity - previousQuantity;
+  const changedQuantity = validatedNewQuantity - previousQuantity;
 
   // There is no reason to create a history record for an unchanged value.
   if (changedQuantity === 0) {
@@ -325,10 +271,7 @@ export function updateDressQuantity(
     writeStorage(DRESSES_KEY, updatedDresses);
 
     // Save the corresponding stock movement.
-    writeStorage(STOCK_HISTORY_KEY, [
-      newHistoryRecord,
-      ...previousHistory,
-    ]);
+    writeStorage(STOCK_HISTORY_KEY, [newHistoryRecord, ...previousHistory]);
 
     // Notify other application components after both saves succeed.
     notifyInventoryUpdated();
@@ -352,8 +295,6 @@ export function updateDressQuantity(
     throw error;
   }
 }
-
-
 
 export function bulkUpdateDressQuantities(updates, note = "") {
   if (!Array.isArray(updates) || updates.length === 0) {
@@ -386,8 +327,7 @@ export function bulkUpdateDressQuantities(updates, note = "") {
     const newQuantity = validateQuantity(update.newQuantity);
 
     const dressIndex = updatedDresses.findIndex(
-      (dress) =>
-        String(getDressIdentifier(dress)) === idKey,
+      (dress) => String(getDressIdentifier(dress)) === idKey,
     );
 
     if (dressIndex === -1) {
@@ -398,9 +338,9 @@ export function bulkUpdateDressQuantities(updates, note = "") {
 
     const previousQuantity = validateQuantity(
       selectedDress.quantity ??
-      selectedDress.stock ??
-      selectedDress.totalQuantity ??
-      0,
+        selectedDress.stock ??
+        selectedDress.totalQuantity ??
+        0,
     );
 
     const changedQuantity = newQuantity - previousQuantity;
@@ -440,10 +380,7 @@ export function bulkUpdateDressQuantities(updates, note = "") {
     // Save the updated dresses and their movement history.
     writeStorage(DRESSES_KEY, updatedDresses);
 
-    writeStorage(STOCK_HISTORY_KEY, [
-      ...newHistoryRecords,
-      ...previousHistory,
-    ]);
+    writeStorage(STOCK_HISTORY_KEY, [...newHistoryRecords, ...previousHistory]);
   } catch (error) {
     // Restore both previous collections if either save operation fails.
     try {

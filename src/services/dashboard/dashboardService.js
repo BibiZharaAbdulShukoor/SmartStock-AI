@@ -50,14 +50,11 @@ function getOrderStatus(order) {
 }
 
 function isCancelledOrReturned(order) {
-  return [
-    "cancelled",
-    "canceled",
-    "rejected",
-    "returned",
-    "refunded",
-  ].includes(getOrderStatus(order)) ||
-    String(order.paymentStatus ?? "").toLowerCase() === "refunded";
+  return (
+    ["cancelled", "canceled", "rejected", "returned", "refunded"].includes(
+      getOrderStatus(order),
+    ) || String(order.paymentStatus ?? "").toLowerCase() === "refunded"
+  );
 }
 
 function isPaidOrder(order) {
@@ -165,7 +162,6 @@ function getBestSellingDresses(orders, dresses) {
     });
 }
 
-
 function getRecentActivities(orders, rentals, customers) {
   const activities = [];
 
@@ -196,7 +192,7 @@ function getRecentActivities(orders, rentals, customers) {
 
     activities.push({
       id: `rental-${rental.id ?? date.getTime()}`,
-      title: `Rental activity for ${typeof customer === "object" ? customer.name ?? "Customer" : customer}`,
+      title: `Rental activity for ${typeof customer === "object" ? (customer.name ?? "Customer") : customer}`,
       date: date.toISOString(),
       type: "rental",
     });
@@ -268,17 +264,11 @@ export function getDashboardData(dateRange = {}) {
   );
 
   const pendingRentals = rentals.filter((rental) =>
-    ["pending", "reserved"].includes(
-      String(rental.status ?? "").toLowerCase(),
-    ),
+    ["pending", "reserved"].includes(String(rental.status ?? "").toLowerCase()),
   );
 
   const paidOrders = orders.filter(isPaidOrder);
-  const filteredOrders = filterOrdersByDate(
-    paidOrders,
-    startDate,
-    endDate,
-  );
+  const filteredOrders = filterOrdersByDate(paidOrders, startDate, endDate);
 
   const totalRevenue = filteredOrders.reduce(
     (total, order) => total + getOrderRevenue(order),
@@ -301,20 +291,15 @@ export function getDashboardData(dateRange = {}) {
   const recentRentals = [...rentals]
     .sort(
       (a, b) =>
-        (getItemDate(b)?.getTime() ?? 0) -
-        (getItemDate(a)?.getTime() ?? 0),
+        (getItemDate(b)?.getTime() ?? 0) - (getItemDate(a)?.getTime() ?? 0),
     )
     .slice(0, 5);
 
   const availablePercentage =
-    totalDresses > 0
-      ? Math.round((availableDresses / totalDresses) * 100)
-      : 0;
+    totalDresses > 0 ? Math.round((availableDresses / totalDresses) * 100) : 0;
 
   const unavailablePercentage =
-    totalDresses > 0
-      ? 100 - availablePercentage
-      : 0;
+    totalDresses > 0 ? 100 - availablePercentage : 0;
 
   return {
     stats: {
@@ -340,4 +325,3 @@ export function getDashboardData(dateRange = {}) {
     },
   };
 }
-
