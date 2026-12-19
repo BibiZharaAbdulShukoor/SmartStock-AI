@@ -1,5 +1,6 @@
 ﻿import { Routes, Route, Navigate } from "react-router-dom";
 
+// Public Pages
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
 import SignUpPage from "../pages/public/SignUpPage";
@@ -8,6 +9,11 @@ import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
 // Admin Layout
 import AdminLayout from "../Layouts/AdminLayout";
+
+// Dashboard
+import AdminDashboard from "../pages/admin/AdminDashboard";
+
+// Orders Management
 import OrdersPage from "../pages/admin/OrdersPage";
 import AllOrdersPage from "../pages/admin/AllOrdersPage";
 import NewOrderPage from "../pages/admin/NewOrderPage";
@@ -15,13 +21,6 @@ import OrderDetailsPage from "../pages/admin/OrderDetailsPage";
 import EditOrderPage from "../pages/admin/EditOrderPage";
 import OrderTrackingPage from "../pages/admin/OrderTrackingPage";
 import ReturnsPage from "../pages/admin/ReturnsPage";
-// Settings
-import SettingsPage from "../pages/admin/SettingsPage";
-import SystemLogsPage from "../pages/admin/SystemLogsPage";
-import ActiveSessionsPage from "../pages/admin/ActiveSessionsPage";
-
-// Dashboard
-import AdminDashboard from "../pages/admin/AdminDashboard";
 
 // Dress Management
 import DressManagement from "../pages/admin/DressManagement";
@@ -31,9 +30,12 @@ import EditDress from "../pages/admin/EditDress";
 
 // Inventory Management
 import InventoryPage from "../pages/admin/InventoryPage";
-import CategoriesPage from "../pages/admin/CategoriesPage";
 import StockDetailsPage from "../pages/admin/StockDetailsPage";
+
+// Categories Management
+import CategoriesPage from "../pages/admin/CategoriesPage";
 import CategoryListPage from "../pages/admin/CategoryListPage";
+
 // Reservations & Rentals
 import RentalsPage from "../pages/admin/RentalsPage";
 import NewReservation from "../pages/admin/NewReservation";
@@ -58,7 +60,7 @@ import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
 // AI Assistant
 import AIAssistantPage from "../pages/admin/AIAssistantPage";
 
-// Staff Management
+// Staff Management (Admin)
 import StaffPage from "../pages/admin/StaffPage";
 import StaffDetailsPage from "../pages/admin/StaffDetailsPage";
 import PermissionsPage from "../pages/admin/PermissionsPage";
@@ -67,6 +69,9 @@ import StaffActivityPage from "../pages/admin/StaffActivityPage";
 // Notifications
 import NotificationsPage from "../pages/admin/NotificationsPage";
 import NotificationSettingsPage from "../pages/admin/NotificationSettingsPage";
+
+// Staff Panel Routes
+import { StaffRoutes } from "./StaffRoute";
 
 function AppRoutes() {
   return (
@@ -84,11 +89,6 @@ function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
 
-        {/* Settings */}
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="settings/logs" element={<SystemLogsPage />} />
-        <Route path="settings/sessions" element={<ActiveSessionsPage />} />
-
         {/* Dress Management */}
         <Route path="dresses" element={<DressManagement />} />
         <Route path="dresses/add" element={<AddDress />} />
@@ -103,7 +103,7 @@ function AppRoutes() {
           element={<StockDetailsPage />}
         />
 
-        {/* Categories */}
+        {/* Categories Management */}
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="categories/list" element={<CategoryListPage />} />
 
@@ -115,56 +115,29 @@ function AppRoutes() {
         <Route path="rentals/:id" element={<RentalDetailsPage />} />
 
         {/* Customer Management */}
+        <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/analytics" element={<CustomerAnalyticsPage />} />
         <Route path="customers/add" element={<AddCustomerPage />} />
         <Route path="customers/list" element={<AllCustomersPage />} />
         <Route path="customers/archived" element={<ArchivedCustomersPage />} />
         <Route path="customers/:id/edit" element={<EditCustomerPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
-        <Route path="customers" element={<CustomersPage />} />
 
-        {/* Orders */}
+        {/* Orders Management */}
         <Route path="orders" element={<OrdersPage />} />
-        <Route path="orders/new" element={<NewOrderPage />} />
         <Route path="orders/all" element={<AllOrdersPage />} />
+        <Route path="orders/new" element={<NewOrderPage />} />
         <Route path="orders/returns" element={<ReturnsPage />} />
-        <Route path="orders/:id/edit" element={<EditOrderPage />} />
         <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
+        <Route path="orders/:id/edit" element={<EditOrderPage />} />
         <Route path="orders/:id" element={<OrderDetailsPage />} />
-
-        {/* Reports */}
 
         {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/top-selling" element={<TopSellingPage />} />
         <Route path="reports/activities" element={<AllActivitiesPage />} />
 
-        {/* Temporary Routes for Pages Not Implemented Yet */}
-        <Route path="orders/new" element={<NewOrderPage />} />
-        <Route path="orders/all" element={<AllOrdersPage />} />
-        <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
-        <Route path="orders/returns" element={<ReturnsPage />} />
-        <Route path="orders/:id/edit" element={<EditOrderPage />} />
-        <Route path="orders/:id" element={<OrderDetailsPage />} />
-        <Route path="orders" element={<OrdersPage />} />
-        <Route
-          path="ai-assistant"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
-        <Route
-          path="staff"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
-        <Route
-          path="notifications"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
-        <Route
-          path="settings"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
-
-        {/* Staff Management */}
+        {/* Staff Management (Admin) */}
         <Route path="staff" element={<StaffPage />} />
         <Route path="staff/permissions" element={<PermissionsPage />} />
         <Route path="staff/activity" element={<StaffActivityPage />} />
@@ -179,7 +152,16 @@ function AppRoutes() {
           path="notifications/settings"
           element={<NotificationSettingsPage />}
         />
+
+        {/* Settings */}
+        <Route
+          path="settings"
+          element={<Navigate to="/admin/dashboard" replace />}
+        />
       </Route>
+
+      {/* Staff Panel */}
+      {StaffRoutes}
 
       {/* Unknown Pages */}
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -188,4 +170,3 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
-

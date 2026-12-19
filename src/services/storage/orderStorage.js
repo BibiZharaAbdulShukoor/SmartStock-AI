@@ -1,4 +1,3 @@
-
 /*
   SmartStock AI - Order Storage
 
@@ -40,10 +39,7 @@ export const saveOrders = (orders) => {
       throw new Error("Orders must be an array.");
     }
 
-    localStorage.setItem(
-      ORDERS_STORAGE_KEY,
-      JSON.stringify(orders)
-    );
+    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
 
     return true;
   } catch (error) {
@@ -91,18 +87,14 @@ export const getOrderById = (orderId) =>
 
 // Get one order by order number
 export const getOrderByNumber = (orderNumber) =>
-  getOrders().find(
-    (order) => order.orderNumber === orderNumber
-  ) || null;
+  getOrders().find((order) => order.orderNumber === orderNumber) || null;
 
 // Update an existing order
 export const updateOrder = (orderId, updatedData) => {
   try {
     const orders = getOrders();
 
-    const orderExists = orders.some(
-      (order) => order.id === orderId
-    );
+    const orderExists = orders.some((order) => order.id === orderId);
 
     if (!orderExists) return false;
 
@@ -184,7 +176,7 @@ export const updatePayment = (orderId, paymentData) => {
       ...(order.orderHistory || []),
       createHistoryEntry(
         "Payment Updated",
-        paymentData.paymentStatus || "Payment information changed."
+        paymentData.paymentStatus || "Payment information changed.",
       ),
     ],
   });
@@ -237,14 +229,14 @@ export const updateReturnRequest = (
   orderId,
   returnId,
   status,
-  refundAmount = 0
+  refundAmount = 0,
 ) => {
   const order = getOrderById(orderId);
 
   if (!order) return false;
 
   const requestExists = (order.returnRequests || []).some(
-    (request) => request.id === returnId
+    (request) => request.id === returnId,
   );
 
   if (!requestExists) return false;
@@ -257,7 +249,7 @@ export const updateReturnRequest = (
           refundAmount: Number(refundAmount),
           reviewedAt: new Date().toISOString(),
         }
-      : request
+      : request,
   );
 
   const updatedOrderData = {
@@ -291,11 +283,11 @@ export const bulkUpdateOrders = (orderIds, updatedData) => {
               ...(order.orderHistory || []),
               createHistoryEntry(
                 "Bulk Update",
-                updatedData.orderStatus || "Order updated."
+                updatedData.orderStatus || "Order updated.",
               ),
             ],
           }
-        : order
+        : order,
     );
 
     return saveOrders(updatedOrders);
@@ -309,9 +301,7 @@ export const bulkUpdateOrders = (orderIds, updatedData) => {
 export const deleteOrder = (orderId) => {
   try {
     const orders = getOrders();
-    const updatedOrders = orders.filter(
-      (order) => order.id !== orderId
-    );
+    const updatedOrders = orders.filter((order) => order.id !== orderId);
 
     if (updatedOrders.length === orders.length) return false;
 

@@ -1,22 +1,29 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Route, Navigate } from "react-router-dom";
 
-// Staff Layout
-import StaffLayout from "../Layouts/StaffLayout";
+import StaffLayout from "../components/staff-panel/StaffLayout";
 
-function StaffRoute() {
-  return (
-    <Routes>
-      <Route path="/" element={<StaffLayout />}>
-        {/* Default Staff Route */}
-        <Route index element={<Navigate to="dashboard" replace />} />
+import StaffDashboard from "../pages/staff/StaffDashboard";
+import MyTasksPage from "../pages/staff/MyTasksPage";
+import MyOrdersPage from "../pages/staff/MyOrdersPage";
+import MyRentalsPage from "../pages/staff/MyRentalsPage";
+import MyCustomersPage from "../pages/staff/MyCustomersPage";
+import MyNotificationsPage from "../pages/staff/MyNotificationsPage";
+import MyPerformancePage from "../pages/staff/MyPerformancePage";
+import MyProfilePage from "../pages/staff/MyProfilePage";
+import StaffSettingsPage from "../pages/staff/StaffSettingsPage";
 
-        {/* Staff Pages */}
+export const StaffRoutes = (
+  <Route path="/staff" element={<StaffLayout />}>
+    <Route index element={<Navigate to="dashboard" replace />} />
 
-        {/* Unknown Staff Routes */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  );
-}
-
-export default StaffRoute;
+    <Route path="dashboard" element={<StaffDashboard />} />
+    <Route path="tasks" element={<MyTasksPage />} />
+    <Route path="orders" element={<MyOrdersPage />} />
+    <Route path="rentals" element={<MyRentalsPage />} />
+    <Route path="customers" element={<MyCustomersPage />} />
+    <Route path="notifications" element={<MyNotificationsPage />} />
+    <Route path="performance" element={<MyPerformancePage />} />
+    <Route path="profile" element={<MyProfilePage />} />
+    <Route path="settings" element={<StaffSettingsPage />} />
+  </Route>
+);
