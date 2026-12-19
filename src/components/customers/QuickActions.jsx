@@ -11,7 +11,7 @@ import {
   Send,
   FileSpreadsheet,
 } from "lucide-react";
-import { customers } from "../../data/customers";
+import { getCustomers } from "../../data/customerStore";
 
 const actions = [
   {
@@ -31,7 +31,7 @@ const actions = [
   {
     id: "inactive",
     title: "Find Inactive Customers",
-    description: "Identify customers with no recent activity.",
+    description: "Find customers whose status is Inactive.",
     icon: UserRoundSearch,
     label: "Find Customers",
   },
@@ -62,7 +62,8 @@ function QuickActions({ onQuickFilter, quickFilter }) {
       "Join Date",
     ];
 
-    const rows = customers.map((customer) => [
+    const liveCustomers = getCustomers().filter((customer) => customer.status !== "Archived");
+    const rows = liveCustomers.map((customer) => [
       customer.id,
       customer.name,
       customer.email,
@@ -148,7 +149,7 @@ function QuickActions({ onQuickFilter, quickFilter }) {
 
         <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
           <Users size={15} />
-          <span>{customers.length} sample customers</span>
+          <span>{getCustomers().filter((customer) => customer.status !== "Archived").length} customers</span>
         </div>
       </div>
 
@@ -352,6 +353,7 @@ function QuickActions({ onQuickFilter, quickFilter }) {
 }
 
 export default QuickActions;
+
 
 
 

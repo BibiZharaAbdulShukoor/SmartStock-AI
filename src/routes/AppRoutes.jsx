@@ -43,6 +43,8 @@ import RentalCalendarPage from "../pages/admin/RentalCalendarPage";
 
 // Customer Management
 import CustomersPage from "../pages/admin/CustomersPage";
+import AllCustomersPage from "../pages/admin/AllCustomersPage";
+import ArchivedCustomersPage from "../pages/admin/ArchivedCustomersPage";
 import CustomerAnalyticsPage from "../pages/admin/CustomerAnalyticsPage";
 import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
@@ -115,6 +117,8 @@ function AppRoutes() {
         {/* Customer Management */}
         <Route path="customers/analytics" element={<CustomerAnalyticsPage />} />
         <Route path="customers/add" element={<AddCustomerPage />} />
+        <Route path="customers/list" element={<AllCustomersPage />} />
+        <Route path="customers/archived" element={<ArchivedCustomersPage />} />
         <Route path="customers/:id/edit" element={<EditCustomerPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="customers" element={<CustomersPage />} />
@@ -129,7 +133,6 @@ function AppRoutes() {
         <Route path="orders/:id" element={<OrderDetailsPage />} />
 
         {/* Reports */}
-        <Route path="customers" element={<CustomersPage />} />
 
         {/* Reports & Analytics */}
         <Route path="reports" element={<ReportsPage />} />
@@ -185,3 +188,4 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+

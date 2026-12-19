@@ -2,6 +2,10 @@
 import { useNavigate } from "react-router-dom";
 import { addCustomer, getCustomers } from "../../data/customerStore";
 import useNotifications from "../../hooks/useNotifications";
+import useDresses from "../../hooks/useDresses";
+import useOrders from "../../hooks/useOrders";
+import CustomerPurchaseSection from "../../components/customers/CustomerPurchaseSection";
+import { getDressById, updateDressQuantity } from "../../services/storage/dressStorage";
 
 import {
   ArrowLeft,
@@ -19,6 +23,8 @@ import {
 function AddCustomerPage() {
   const navigate = useNavigate();
   const { addNotification } = useNotifications();
+  const { dresses } = useDresses();
+  const { createOrder, removeOrder } = useOrders();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -33,6 +39,18 @@ function AddCustomerPage() {
 
   const [profileImage, setProfileImage] = useState("");
   const [message, setMessage] = useState("");
+  const [purchaseEnabled, setPurchaseEnabled] = useState(false);
+  const [purchaseData, setPurchaseData] = useState({
+    dressId: "",
+    quantity: "1",
+    purchaseDate: (() => { const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); return date.toISOString().slice(0, 10); })(),
+    price: "",
+    paymentMethod: "Cash",
+  });
+  const handlePurchaseChange = (field, value) => {
+    setPurchaseData((previous) => ({ ...previous, [field]: value }));
+    setMessage("");
+  };
 
   // Update form fields
   const handleChange = (event) => {
@@ -55,9 +73,10 @@ function AddCustomerPage() {
     }
   };
 
-  // Save new customer
+  // Save customer and optionally record an in-store purchase
   const handleSubmit = (event) => {
     event.preventDefault();
+    setMessage("");
 
     const name = formData.name.trim();
     const email = formData.email.trim().toLowerCase();
@@ -69,7 +88,6 @@ function AddCustomerPage() {
     }
 
     const existingCustomers = getCustomers();
-
     const emailExists = existingCustomers.some(
       (customer) => customer.email?.trim().toLowerCase() === email,
     );
@@ -80,47 +98,211 @@ function AddCustomerPage() {
     }
 
     const now = new Date().toISOString();
+    const customerId = `CUS-${Date.now()}`;
+    let createdOrder = null;
+    let stockChanged = false;
+    let originalStock = null;
+    let selectedDress = null;
+    let purchaseTotal = 0;
 
-    const newCustomer = {
-      ...formData,
-      id: `CUS-${Date.now()}`,
-      name,
-      email,
-      phone,
-      address: formData.address.trim(),
-      city: formData.city.trim(),
-      notes: formData.notes.trim(),
-      joinDate: now.slice(0, 10),
-      totalOrders: 0,
-      totalSpent: 0,
-      avatar: profileImage,
-      purchases: [],
-      activities: [
-        {
-          title: "Customer Added",
-          description: "New customer profile created.",
-          date: now,
-        },
-      ],
-    };
+    try {
+      if (purchaseEnabled) {
+        selectedDress = getDressById(purchaseData.dressId);
 
-    addCustomer(newCustomer);
+        if (!selectedDress) {
+          setMessage("Please select a valid dress for the purchase.");
+          return;
+        }
 
-    // Create notification after successful customer creation
-    addNotification({
-      sourceId: `customer-added-${newCustomer.id}`,
-      type: "customer",
-      priority: "info",
-      title: "New Customer Added",
-      description: `${newCustomer.name} has been added to your customer list.`,
-      createdAt: now,
-      target: "/admin/customers",
-      icon: "user-round",
-    });
+        const quantity = Number(purchaseData.quantity);
+        const price = Number(purchaseData.price);
+        originalStock = Number(selectedDress.quantity ?? selectedDress.stock ?? 0);
 
-    navigate("/admin/customers");
+        if (!Number.isInteger(quantity) || quantity < 1) {
+          setMessage("Purchase quantity must be a whole number greater than zero.");
+          return;
+        }
+
+        if (quantity > originalStock) {
+          setMessage(`Only ${originalStock} item(s) are available in stock.`);
+          return;
+        }
+
+        if (!Number.isFinite(price) || price < 0) {
+          setMessage("Please enter a valid purchase price.");
+          return;
+        }
+
+        if (!purchaseData.category?.trim() || !purchaseData.color?.trim() || !purchaseData.size?.trim()) {
+          setMessage("Please enter the dress category, color, and size.");
+          return;
+        }
+
+        if (!purchaseData.purchaseDate) {
+          setMessage("Please select the purchase date.");
+          return;
+        }
+
+        purchaseTotal = quantity * price;
+
+        const orderNumber = `ORD-${Date.now()}`;
+        const stockResult = updateDressQuantity(
+          selectedDress.id,
+          originalStock - quantity,
+          "SALE",
+          `In-store sale ${orderNumber} for ${name}`,
+        );
+
+        if (!stockResult.changed) {
+          setMessage("Inventory could not be updated. No order was created.");
+          return;
+        }
+
+        stockChanged = true;
+
+        createdOrder = createOrder({
+          orderNumber,
+          customerId,
+          customerName: name,
+          customerEmail: email,
+          customerPhone: phone,
+          orderType: "In-Store",
+          purchaseDate: purchaseData.purchaseDate,
+          dressId: selectedDress.id,
+          dressName: selectedDress.name,
+          category: purchaseData.category.trim(),
+          color: purchaseData.color.trim(),
+          size: purchaseData.size.trim(),
+          quantity,
+          price,
+          subtotal: purchaseTotal,
+          discount: 0,
+          total: purchaseTotal,
+          paymentMethod: purchaseData.paymentMethod,
+          paymentStatus: "Paid",
+          orderStatus: "Completed",
+          notes: "In-store purchase recorded from customer profile.",
+          items: [
+            {
+              dressId: selectedDress.id,
+              dressName: selectedDress.name,
+              category: purchaseData.category.trim(),
+              color: purchaseData.color.trim(),
+              size: purchaseData.size.trim(),
+              quantity,
+              price,
+              subtotal: purchaseTotal,
+              total: purchaseTotal,
+            },
+          ],
+        });
+
+        if (!createdOrder) {
+          updateDressQuantity(
+            selectedDress.id,
+            originalStock,
+            "ORDER_ROLLBACK",
+            `Stock restored because order ${orderNumber} could not be saved`,
+          );
+          setMessage("The order could not be saved. Inventory was restored.");
+          return;
+        }
+      }
+
+      const newCustomer = {
+        ...formData,
+        id: customerId,
+        name,
+        email,
+        phone,
+        address: formData.address.trim(),
+        city: formData.city.trim(),
+        notes: formData.notes.trim(),
+        joinDate: now.slice(0, 10),
+        totalOrders: createdOrder ? 1 : 0,
+        totalSpent: createdOrder ? purchaseTotal : 0,
+        avatar: profileImage,
+        purchases: createdOrder
+          ? [{
+              orderId: createdOrder.orderNumber || createdOrder.id,
+              item: selectedDress.name,
+              category: purchaseData.category.trim(),
+              color: purchaseData.color.trim(),
+              size: purchaseData.size.trim(),
+              date: purchaseData.purchaseDate,
+              amount: purchaseTotal,
+              quantity: Number(purchaseData.quantity),
+              status: "Completed",
+            }]
+          : [],
+        activities: [
+          {
+            title: createdOrder ? "Customer Added with Purchase" : "Customer Added",
+            description: createdOrder
+              ? `Customer profile created and an in-store purchase of ${purchaseTotal.toFixed(2)} recorded.`
+              : "New customer profile created.",
+            date: now,
+          },
+        ],
+      };
+
+      addCustomer(newCustomer);
+
+      const customerSaved = getCustomers().some(
+        (customer) => String(customer.id) === String(customerId),
+      );
+
+      if (!customerSaved) {
+        if (createdOrder) {
+          removeOrder(createdOrder.id);
+        }
+
+        if (stockChanged) {
+          updateDressQuantity(
+            selectedDress.id,
+            originalStock,
+            "ORDER_ROLLBACK",
+            "Stock restored because the customer profile could not be saved",
+          );
+        }
+
+        setMessage("Customer profile could not be saved. The purchase was rolled back.");
+        return;
+      }
+
+      addNotification({
+        sourceId: `customer-added-${customerId}`,
+        type: "customer",
+        priority: "info",
+        title: "New Customer Added",
+        description: createdOrder
+          ? `${name} was added with an in-store purchase.`
+          : `${name} has been added to your customer list.`,
+        createdAt: now,
+        target: `/admin/customers/${customerId}`,
+        icon: "user-round",
+      });
+
+      navigate(`/admin/customers/${customerId}`);
+    } catch (error) {
+      console.error("Failed to save customer:", error);
+
+      if (createdOrder) {
+        removeOrder(createdOrder.id);
+      }
+
+      if (stockChanged && selectedDress) {
+        updateDressQuantity(
+          selectedDress.id,
+          originalStock,
+          "ORDER_ROLLBACK",
+          "Stock restored after customer registration failed",
+        );
+      }
+
+      setMessage(error.message || "Something went wrong. Please try again.");
+    }
   };
-
   const inputClass =
     "mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--heading)] outline-none transition placeholder:text-[var(--text-secondary)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10";
 
@@ -333,12 +515,19 @@ function AddCustomerPage() {
                 <option value="Regular">Regular</option>
                 <option value="VIP">VIP</option>
                 <option value="New">New</option>
-                <option value="Inactive">Inactive</option>
               </select>
             </div>
           </div>
         </section>
 
+        {/* Optional In-Store Purchase */}
+        <CustomerPurchaseSection
+          enabled={purchaseEnabled}
+          onToggle={setPurchaseEnabled}
+          purchaseData={purchaseData}
+          onChange={handlePurchaseChange}
+          dresses={dresses}
+        />
         {/* Customer Notes */}
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-2">
@@ -393,3 +582,7 @@ function AddCustomerPage() {
 }
 
 export default AddCustomerPage;
+
+
+
+
