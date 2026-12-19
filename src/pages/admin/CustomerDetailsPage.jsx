@@ -13,6 +13,7 @@
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getCustomers } from "../../data/customerStore";
+import { getOrders } from "../../services/storage/orderStorage";
 
 export default function CustomerDetailsPage() {
   const { id } = useParams();
@@ -21,6 +22,78 @@ export default function CustomerDetailsPage() {
   const customer = getCustomers().find(
     (item) => String(item.id) === String(id)
   );
+
+  const customerOrders = customer
+    ? getOrders().filter((order) => {
+        const sameId =
+          String(order.customerId || "") === String(customer.id);
+
+        const sameEmail =
+          order.customerEmail &&
+          customer.email &&
+          order.customerEmail.toLowerCase() === customer.email.toLowerCase();
+
+        return sameId || sameEmail;
+      })
+    : [];
+
+  const orderHistory = customerOrders.map((order) => ({
+    id: order.id,
+    orderId: order.orderNumber || order.id,
+    date: order.purchaseDate || order.createdAt,
+    amount: Number(order.total ?? order.subtotal ?? 0),
+    status: order.orderStatus || "Pending",
+    items:
+      Array.isArray(order.items) && order.items.length > 0
+        ? order.items
+        : [{
+            dressName: order.dressName || order.item || "Dress",
+            category: order.category || "",
+            color: order.color || "",
+            size: order.size || "",
+            quantity: order.quantity || 1,
+            price: order.price || order.total || 0,
+          }],
+  }));
+
+  const linkedOrderKeys = new Set(
+    customerOrders.flatMap((order) =>
+      [order.id, order.orderNumber]
+        .filter(Boolean)
+        .map(String)
+    )
+  );
+
+  const legacyPurchases = (customer?.purchases || [])
+    .filter((purchase) => {
+      const key = String(purchase.orderId || purchase.id || "");
+      return !key || !linkedOrderKeys.has(key);
+    })
+    .map((purchase) => ({
+      id: purchase.id || purchase.orderId,
+      orderId: purchase.orderId || purchase.id || "Previous Purchase",
+      date: purchase.date,
+      amount: Number(purchase.amount || 0),
+      status: purchase.status || "Completed",
+      items: [{
+        dressName: purchase.item || "Dress",
+        quantity: purchase.quantity || 1,
+        category: purchase.category || "",
+        color: purchase.color || "",
+        size: purchase.size || "",
+        price: Number(purchase.amount || 0),
+      }],
+    }));
+
+  const purchaseHistory = [...orderHistory, ...legacyPurchases].sort(
+    (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+  );
+
+  const displayedOrderCount = purchaseHistory.length || customer?.totalOrders || 0;
+
+  const displayedTotalSpent = purchaseHistory.length
+    ? purchaseHistory.reduce((sum, purchase) => sum + purchase.amount, 0)
+    : Number(customer?.totalSpent || 0);
 
   const formatMoney = (amount) =>
     new Intl.NumberFormat("en-US", {
@@ -142,12 +215,12 @@ export default function CustomerDetailsPage() {
         {[
           {
             label: "Total Orders",
-            value: customer.totalOrders || 0,
+            value: displayedOrderCount,
             icon: ShoppingBag,
           },
           {
             label: "Total Spent",
-            value: formatMoney(customer.totalSpent),
+            value: formatMoney(displayedTotalSpent),
             icon: Crown,
           },
           {
@@ -240,26 +313,46 @@ export default function CustomerDetailsPage() {
           </p>
         </div>
 
-        {customer.purchases?.length > 0 ? (
+        {purchaseHistory.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left">
+            <table className="w-full min-w-[850px] text-left">
               <thead className="bg-[var(--sidebar)] text-xs text-[var(--text-secondary)]">
                 <tr>
                   <th className="px-5 py-4 font-semibold">Order ID</th>
-                  <th className="px-5 py-4 font-semibold">Item</th>
+                  <th className="px-5 py-4 font-semibold">Item Details</th>
+                  <th className="px-5 py-4 font-semibold">Quantity</th>
                   <th className="px-5 py-4 font-semibold">Date</th>
                   <th className="px-5 py-4 font-semibold">Amount</th>
                   <th className="px-5 py-4 font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {customer.purchases.map((purchase) => (
+                {purchaseHistory.map((purchase) => (
                   <tr key={purchase.id}>
                     <td className="px-5 py-4 text-sm font-medium text-[var(--heading)]">
-                      {purchase.id}
+                      {purchase.orderId}
                     </td>
                     <td className="px-5 py-4 text-sm text-[var(--heading)]">
-                      {purchase.item}
+                      <div className="space-y-1">
+                        {purchase.items.map((item, index) => (
+                          <div key={`${purchase.id}-${index}`}>
+                            <p className="font-semibold">
+                              {item.dressName || item.name || "Dress"}
+                            </p>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              {[item.category, item.color, item.size]
+                                .filter(Boolean)
+                                .join(" / ") || "Details not available"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-sm text-[var(--heading)]">
+                      {purchase.items.reduce(
+                        (sum, item) => sum + Number(item.quantity || 1),
+                        0
+                      )}
                     </td>
                     <td className="px-5 py-4 text-sm text-[var(--text-secondary)]">
                       {formatDate(purchase.date)}
@@ -331,3 +424,4 @@ export default function CustomerDetailsPage() {
     </main>
   );
 }
+

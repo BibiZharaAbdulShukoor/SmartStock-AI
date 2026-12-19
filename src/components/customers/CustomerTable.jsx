@@ -24,7 +24,7 @@ import {
 
 import useNotifications from "../../hooks/useNotifications";
 
-function CustomerTable({ quickFilter, onClearQuickFilter }) {
+function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }) {
   const navigate = useNavigate();
   const { addNotification } = useNotifications();
 
@@ -63,11 +63,11 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
 
   // Filter and sort customers
   const filteredCustomers = useMemo(() => {
-    let result = [...customerList];
+    let result = customerList.filter((customer) => showArchived ? customer.status === "Archived" : customer.status !== "Archived");
 
-    if (quickFilter === "VIP") {
+    if (!showArchived && quickFilter === "VIP") {
       result = result.filter((customer) => customer.segment === "VIP");
-    } else if (quickFilter === "Inactive") {
+    } else if (!showArchived && quickFilter === "Inactive") {
       result = result.filter((customer) => customer.status === "Inactive");
     }
 
@@ -156,6 +156,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
     return result;
   }, [
     customerList,
+    showArchived,
     quickFilter,
     search,
     statusFilter,
@@ -326,6 +327,12 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
         if (statusValues[action]) {
           return {
             ...customer,
+            ...(action === "archive"
+              ? {
+                  archivedFromStatus: customer.status,
+                  archivedAt: new Date().toISOString(),
+                }
+              : {}),
             status: statusValues[action],
           };
         }
@@ -415,54 +422,104 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
     closeModal();
   };
 
-  // Delete or archive customer with notification
+  // Archive customer and preserve the previous status
   const deleteCustomer = () => {
     if (!activeCustomer) return;
 
     const customer = activeCustomer;
     const now = new Date().toISOString();
-    const hasPurchases = customer.purchases?.length > 0;
 
-    if (hasPurchases) {
-      setCustomerList((previous) =>
-        previous.map((item) =>
-          item.id === customer.id
-            ? {
-                ...item,
-                status: "Archived",
-              }
-            : item,
-        ),
-      );
+    setCustomerList((previous) =>
+      previous.map((item) =>
+        item.id === customer.id
+          ? {
+              ...item,
+              archivedFromStatus:
+                item.status === "Archived"
+                  ? item.archivedFromStatus || "Active"
+                  : item.status,
+              archivedAt: item.archivedAt || now,
+              status: "Archived",
+            }
+          : item,
+      ),
+    );
 
-      addNotification({
-        sourceId: `customer-archived-${customer.id}-${Date.now()}`,
-        type: "customer",
-        priority: "warning",
-        title: "Customer Archived",
-        description: `${customer.name} has been archived because this customer has purchase history.`,
-        createdAt: now,
-        target: "/admin/customers",
-        icon: "user-round",
-      });
-    } else {
-      setCustomerList((previous) =>
-        previous.filter((item) => item.id !== customer.id),
-      );
+    addNotification({
+      sourceId: `customer-archived-${customer.id}-${Date.now()}`,
+      type: "customer",
+      priority: "warning",
+      title: "Customer Archived",
+      description: `${customer.name} has been moved to Archived Customers.`,
+      createdAt: now,
+      target: "/admin/customers/archived",
+      icon: "user-round",
+    });
 
-      addNotification({
-        sourceId: `customer-deleted-${customer.id}-${Date.now()}`,
-        type: "customer",
-        priority: "warning",
-        title: "Customer Deleted",
-        description: `${customer.name} has been permanently removed from your customer list.`,
-        createdAt: now,
-        target: "/admin/customers",
-        icon: "user-round",
-      });
-    }
+    setSelectedIds((previous) =>
+      previous.filter((id) => id !== customer.id),
+    );
 
-    setSelectedIds((previous) => previous.filter((id) => id !== customer.id));
+    closeModal();
+  };
+
+  // Restore an archived customer
+  const restoreCustomer = () => {
+    if (!activeCustomer) return;
+
+    const customer = activeCustomer;
+
+    setCustomerList((previous) =>
+      previous.map((item) =>
+        item.id === customer.id
+          ? {
+              ...item,
+              status: item.archivedFromStatus || "Active",
+              archivedFromStatus: undefined,
+              archivedAt: undefined,
+            }
+          : item,
+      ),
+    );
+
+    addNotification({
+      sourceId: `customer-restored-${customer.id}-${Date.now()}`,
+      type: "customer",
+      priority: "info",
+      title: "Customer Restored",
+      description: `${customer.name} has been restored to the customer list.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/customers",
+      icon: "user-round",
+    });
+
+    closeModal();
+  };
+
+  // Permanently delete only the customer profile
+  const permanentlyDeleteCustomer = () => {
+    if (!activeCustomer) return;
+
+    const customer = activeCustomer;
+
+    setCustomerList((previous) =>
+      previous.filter((item) => item.id !== customer.id),
+    );
+
+    addNotification({
+      sourceId: `customer-permanently-deleted-${customer.id}-${Date.now()}`,
+      type: "customer",
+      priority: "warning",
+      title: "Customer Permanently Deleted",
+      description: `${customer.name}'s customer profile has been permanently removed. Existing orders remain unchanged.`,
+      createdAt: new Date().toISOString(),
+      target: "/admin/customers",
+      icon: "user-round",
+    });
+
+    setSelectedIds((previous) =>
+      previous.filter((id) => id !== customer.id),
+    );
 
     closeModal();
   };
@@ -600,7 +657,6 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
               <option value="VIP">VIP</option>
               <option value="Regular">Regular</option>
               <option value="New">New</option>
-              <option value="Inactive">Inactive</option>
             </select>
 
             <input
@@ -748,6 +804,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
                 </th>
 
                 <th className="px-3 py-4 font-semibold">Customer</th>
+                <th className="px-3 py-4 font-semibold">Segment</th>
                 <th className="px-3 py-4 font-semibold">Phone</th>
                 <th className="px-3 py-4 font-semibold">Orders</th>
                 <th className="px-3 py-4 font-semibold">Total Spent</th>
@@ -811,6 +868,18 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
                       </div>
                     </div>
                   </td>
+                  <td className="px-3 py-4">
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      customer.segment === "VIP"
+                        ? "bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                        : customer.segment === "New"
+                          ? "bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-300"
+                          : "bg-[var(--light-beige)] text-[var(--primary)]"
+                    }`}>
+                      {customer.segment === "VIP" && <Crown size={12} />}
+                      {customer.segment || "Regular"}
+                    </span>
+                  </td>
 
                   <td className="px-3 py-4 text-sm text-[var(--text-secondary)]">
                     {customer.phone}
@@ -849,6 +918,8 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
                         <Eye size={16} />
                       </button>
 
+                      {!showArchived && (
+
                       <button
                         type="button"
                         onClick={() =>
@@ -858,7 +929,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
                         className="rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)] hover:text-[var(--primary)]"
                       >
                         <Pencil size={16} />
-                      </button>
+                      </button>)}
 
                       <button
                         type="button"
@@ -875,7 +946,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
 
               {visibleCustomers.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="px-4 py-12 text-center">
+                  <td colSpan="9" className="px-4 py-12 text-center">
                     <Users
                       size={30}
                       className="mx-auto text-[var(--text-secondary)]"
@@ -1273,12 +1344,12 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
             {modalType === "delete" && (
               <div className="p-5">
                 <div className="rounded-xl bg-rose-50 p-4 text-sm leading-6 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300">
-                  {activeCustomer.purchases?.length > 0
-                    ? "This customer has purchase history. The customer will be archived instead of permanently deleted."
-                    : "This customer has no purchase history. Are you sure you want to permanently delete this customer?"}
+                  {showArchived
+                    ? "Restore this customer to the customer list or permanently delete the customer profile. Existing orders will remain unchanged."
+                    : "Archive this customer or permanently delete the customer profile. Permanent deletion cannot be undone. Existing orders will remain unchanged."}
                 </div>
 
-                <div className="mt-5 flex justify-end gap-2">
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={closeModal}
@@ -1287,14 +1358,30 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
                     Cancel
                   </button>
 
+                  {showArchived ? (
+                    <button
+                      type="button"
+                      onClick={restoreCustomer}
+                      className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+                    >
+                      Restore Customer
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={deleteCustomer}
+                      className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+                    >
+                      Archive Customer
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={deleteCustomer}
-                    className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
+                    onClick={permanentlyDeleteCustomer}
+                    className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
                   >
-                    {activeCustomer.purchases?.length > 0
-                      ? "Archive Customer"
-                      : "Delete Customer"}
+                    Permanently Delete
                   </button>
                 </div>
               </div>
@@ -1307,3 +1394,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter }) {
 }
 
 export default CustomerTable;
+
+
+
+
+
+
+

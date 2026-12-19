@@ -1,10 +1,12 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   LayoutDashboard,
   Shirt,
   Boxes,
   Tags,
   Users,
+  UserRound,
+  Archive,
   CalendarDays,
   ShoppingCart,
   ChartNoAxesColumnIncreasing,
@@ -62,6 +64,9 @@ const menuItems = [
     title: "Customers",
     path: "/admin/customers",
     icon: Users,
+    children: [
+      { title: "All Customers", path: "/admin/customers/list", icon: UserRound },
+    ],
   },
   {
     title: "Rentals",
@@ -106,6 +111,10 @@ function Sidebar({ isOpen, onClose }) {
 
   const [inventoryOpen, setInventoryOpen] = useState(
     location.pathname.startsWith("/admin/inventory"),
+  );
+
+  const [customersOpen, setCustomersOpen] = useState(
+    location.pathname.startsWith("/admin/customers"),
   );
 
   const [categoriesOpen, setCategoriesOpen] = useState(
@@ -162,12 +171,18 @@ function Sidebar({ isOpen, onClose }) {
                 const isActive = location.pathname.startsWith(item.path);
 
                 const isOpen =
-                  item.title === "Inventory" ? inventoryOpen : categoriesOpen;
+                  item.title === "Inventory"
+                    ? inventoryOpen
+                    : item.title === "Categories"
+                      ? categoriesOpen
+                      : customersOpen;
 
                 const setOpen =
                   item.title === "Inventory"
                     ? setInventoryOpen
-                    : setCategoriesOpen;
+                    : item.title === "Categories"
+                      ? setCategoriesOpen
+                      : setCustomersOpen;
 
                 return (
                   <div key={item.path}>
@@ -176,7 +191,7 @@ function Sidebar({ isOpen, onClose }) {
                       onClick={() => {
                         setOpen((prev) => !prev);
 
-                        if (!isActive) {
+                        if (item.title === "Customers" || !isActive) {
                           navigate(item.path);
                         }
                       }}
@@ -281,3 +296,11 @@ function Sidebar({ isOpen, onClose }) {
 }
 
 export default Sidebar;
+
+
+
+
+
+
+
+
