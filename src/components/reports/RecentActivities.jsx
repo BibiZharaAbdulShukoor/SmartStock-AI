@@ -7,7 +7,6 @@ import {
   CreditCard,
   Activity,
 } from "lucide-react";
-import { activities } from "../../data/reportData";
 
 const icons = {
   order: ShoppingCart,
@@ -16,7 +15,7 @@ const icons = {
   stock: Package,
   payment: CreditCard,
 };
-export default function RecentActivities({ onViewAll }) {
+export default function RecentActivities({ onViewAll, data = [] }) {
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="mb-4 flex items-center justify-between">
@@ -32,7 +31,7 @@ export default function RecentActivities({ onViewAll }) {
         </button>
       </div>
       <div className="space-y-3">
-        {activities.slice(0, 4).map((item) => {
+        {data.slice(0, 4).map((item) => {
           const Icon = icons[item.type] || Activity;
           return (
             <div key={item.id} className="flex items-center gap-3">

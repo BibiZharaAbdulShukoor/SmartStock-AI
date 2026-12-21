@@ -1,4 +1,3 @@
-
 /*
   SmartStock AI - useOrders Hook
 
@@ -28,15 +27,122 @@ import { initialOrders } from "../data/orders";
 
 const ORDERS_EVENT = "smartstock-orders-updated";
 
-// Initialize sample orders only when LocalStorage is empty
+/*
+  Mapping between old sample dress IDs
+  and the actual Inventory dress IDs.
+*/
+
+const sampleDressMapping = {
+  "DR-001": {
+    dressId: "101",
+    dressName: "Royal Evening Gown",
+    category: "Evening Dress",
+  },
+
+  "DR-002": {
+    dressId: "102",
+    dressName: "Elegant Party Dress",
+    category: "Party Dress",
+  },
+
+  "DR-003": {
+    dressId: "103",
+    dressName: "Classic Bridal Gown",
+    category: "Bridal Dress",
+  },
+
+  "DR-004": {
+    dressId: "104",
+    dressName: "Lavender Dream Dress",
+    category: "Evening Dress",
+  },
+
+  "DR-005": {
+    dressId: "105",
+    dressName: "Golden Party Dress",
+    category: "Party Dress",
+  },
+
+  "DR-006": {
+    dressId: "106",
+    dressName: "White Bridal Gown",
+    category: "Bridal Dress",
+  },
+};
+
+/*
+  Migrate old sample orders.
+
+  Only sample orders ORD-1001 to ORD-1006
+  are modified.
+
+  Real customer orders remain unchanged.
+*/
+
+const migrateSampleOrders = (orders) => {
+  let changed = false;
+
+  const migratedOrders = orders.map((order) => {
+    const isSampleOrder = /^ORD-100[1-6]$/.test(
+      String(order.orderNumber || ""),
+    );
+
+    if (!isSampleOrder || !Array.isArray(order.items)) {
+      return order;
+    }
+
+    let orderChanged = false;
+
+    const updatedItems = order.items.map((item) => {
+      const mapping = sampleDressMapping[String(item.dressId || "")];
+
+      if (!mapping) {
+        return item;
+      }
+
+      orderChanged = true;
+      changed = true;
+
+      return {
+        ...item,
+        ...mapping,
+      };
+    });
+
+    if (!orderChanged) {
+      return order;
+    }
+
+    return {
+      ...order,
+      items: updatedItems,
+    };
+  });
+
+  if (changed) {
+    saveOrders(migratedOrders);
+  }
+
+  return migratedOrders;
+};
+
+/*
+  Initialize orders.
+
+  1. Load existing orders.
+  2. Migrate old sample orders if necessary.
+  3. Insert initial sample orders only when storage is empty.
+*/
+
 const initializeOrders = () => {
   const existingOrders = getOrders();
 
   if (existingOrders.length > 0) {
-    return existingOrders;
+    return migrateSampleOrders(existingOrders);
   }
 
   saveOrders(initialOrders);
+
   return initialOrders;
 };
 
@@ -51,6 +157,7 @@ const useOrders = () => {
   // Notify all components and browser tabs
   const notifyOrdersUpdated = useCallback(() => {
     setOrders(getOrders());
+
     window.dispatchEvent(new Event(ORDERS_EVENT));
   }, []);
 
@@ -63,144 +170,174 @@ const useOrders = () => {
     };
 
     window.addEventListener("storage", handleStorageChange);
+
     window.addEventListener(ORDERS_EVENT, refreshOrders);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
+
       window.removeEventListener(ORDERS_EVENT, refreshOrders);
     };
   }, [refreshOrders]);
 
   // Create a new order
-  const createOrder = useCallback((orderData) => {
-    const newOrder = addOrderToStorage(orderData);
+  const createOrder = useCallback(
+    (orderData) => {
+      const newOrder = addOrderToStorage(orderData);
 
-    if (newOrder) {
-      notifyOrdersUpdated();
-    }
+      if (newOrder) {
+        notifyOrdersUpdated();
+      }
 
-    return newOrder;
-  }, [notifyOrdersUpdated]);
+      return newOrder;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Edit an existing order
-  const editOrder = useCallback((orderId, updatedData) => {
-    const success = updateOrderInStorage(orderId, updatedData);
+  const editOrder = useCallback(
+    (orderId, updatedData) => {
+      const success = updateOrderInStorage(orderId, updatedData);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Cancel an order without deleting it
-  const cancelOrder = useCallback((orderId, reason = "") => {
-    const success = cancelOrderInStorage(orderId, reason);
+  const cancelOrder = useCallback(
+    (orderId, reason = "") => {
+      const success = cancelOrderInStorage(orderId, reason);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Update order status
-  const changeOrderStatus = useCallback((orderId, status, note = "") => {
-    const success = updateOrderStatusInStorage(orderId, status, note);
+  const changeOrderStatus = useCallback(
+    (orderId, status, note = "") => {
+      const success = updateOrderStatusInStorage(orderId, status, note);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Update payment details
-  const changePayment = useCallback((orderId, paymentData) => {
-    const success = updatePaymentInStorage(orderId, paymentData);
+  const changePayment = useCallback(
+    (orderId, paymentData) => {
+      const success = updatePaymentInStorage(orderId, paymentData);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Update shipping and tracking information
-  const changeTracking = useCallback((orderId, trackingData) => {
-    const success = updateTrackingInStorage(orderId, trackingData);
+  const changeTracking = useCallback(
+    (orderId, trackingData) => {
+      const success = updateTrackingInStorage(orderId, trackingData);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Submit a return request
-  const requestReturn = useCallback((orderId, returnData) => {
-    const success = addReturnRequestToStorage(orderId, returnData);
+  const requestReturn = useCallback(
+    (orderId, returnData) => {
+      const success = addReturnRequestToStorage(orderId, returnData);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Approve or reject a return request
-  const reviewReturn = useCallback((
-    orderId,
-    returnId,
-    status,
-    refundAmount = 0
-  ) => {
-    const success = updateReturnRequestInStorage(
-      orderId,
-      returnId,
-      status,
-      refundAmount
-    );
+  const reviewReturn = useCallback(
+    (orderId, returnId, status, refundAmount = 0) => {
+      const success = updateReturnRequestInStorage(
+        orderId,
+        returnId,
+        status,
+        refundAmount,
+      );
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Add a history entry
-  const addHistory = useCallback((orderId, action, note = "") => {
-    const success = addOrderHistoryToStorage(orderId, action, note);
+  const addHistory = useCallback(
+    (orderId, action, note = "") => {
+      const success = addOrderHistoryToStorage(orderId, action, note);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Update multiple orders
-  const bulkUpdateOrders = useCallback((orderIds, updatedData) => {
-    const success = bulkUpdateOrdersInStorage(orderIds, updatedData);
+  const bulkUpdateOrders = useCallback(
+    (orderIds, updatedData) => {
+      const success = bulkUpdateOrdersInStorage(orderIds, updatedData);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
-  // Permanently delete an order (not for normal cancellation)
-  const removeOrder = useCallback((orderId) => {
-    const success = deleteOrderFromStorage(orderId);
+  // Permanently delete an order
+  const removeOrder = useCallback(
+    (orderId) => {
+      const success = deleteOrderFromStorage(orderId);
 
-    if (success) {
-      notifyOrdersUpdated();
-    }
+      if (success) {
+        notifyOrdersUpdated();
+      }
 
-    return success;
-  }, [notifyOrdersUpdated]);
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
 
   // Calculate order statistics
   const statistics = {
@@ -208,39 +345,30 @@ const useOrders = () => {
 
     totalRevenue: orders
       .filter((order) => order.paymentStatus === "Paid")
-      .reduce(
-        (sum, order) => sum + Number(order.total || 0),
-        0
-      ),
+      .reduce((sum, order) => sum + Number(order.total || 0), 0),
 
-    pendingOrders: orders.filter(
-      (order) => order.orderStatus === "Pending"
+    pendingOrders: orders.filter((order) => order.orderStatus === "Pending")
+      .length,
+
+    completedOrders: orders.filter((order) =>
+      ["Completed", "Delivered"].includes(order.orderStatus),
     ).length,
 
-    completedOrders: orders.filter(
-      (order) =>
-        ["Completed", "Delivered"].includes(order.orderStatus)
-    ).length,
-
-    cancelledOrders: orders.filter(
-      (order) => order.orderStatus === "Cancelled"
-    ).length,
+    cancelledOrders: orders.filter((order) => order.orderStatus === "Cancelled")
+      .length,
 
     processingOrders: orders.filter(
-      (order) => order.orderStatus === "Processing"
+      (order) => order.orderStatus === "Processing",
     ).length,
 
-    shippedOrders: orders.filter(
-      (order) => order.orderStatus === "Shipped"
-    ).length,
+    shippedOrders: orders.filter((order) => order.orderStatus === "Shipped")
+      .length,
 
-    returnedOrders: orders.filter(
-      (order) => order.orderStatus === "Returned"
-    ).length,
+    returnedOrders: orders.filter((order) => order.orderStatus === "Returned")
+      .length,
 
-    unpaidOrders: orders.filter(
-      (order) =>
-        ["Pending", "Partial", "Failed"].includes(order.paymentStatus)
+    unpaidOrders: orders.filter((order) =>
+      ["Pending", "Partial", "Failed"].includes(order.paymentStatus),
     ).length,
   };
 

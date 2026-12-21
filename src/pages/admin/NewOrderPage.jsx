@@ -72,7 +72,7 @@ const NewOrderPage = () => {
         dress.id,
         currentStock - quantity,
         "SALE",
-        `Stock deducted for order ${orderNumber}`
+        `Stock deducted for order ${orderNumber}`,
       );
 
       let newOrder;
@@ -109,7 +109,7 @@ const NewOrderPage = () => {
           dress.id,
           currentStock,
           "ORDER_ROLLBACK",
-          `Stock restored because order ${orderNumber} could not be saved`
+          `Stock restored because order ${orderNumber} could not be saved`,
         );
         throw orderError;
       }
@@ -119,7 +119,7 @@ const NewOrderPage = () => {
           dress.id,
           currentStock,
           "ORDER_ROLLBACK",
-          `Stock restored because order ${orderNumber} could not be saved`
+          `Stock restored because order ${orderNumber} could not be saved`,
         );
         setError("The order could not be saved. Please try again.");
         return;
@@ -135,12 +135,14 @@ const NewOrderPage = () => {
       navigate("/admin/orders");
     } catch (submitError) {
       console.error("Failed to create order:", submitError);
-      setError(submitError.message || "Something went wrong. Please try again.");
+      setError(
+        submitError.message || "Something went wrong. Please try again.",
+      );
     }
   };
 
   return (
-    <div className="min-h-screen space-y-6 bg-[var(--background)] p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen space-y-6  p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -168,7 +170,10 @@ const NewOrderPage = () => {
 
       {dresses.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
-          <ShoppingBag size={34} className="mx-auto text-[var(--text-secondary)]" />
+          <ShoppingBag
+            size={34}
+            className="mx-auto text-[var(--text-secondary)]"
+          />
           <h2 className="mt-3 text-lg font-semibold text-[var(--heading)]">
             No dresses available
           </h2>
@@ -186,8 +191,10 @@ const NewOrderPage = () => {
       ) : (
         <>
           {error && (
-            <div role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
               {error}
             </div>
           )}

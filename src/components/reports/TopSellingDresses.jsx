@@ -1,8 +1,15 @@
 import { ArrowRight, Crown } from "lucide-react";
-import { topDresses } from "../../data/reportData";
-
-export default function TopSellingDresses({ onViewAll }) {
-  const max = topDresses[0].sales;
+export default function TopSellingDresses({
+  onViewAll,
+  category = "All Categories",
+  data = [],
+}) {
+  const dresses = (
+    category === "All Categories"
+      ? data
+      : data.filter((d) => d.category === category)
+  ).slice(0, 3);
+  const max = Math.max(1, ...dresses.map((d) => d.sales));
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="mb-4 flex items-center justify-between">
@@ -14,44 +21,50 @@ export default function TopSellingDresses({ onViewAll }) {
         </div>
         <button
           onClick={onViewAll}
-          className="flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
+          className="flex items-center gap-1 text-xs font-semibold text-[var(--primary)]"
         >
           View All <ArrowRight size={14} />
         </button>
       </div>
-      <div className="space-y-3">
-        {topDresses.slice(0, 3).map((dress, index) => (
-          <div
-            key={dress.id}
-            className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[var(--background)]"
-          >
-            <span className="w-4 text-sm font-bold text-[var(--text-secondary)]">
-              {index + 1}
-            </span>
+      {dresses.length ? (
+        <div className="space-y-3">
+          {dresses.map((d, i) => (
             <div
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${dress.color} text-sm font-bold text-white shadow-sm`}
+              key={d.id}
+              className="flex items-center gap-3 rounded-xl p-1.5"
             >
-              {dress.initials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <p className="truncate text-sm font-semibold text-[var(--heading)]">
-                  {dress.name}
-                </p>
-                <span className="text-xs text-[var(--text-secondary)]">
-                  {dress.sales} sales
-                </span>
+              <span className="w-4 text-sm font-bold text-[var(--text-secondary)]">
+                {i + 1}
+              </span>
+              <div
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${d.color || "from-emerald-700 to-green-950"} text-sm font-bold text-white`}
+              >
+                {d.initials || d.name.slice(0, 2).toUpperCase()}
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--light-beige)]">
-                <div
-                  className="h-full rounded-full bg-[var(--primary)]"
-                  style={{ width: `${(dress.sales / max) * 100}%` }}
-                />
+              <div className="min-w-0 flex-1">
+                <div className="flex justify-between gap-2">
+                  <p className="truncate text-sm font-semibold text-[var(--heading)]">
+                    {d.name}
+                  </p>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    {d.sales} units
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 rounded-full bg-[var(--light-beige)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)]"
+                    style={{ width: `${(d.sales / max) * 100}%` }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <p className="py-8 text-center text-sm text-[var(--text-secondary)]">
+          No sold dresses found in the order records.
+        </p>
+      )}
     </section>
   );
 }

@@ -1,31 +1,52 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
 import {
   ArrowLeft,
+  ArrowRight,
   Save,
   CalendarDays,
   Wallet,
   CheckCircle2,
   ClipboardList,
-  ArrowRight,
+  Package,
+  Eye,
+  ExternalLink,
 } from "lucide-react";
 
 import { rentals as sampleRentals } from "../../data/rentals";
 import useNotifications from "../../hooks/useNotifications";
+import useDresses from "../../hooks/useDresses";
+import { formatPrice, COLOR_HEX } from "../../utils/dressUtils";
+
+// =====================================================
+// STORAGE
+// =====================================================
 
 const RENTALS_KEY = "smartstock_rentals";
+
+// =====================================================
+// EMPTY FORM
+// =====================================================
 
 const blank = {
   customer: "",
   dress: "",
+  dressId: "",
+  dressSku: "",
   reservationDate: "",
   pickupDate: "",
   returnDate: "",
   fee: "",
   deposit: "",
   payment: "Pending",
+  status: "Pending",
   notes: "",
 };
+
+// =====================================================
+// STYLES
+// =====================================================
 
 const panel =
   "rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] transition-all duration-300";
@@ -34,10 +55,14 @@ const input =
   "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-sm text-[var(--heading)] outline-none transition-all duration-300 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 const gold =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--surface)] transition-all duration-300 hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const light =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--heading)] transition-all duration-300 hover:bg-[var(--light-beige)]";
+
+// =====================================================
+// HELPER FUNCTIONS
+// =====================================================
 
 const getToday = () => {
   const date = new Date();
@@ -86,7 +111,7 @@ const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(Number(amount) || 0);
 
 const formatDate = (dateString) => {
   if (!dateString) return "Not specified";
@@ -118,7 +143,24 @@ const getRentals = () => {
   return parsed;
 };
 
+// =====================================================
+// DRESS HELPERS
+// =====================================================
+
+const getDressStatus = (quantity) => {
+  if (Number(quantity) <= 0) return "Out of Stock";
+  if (Number(quantity) <= 5) return "Low Stock";
+
+  return "In Stock";
+};
+
+// =====================================================
+// COMPONENT
+// =====================================================
+
 export default function ReservationForm({ mode = "new", initial = blank }) {
+  const { dresses } = useDresses();
+
   const [form, setForm] = useState(() => ({
     ...blank,
     ...initial,
@@ -131,11 +173,39 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
   const submittingRef = useRef(false);
 
   const nav = useNavigate();
+
   const { addNotification } = useNotifications();
 
   const today = getToday();
 
-  // Allow the original past reservation date when editing
+  // =====================================================
+  // SELECTED DRESS
+  // Supports both new and old reservations
+  // =====================================================
+
+  const selectedDress = useMemo(() => {
+    return dresses.find((dress) => {
+      if (form.dressId && String(dress.id) === String(form.dressId)) {
+        return true;
+      }
+
+      if (form.dressSku && dress.sku === form.dressSku) {
+        return true;
+      }
+
+      return (
+        !form.dressId &&
+        !form.dressSku &&
+        form.dress &&
+        dress.name === form.dress
+      );
+    });
+  }, [dresses, form.dressId, form.dressSku, form.dress]);
+
+  // =====================================================
+  // DATE RESTRICTIONS
+  // =====================================================
+
   const minimumReservationDate =
     mode === "edit" &&
     initial?.reservationDate &&
@@ -143,23 +213,28 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       ? initial.reservationDate
       : today;
 
-  // Rental duration
+  const minimumPickupDate = form.reservationDate || today;
+
+  const minimumReturnDate = form.pickupDate ? addDays(form.pickupDate, 1) : "";
+
+  // =====================================================
+  // RENTAL DURATION
+  // =====================================================
+
   const days = useMemo(
     () => calculateDays(form.pickupDate, form.returnDate),
     [form.pickupDate, form.returnDate],
   );
 
-  // Payment calculations
+  // =====================================================
+  // PAYMENT CALCULATIONS
+  // =====================================================
+
   const fee = Math.max(0, Number(form.fee) || 0);
 
   const deposit = Math.round(fee * 0.3 * 100) / 100;
 
   const remaining = Math.round((fee - deposit) * 100) / 100;
-
-  // Date restrictions
-  const minimumPickupDate = form.reservationDate || today;
-
-  const minimumReturnDate = form.pickupDate ? addDays(form.pickupDate, 1) : "";
 
   // =====================================================
   // HANDLE INPUT CHANGES
@@ -194,6 +269,36 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
   };
 
   // =====================================================
+  // SELECT DRESS BY SKU
+  // =====================================================
+
+  const handleDressChange = (e) => {
+    const dressId = e.target.value;
+
+    const dress = dresses.find((item) => String(item.id) === String(dressId));
+
+    setError("");
+
+    if (!dress) {
+      setForm((previous) => ({
+        ...previous,
+        dress: "",
+        dressId: "",
+        dressSku: "",
+      }));
+
+      return;
+    }
+
+    setForm((previous) => ({
+      ...previous,
+      dress: dress.name,
+      dressId: dress.id,
+      dressSku: dress.sku,
+    }));
+  };
+
+  // =====================================================
   // VALIDATION
   // =====================================================
 
@@ -202,8 +307,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       return "Please enter the customer's full name.";
     }
 
-    if (!form.dress.trim()) {
-      return "Please select a dress.";
+    if (!selectedDress) {
+      return "Please select a valid dress.";
     }
 
     if (!form.reservationDate) {
@@ -242,6 +347,20 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       return "Please select a valid payment status.";
     }
 
+    if (
+      ![
+        "Pending",
+        "Confirmed",
+        "Active",
+        "Completed",
+        "Returned",
+        "Overdue",
+        "Cancelled",
+      ].includes(form.status)
+    ) {
+      return "Please select a valid reservation status.";
+    }
+
     return "";
   };
 
@@ -270,19 +389,35 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
       const rentalData = {
         customer: form.customer.trim(),
-        dress: form.dress.trim(),
+
+        dress: selectedDress.name,
+
+        dressId: selectedDress.id,
+
+        dressSku: selectedDress.sku,
+
         reservationDate: form.reservationDate,
+
         pickupDate: form.pickupDate,
+
         returnDate: form.returnDate,
+
         duration: days,
+
         fee,
+
         deposit,
+
         payment: form.payment,
+
+        status: form.status || initial?.status || "Pending",
+
         notes: form.notes.trim(),
       };
 
       let savedRental;
       let updatedRentals;
+
       let notificationTitle;
       let notificationDescription;
       let notificationSource;
@@ -325,10 +460,15 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
         savedRental = {
           id: `R-${Date.now()}`,
+
           ...rentalData,
+
           avatar: "",
+
           phone: "",
+
           image: "",
+
           status: "Pending",
         };
 
@@ -341,10 +481,18 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         notificationSource = `reservation-created-${savedRental.id}`;
       }
 
-      // Save to LocalStorage first
+      // ==========================================
+      // SAVE TO LOCAL STORAGE
+      // ==========================================
+
       localStorage.setItem(RENTALS_KEY, JSON.stringify(updatedRentals));
 
-      // Create notification after successful save
+      window.dispatchEvent(new Event("smartstock:data-updated"));
+
+      // ==========================================
+      // NOTIFICATION
+      // ==========================================
+
       addNotification({
         sourceId: notificationSource,
         type: "rental",
@@ -356,11 +504,16 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         icon: "calendar-check",
       });
 
-      // Show success page
+      // ==========================================
+      // SUCCESS DATA
+      // ==========================================
+
       setSuccessData({
         id: savedRental.id,
         customer: savedRental.customer,
         dress: savedRental.dress,
+        dressId: savedRental.dressId,
+        dressSku: savedRental.dressSku,
         reservationDate: savedRental.reservationDate,
         pickupDate: savedRental.pickupDate,
         returnDate: savedRental.returnDate,
@@ -427,18 +580,45 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs text-[var(--text-secondary)]">Customer</p>
+
                 <p className="mt-1 font-semibold">{successData.customer}</p>
               </div>
 
               <div>
                 <p className="text-xs text-[var(--text-secondary)]">Dress</p>
+
                 <p className="mt-1 font-semibold">{successData.dress}</p>
+              </div>
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Reservation Status
+                </p>
+
+                <p className="mt-1 font-semibold">
+                  {successData.status || "Pending"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Dress SKU
+                </p>
+
+                <Link
+                  to={`/admin/dresses/${successData.dressId}`}
+                  className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline"
+                >
+                  {successData.dressSku}
+                  <ExternalLink size={13} />
+                </Link>
               </div>
 
               <div>
                 <p className="text-xs text-[var(--text-secondary)]">
                   Reservation Date
                 </p>
+
                 <p className="mt-1 text-sm font-medium">
                   {formatDate(successData.reservationDate)}
                 </p>
@@ -448,6 +628,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 <p className="text-xs text-[var(--text-secondary)]">
                   Pickup Date
                 </p>
+
                 <p className="mt-1 text-sm font-medium">
                   {formatDate(successData.pickupDate)}
                 </p>
@@ -457,6 +638,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 <p className="text-xs text-[var(--text-secondary)]">
                   Return Date
                 </p>
+
                 <p className="mt-1 text-sm font-medium">
                   {formatDate(successData.returnDate)}
                 </p>
@@ -466,6 +648,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 <p className="text-xs text-[var(--text-secondary)]">
                   Rental Duration
                 </p>
+
                 <p className="mt-1 text-sm font-medium">
                   {successData.duration} Days
                 </p>
@@ -475,6 +658,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
             <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--border)] pt-4">
               <div>
                 <p className="text-xs text-[var(--text-secondary)]">Total</p>
+
                 <p className="mt-1 text-sm font-bold">
                   ${formatMoney(successData.fee)}
                 </p>
@@ -484,6 +668,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 <p className="text-xs text-[var(--text-secondary)]">
                   Deposit 30%
                 </p>
+
                 <p className="mt-1 text-sm font-bold text-[var(--primary)]">
                   ${formatMoney(successData.deposit)}
                 </p>
@@ -493,6 +678,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 <p className="text-xs text-[var(--text-secondary)]">
                   Remaining
                 </p>
+
                 <p className="mt-1 text-sm font-bold">
                   ${formatMoney(successData.remaining)}
                 </p>
@@ -528,7 +714,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       onSubmit={handleSubmit}
       className={`${panel} mx-auto max-w-5xl p-5 md:p-7`}
     >
-      {/* Header */}
+      {/* HEADER */}
+
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-[var(--heading)]">
@@ -546,7 +733,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </Link>
       </div>
 
-      {/* Error */}
+      {/* ERROR */}
+
       {error && (
         <div
           role="alert"
@@ -556,7 +744,10 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </div>
       )}
 
-      {/* Customer and Dress */}
+      {/* ================================================= */}
+      {/* CUSTOMER & DRESS INFORMATION */}
+      {/* ================================================= */}
+
       <div className="mb-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
           <CalendarDays size={18} />
@@ -564,6 +755,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </h2>
 
         <div className="grid gap-4 md:grid-cols-2">
+          {/* CUSTOMER NAME */}
+
           <label className="text-sm font-semibold text-[var(--heading)]">
             Customer Name
             <input
@@ -578,34 +771,193 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
             />
           </label>
 
+          {/* DRESS SKU */}
+
           <label className="text-sm font-semibold text-[var(--heading)]">
-            Dress Name
+            Dress SKU / Product Code
             <select
               required
-              name="dress"
-              value={form.dress}
-              onChange={change}
+              name="dressId"
+              value={selectedDress?.id || form.dressId || ""}
+              onChange={handleDressChange}
               className={input}
             >
-              <option value="">Select a dress</option>
+              <option value="">Select Dress SKU</option>
 
-              {[
-                "Royal Evening Gown",
-                "Elegant Party Dress",
-                "Classic Bridal Gown",
-                "Lavender Dream Dress",
-                "Golden Party Dress",
-              ].map((dress) => (
-                <option key={dress} value={dress}>
-                  {dress}
+              {dresses.map((dress) => (
+                <option key={dress.id} value={dress.id}>
+                  {dress.sku} - {dress.name}
                 </option>
               ))}
             </select>
+            {dresses.length === 0 && (
+              <span className="mt-2 block text-xs font-normal text-red-500">
+                No dresses available. Please add dresses first.
+              </span>
+            )}
           </label>
         </div>
+
+        {/* ================================================= */}
+        {/* SELECTED DRESS DETAILS */}
+        {/* ================================================= */}
+
+        {selectedDress && (
+          <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)]">
+            {/* HEADER */}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--light-beige)] text-[var(--primary)]">
+                  <Package size={23} />
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[var(--primary)]">
+                    Selected Dress
+                  </p>
+
+                  <h3 className="mt-1 text-lg font-bold text-[var(--heading)]">
+                    {selectedDress.name}
+                  </h3>
+                </div>
+              </div>
+
+              <span
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  selectedDress.quantity <= 0
+                    ? "bg-red-100 text-red-700"
+                    : selectedDress.quantity <= 5
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-green-100 text-green-700"
+                }`}
+              >
+                {getDressStatus(selectedDress.quantity)}
+              </span>
+            </div>
+
+            {/* DETAILS */}
+
+            <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-3">
+              {/* SKU */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  SKU / Product Code
+                </p>
+
+                <Link
+                  to={`/admin/dresses/${selectedDress.id}`}
+                  className="mt-1 inline-flex items-center gap-1 font-bold text-[var(--primary)] hover:underline"
+                >
+                  {selectedDress.sku}
+                  <ExternalLink size={14} />
+                </Link>
+              </div>
+
+              {/* CATEGORY */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">Category</p>
+
+                <p className="mt-1 font-semibold text-[var(--heading)]">
+                  {selectedDress.category || "Not specified"}
+                </p>
+              </div>
+
+              {/* SIZE */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">Size</p>
+
+                <p className="mt-1 font-semibold text-[var(--heading)]">
+                  {selectedDress.size || "Not specified"}
+                </p>
+              </div>
+
+              {/* COLOR */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">Color</p>
+
+                <p className="mt-1 inline-flex items-center gap-2 font-semibold text-[var(--heading)]">
+                  <span
+                    className="h-4 w-4 rounded-full border border-[var(--border)]"
+                    style={{
+                      backgroundColor: COLOR_HEX[selectedDress.color] || "#DDD",
+                    }}
+                  />
+
+                  {selectedDress.color || "Not specified"}
+                </p>
+              </div>
+
+              {/* PRICE */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Dress Price
+                </p>
+
+                <p className="mt-1 font-semibold text-[var(--heading)]">
+                  {formatPrice(selectedDress.price)}
+                </p>
+              </div>
+
+              {/* QUANTITY */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Available Quantity
+                </p>
+
+                <p className="mt-1 font-semibold text-[var(--heading)]">
+                  {selectedDress.quantity}
+                </p>
+              </div>
+
+              {/* DATE ADDED */}
+
+              <div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Date Added
+                </p>
+
+                <p className="mt-1 font-semibold text-[var(--heading)]">
+                  {selectedDress.createdAt || "Not specified"}
+                </p>
+              </div>
+            </div>
+
+            {/* DESCRIPTION */}
+
+            <div className="border-t border-[var(--border)] px-5 py-4">
+              <p className="text-xs text-[var(--text-secondary)]">
+                Description
+              </p>
+
+              <p className="mt-2 text-sm leading-6 text-[var(--heading)]">
+                {selectedDress.description || "No description provided."}
+              </p>
+            </div>
+
+            {/* VIEW DETAILS */}
+
+            <div className="border-t border-[var(--border)] p-5">
+              <Link to={`/admin/dresses/${selectedDress.id}`} className={gold}>
+                <Eye size={17} />
+                View Full Dress Details
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Rental Dates */}
+      {/* ================================================= */}
+      {/* RENTAL DATES */}
+      {/* ================================================= */}
+
       <div className="mb-6 border-t border-[var(--border)] pt-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
           <CalendarDays size={18} />
@@ -642,7 +994,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
               className={input}
             />
             <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">
-              Must be on or after the reservation date.
+              Must be on or after reservation date.
             </span>
           </label>
 
@@ -664,7 +1016,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
           </label>
         </div>
 
-        {/* Duration */}
+        {/* DURATION */}
+
         <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--light-beige)] p-4">
           <p className="text-xs text-[var(--text-secondary)]">
             Rental Duration
@@ -680,7 +1033,10 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </div>
       </div>
 
-      {/* Payment */}
+      {/* ================================================= */}
+      {/* PAYMENT INFORMATION */}
+      {/* ================================================= */}
+
       <div className="border-t border-[var(--border)] pt-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
           <Wallet size={18} />
@@ -738,6 +1094,30 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
               ))}
             </select>
           </label>
+
+          <label className="text-sm font-semibold text-[var(--heading)]">
+            Reservation Status
+            <select
+              name="status"
+              value={form.status || "Pending"}
+              onChange={change}
+              className={input}
+            >
+              {[
+                "Pending",
+                "Confirmed",
+                "Active",
+                "Completed",
+                "Returned",
+                "Overdue",
+                "Cancelled",
+              ].map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <p className="mt-3 text-xs leading-5 text-[var(--text-secondary)]">
@@ -746,7 +1126,10 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </p>
       </div>
 
-      {/* Notes */}
+      {/* ================================================= */}
+      {/* ADDITIONAL NOTES */}
+      {/* ================================================= */}
+
       <div className="mt-6 border-t border-[var(--border)] pt-6">
         <label className="text-sm font-semibold text-[var(--heading)]">
           Additional Notes
@@ -762,7 +1145,10 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         </label>
       </div>
 
-      {/* Actions */}
+      {/* ================================================= */}
+      {/* ACTION BUTTONS */}
+      {/* ================================================= */}
+
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Link to="/admin/rentals" className={light}>
           Cancel
