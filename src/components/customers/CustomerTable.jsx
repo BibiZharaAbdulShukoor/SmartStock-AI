@@ -22,13 +22,104 @@ import {
   updateCustomers,
 } from "../../data/customerStore";
 
+import { getOrders } from "../../services/storage/orderStorage";
 import useNotifications from "../../hooks/useNotifications";
 
-function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }) {
+/* =========================
+   Customer Order Helpers
+========================= */
+
+const normalizeValue = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
+
+const isOrderForCustomer = (order, customer) => {
+  if (!order || !customer) return false;
+
+  const orderCustomerId = order.customerId || order.customer?.id || "";
+
+  const orderEmail =
+    order.customerEmail || order.email || order.customer?.email || "";
+
+  const orderPhone =
+    order.customerPhone || order.phone || order.customer?.phone || "";
+
+  const orderName =
+    order.customerName || order.customer?.name || order.name || "";
+
+  if (
+    orderCustomerId &&
+    customer.id &&
+    String(orderCustomerId) === String(customer.id)
+  ) {
+    return true;
+  }
+
+  if (
+    orderEmail &&
+    customer.email &&
+    normalizeValue(orderEmail) === normalizeValue(customer.email)
+  ) {
+    return true;
+  }
+
+  if (
+    orderPhone &&
+    customer.phone &&
+    normalizeValue(orderPhone) === normalizeValue(customer.phone)
+  ) {
+    return true;
+  }
+
+  if (
+    orderName &&
+    customer.name &&
+    normalizeValue(orderName) === normalizeValue(customer.name)
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+const getCustomerOrderCount = (customer, allOrders = []) => {
+  if (!customer) return 0;
+
+  const customerOrders = allOrders.filter((order) =>
+    isOrderForCustomer(order, customer),
+  );
+
+  const linkedOrderKeys = new Set(
+    customerOrders
+      .flatMap((order) => [order.id, order.orderNumber])
+      .filter(Boolean)
+      .map(String),
+  );
+
+  const legacyPurchases = (customer.purchases || []).filter((purchase) => {
+    const key = String(purchase.orderId || purchase.id || "");
+
+    return !key || !linkedOrderKeys.has(key);
+  });
+
+  return customerOrders.length + legacyPurchases.length;
+};
+
+/* =========================
+   Customer Table
+========================= */
+
+function CustomerTable({
+  quickFilter,
+  onClearQuickFilter,
+  showArchived = false,
+}) {
   const navigate = useNavigate();
   const { addNotification } = useNotifications();
 
   const [customerList, setLocalCustomerList] = useState(getCustomers());
+
   const setCustomerList = (updater) => updateCustomers(updater);
 
   const [search, setSearch] = useState("");
@@ -49,21 +140,41 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
   const [modalType, setModalType] = useState("");
   const [editForm, setEditForm] = useState(null);
 
-  // Keep the table synchronized with shared customer data
+  // Keep customer table synchronized
   useEffect(() => {
     return subscribeCustomers(() => {
       setLocalCustomerList(getCustomers());
     });
   }, []);
 
-  // Reset pagination when a quick filter is selected
+  // Reset pagination when quick filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [quickFilter]);
 
-  // Filter and sort customers
+  // Read real orders
+  const allOrders = useMemo(() => getOrders() || [], [customerList]);
+
+  // Calculate actual order count for every customer
+  const customersWithOrderCount = useMemo(
+    () =>
+      customerList.map((customer) => ({
+        ...customer,
+        calculatedOrders: getCustomerOrderCount(customer, allOrders),
+      })),
+    [customerList, allOrders],
+  );
+
+  /* =========================
+     Filter and Sort
+  ========================= */
+
   const filteredCustomers = useMemo(() => {
-    let result = customerList.filter((customer) => showArchived ? customer.status === "Archived" : customer.status !== "Archived");
+    let result = customersWithOrderCount.filter((customer) =>
+      showArchived
+        ? customer.status === "Archived"
+        : customer.status !== "Archived",
+    );
 
     if (!showArchived && quickFilter === "VIP") {
       result = result.filter((customer) => customer.segment === "VIP");
@@ -104,13 +215,15 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
 
     if (minOrders !== "") {
       result = result.filter(
-        (customer) => Number(customer.totalOrders || 0) >= Number(minOrders),
+        (customer) =>
+          Number(customer.calculatedOrders || 0) >= Number(minOrders),
       );
     }
 
     if (maxOrders !== "") {
       result = result.filter(
-        (customer) => Number(customer.totalOrders || 0) <= Number(maxOrders),
+        (customer) =>
+          Number(customer.calculatedOrders || 0) <= Number(maxOrders),
       );
     }
 
@@ -145,17 +258,19 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
       );
     } else if (sortBy === "orders") {
       result.sort(
-        (a, b) => Number(b.totalOrders || 0) - Number(a.totalOrders || 0),
+        (a, b) =>
+          Number(b.calculatedOrders || 0) - Number(a.calculatedOrders || 0),
       );
     } else if (sortBy === "orders-lowest") {
       result.sort(
-        (a, b) => Number(a.totalOrders || 0) - Number(b.totalOrders || 0),
+        (a, b) =>
+          Number(a.calculatedOrders || 0) - Number(b.calculatedOrders || 0),
       );
     }
 
     return result;
   }, [
-    customerList,
+    customersWithOrderCount,
     showArchived,
     quickFilter,
     search,
@@ -169,6 +284,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     joinDateTo,
     sortBy,
   ]);
+
+  /* =========================
+     Pagination
+  ========================= */
 
   const totalPages = Math.max(
     1,
@@ -186,6 +305,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
   const allVisibleSelected =
     visibleCustomers.length > 0 &&
     visibleCustomers.every((customer) => selectedIds.includes(customer.id));
+
+  /* =========================
+     Helpers
+  ========================= */
 
   const formatMoney = (amount) =>
     new Intl.NumberFormat("en-US", {
@@ -247,7 +370,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     }
   };
 
-  // Export customers to CSV
+  /* =========================
+     CSV Export
+  ========================= */
+
   const exportCSV = (list) => {
     const headers = [
       "Customer ID",
@@ -271,7 +397,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
       customer.phone,
       customer.status,
       customer.segment,
-      customer.totalOrders,
+      getCustomerOrderCount(customer, getOrders() || []),
       customer.totalSpent,
       customer.joinDate,
     ]);
@@ -295,7 +421,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     URL.revokeObjectURL(url);
   };
 
-  // Bulk actions with notifications
+  /* =========================
+     Bulk Actions
+  ========================= */
+
   const handleBulkAction = (action) => {
     const selectedCustomers = customerList.filter((customer) =>
       selectedIds.includes(customer.id),
@@ -362,6 +491,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     setSelectedIds([]);
   };
 
+  /* =========================
+     Customer Modals
+  ========================= */
+
   const openModal = (customer, type) => {
     setActiveCustomer(customer);
     setModalType(type);
@@ -388,7 +521,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     setEditForm(null);
   };
 
-  // Save customer with notification
+  /* =========================
+     Save Customer
+  ========================= */
+
   const saveCustomer = (event) => {
     event.preventDefault();
 
@@ -422,7 +558,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     closeModal();
   };
 
-  // Archive customer and preserve the previous status
+  /* =========================
+     Archive Customer
+  ========================= */
+
   const deleteCustomer = () => {
     if (!activeCustomer) return;
 
@@ -456,14 +595,15 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
       icon: "user-round",
     });
 
-    setSelectedIds((previous) =>
-      previous.filter((id) => id !== customer.id),
-    );
+    setSelectedIds((previous) => previous.filter((id) => id !== customer.id));
 
     closeModal();
   };
 
-  // Restore an archived customer
+  /* =========================
+     Restore Customer
+  ========================= */
+
   const restoreCustomer = () => {
     if (!activeCustomer) return;
 
@@ -496,7 +636,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
     closeModal();
   };
 
-  // Permanently delete only the customer profile
+  /* =========================
+     Permanently Delete
+  ========================= */
+
   const permanentlyDeleteCustomer = () => {
     if (!activeCustomer) return;
 
@@ -517,12 +660,14 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
       icon: "user-round",
     });
 
-    setSelectedIds((previous) =>
-      previous.filter((id) => id !== customer.id),
-    );
+    setSelectedIds((previous) => previous.filter((id) => id !== customer.id));
 
     closeModal();
   };
+
+  /* =========================
+     Status Styles
+  ========================= */
 
   const statusStyle = (status) => {
     if (status === "Active") {
@@ -543,6 +688,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
 
     return "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200";
   };
+
+  /* =========================
+     Render
+  ========================= */
 
   return (
     <section className="mt-6 min-w-0">
@@ -868,14 +1017,17 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                       </div>
                     </div>
                   </td>
+
                   <td className="px-3 py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      customer.segment === "VIP"
-                        ? "bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
-                        : customer.segment === "New"
-                          ? "bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-300"
-                          : "bg-[var(--light-beige)] text-[var(--primary)]"
-                    }`}>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        customer.segment === "VIP"
+                          ? "bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                          : customer.segment === "New"
+                            ? "bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-300"
+                            : "bg-[var(--light-beige)] text-[var(--primary)]"
+                      }`}
+                    >
                       {customer.segment === "VIP" && <Crown size={12} />}
                       {customer.segment || "Regular"}
                     </span>
@@ -886,7 +1038,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                   </td>
 
                   <td className="px-3 py-4 text-sm font-medium text-[var(--heading)]">
-                    {customer.totalOrders || 0}
+                    {customer.calculatedOrders}
                   </td>
 
                   <td className="px-3 py-4 text-sm font-semibold text-[var(--heading)]">
@@ -919,17 +1071,17 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                       </button>
 
                       {!showArchived && (
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(`/admin/customers/${customer.id}/edit`)
-                        }
-                        title="Edit customer"
-                        className="rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)] hover:text-[var(--primary)]"
-                      >
-                        <Pencil size={16} />
-                      </button>)}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/admin/customers/${customer.id}/edit`)
+                          }
+                          title="Edit customer"
+                          className="rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)] hover:text-[var(--primary)]"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1106,7 +1258,10 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                   {[
                     ["Phone", activeCustomer.phone],
                     ["Segment", activeCustomer.segment],
-                    ["Total Orders", activeCustomer.totalOrders || 0],
+                    [
+                      "Total Orders",
+                      getCustomerOrderCount(activeCustomer, allOrders),
+                    ],
                     ["Total Spent", formatMoney(activeCustomer.totalSpent)],
                     ["Join Date", formatDate(activeCustomer.joinDate)],
                     ["City", activeCustomer.city || "—"],
@@ -1136,7 +1291,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                   </p>
                 </div>
 
-                {/* Customer Purchase History */}
+                {/* Purchase History */}
                 <div className="mt-5">
                   <h5 className="mb-3 text-sm font-bold text-[var(--heading)]">
                     Purchase History
@@ -1178,7 +1333,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
                   </div>
                 </div>
 
-                {/* Customer Activity Timeline */}
+                {/* Activity Timeline */}
                 <div className="mt-5">
                   <h5 className="mb-3 text-sm font-bold text-[var(--heading)]">
                     Activity Timeline
@@ -1230,6 +1385,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
               </div>
             )}
 
+            {/* Edit Customer */}
             {modalType === "edit" && editForm && (
               <form onSubmit={saveCustomer} className="space-y-4 p-5">
                 {[
@@ -1341,6 +1497,7 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
               </form>
             )}
 
+            {/* Delete / Archive */}
             {modalType === "delete" && (
               <div className="p-5">
                 <div className="rounded-xl bg-rose-50 p-4 text-sm leading-6 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300">
@@ -1394,10 +1551,3 @@ function CustomerTable({ quickFilter, onClearQuickFilter, showArchived = false }
 }
 
 export default CustomerTable;
-
-
-
-
-
-
-

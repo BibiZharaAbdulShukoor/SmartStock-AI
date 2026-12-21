@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
+
 import {
   ArrowLeft,
   UserRound,
@@ -12,19 +13,125 @@ import {
   FileText,
   Users,
 } from "lucide-react";
+
 import { getCustomers, updateCustomers } from "../../data/customerStore";
 import useNotifications from "../../hooks/useNotifications";
 import useDresses from "../../hooks/useDresses";
 import useOrders from "../../hooks/useOrders";
 import CustomerPurchaseSection from "../../components/customers/CustomerPurchaseSection";
-import { getDressById, updateDressQuantity } from "../../services/storage/dressStorage";
+
+import {
+  getDressById,
+  updateDressQuantity,
+} from "../../services/storage/dressStorage";
+
+import { getOrders } from "../../services/storage/orderStorage";
+
+const getToday = () => {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 10);
+};
+
+const emptyPurchase = () => ({
+  dressId: "",
+  category: "",
+  color: "",
+  size: "",
+  quantity: "1",
+  purchaseDate: getToday(),
+  price: "",
+  paymentMethod: "Cash",
+});
+
+const normalize = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
+
+const getOrderCustomer = (order) => order.customer || {};
+
+const isOrderForCustomer = (order, customer) => {
+  const orderCustomer = getOrderCustomer(order);
+
+  const customerId =
+    order.customerId || orderCustomer.id || orderCustomer.customerId;
+
+  if (customerId && String(customerId) === String(customer.id)) {
+    return true;
+  }
+
+  const email = normalize(order.customerEmail || orderCustomer.email);
+
+  if (email && email === normalize(customer.email)) {
+    return true;
+  }
+
+  const phone = normalize(order.customerPhone || orderCustomer.phone);
+
+  if (phone && phone === normalize(customer.phone)) {
+    return true;
+  }
+
+  const name = normalize(order.customerName || orderCustomer.name);
+
+  return Boolean(name && name === normalize(customer.name));
+};
+
+const getOrderItem = (order, purchaseItemId) => {
+  const items = Array.isArray(order.items) ? order.items : [];
+
+  if (purchaseItemId) {
+    return (
+      items.find((item) => String(item.id) === String(purchaseItemId)) ||
+      items[0] ||
+      null
+    );
+  }
+
+  return items[0] || null;
+};
+
+const getOrderPurchaseData = (order, purchaseItemId) => {
+  const item = getOrderItem(order, purchaseItemId);
+
+  if (!item) {
+    return {
+      ...emptyPurchase(),
+      dressId: String(order.dressId || ""),
+      category: order.category || "",
+      color: order.color || "",
+      size: order.size || "",
+      quantity: String(order.quantity || 1),
+      purchaseDate:
+        order.purchaseDate || order.createdAt?.slice(0, 10) || getToday(),
+      price: String(order.price ?? ""),
+      paymentMethod: order.paymentMethod || "Cash",
+    };
+  }
+
+  return {
+    dressId: String(item.dressId || order.dressId || ""),
+    category: item.category || order.category || "",
+    color: item.color || order.color || "",
+    size: item.size || order.size || "",
+    quantity: String(item.quantity || order.quantity || 1),
+    purchaseDate:
+      order.purchaseDate || order.createdAt?.slice(0, 10) || getToday(),
+    price: String(item.price ?? order.price ?? ""),
+    paymentMethod: order.paymentMethod || "Cash",
+  };
+};
 
 export default function EditCustomerPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
   const { addNotification } = useNotifications();
   const { dresses } = useDresses();
-  const { createOrder, removeOrder } = useOrders();
+
+  const { createOrder, editOrder, removeOrder } = useOrders();
 
   const customer = getCustomers().find(
     (item) => String(item.id) === String(id),
@@ -42,25 +149,27 @@ export default function EditCustomerPage() {
   }));
 
   const [profileImage, setProfileImage] = useState(customer?.avatar || "");
+
   const [message, setMessage] = useState("");
+
   const [purchaseEnabled, setPurchaseEnabled] = useState(false);
-  const [purchaseData, setPurchaseData] = useState({
-    dressId: "",
-    category: "",
-    color: "",
-    size: "",
-    quantity: "1",
-    purchaseDate: (() => {
-      const date = new Date();
-      date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-      return date.toISOString().slice(0, 10);
-    })(),
-    price: "",
-    paymentMethod: "Cash",
-  });
+
+  const [purchaseData, setPurchaseData] = useState(emptyPurchase);
+
+  const [editingOrderId, setEditingOrderId] = useState(null);
+
+  const [editingPurchaseItemId, setEditingPurchaseItemId] = useState(null);
+
+  const [editingOriginalOrder, setEditingOriginalOrder] = useState(null);
+
+  const [saving, setSaving] = useState(false);
 
   const handlePurchaseChange = (field, value) => {
-    setPurchaseData((previous) => ({ ...previous, [field]: value }));
+    setPurchaseData((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+
     setMessage("");
   };
 
@@ -84,8 +193,51 @@ export default function EditCustomerPage() {
     }
   };
 
+  // Load an existing purchase into the form
+  const handleEditPurchase = (orderId, purchaseItemId = null) => {
+    const order = getOrders().find(
+      (item) =>
+        String(item.id) === String(orderId) ||
+        String(item.orderNumber) === String(orderId),
+    );
+
+    if (!order) {
+      setMessage("Purchase order could not be found.");
+      return;
+    }
+
+    const purchase = getOrderPurchaseData(order, purchaseItemId);
+
+    setEditingOrderId(order.id);
+    setEditingPurchaseItemId(purchaseItemId);
+    setEditingOriginalOrder(order);
+
+    setPurchaseData(purchase);
+    setPurchaseEnabled(true);
+    setMessage("");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  // Cancel editing and return to new purchase mode
+  const handleCancelEdit = () => {
+    setEditingOrderId(null);
+    setEditingPurchaseItemId(null);
+    setEditingOriginalOrder(null);
+
+    setPurchaseData(emptyPurchase());
+    setPurchaseEnabled(false);
+    setMessage("");
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (saving) return;
+
     setMessage("");
 
     const originalCustomer = getCustomers().find(
@@ -106,11 +258,10 @@ export default function EditCustomerPage() {
       return;
     }
 
-    const existingCustomers = getCustomers();
-    const emailExists = existingCustomers.some(
+    const emailExists = getCustomers().some(
       (item) =>
         String(item.id) !== String(id) &&
-        item.email?.trim().toLowerCase() === updatedEmail,
+        normalize(item.email) === normalize(updatedEmail),
     );
 
     if (emailExists) {
@@ -121,116 +272,300 @@ export default function EditCustomerPage() {
     const profileChanged =
       Object.keys(formData).some(
         (key) =>
-          String(formData[key] ?? "") !==
-          String(originalCustomer[key] ?? ""),
+          String(formData[key] ?? "") !== String(originalCustomer[key] ?? ""),
       ) || profileImage !== (originalCustomer.avatar || "");
 
-    let createdOrder = null;
     let selectedDress = null;
+    let oldDress = null;
+
     let originalStock = null;
+    let oldOriginalStock = null;
+
     let stockChanged = false;
-    let purchaseTotal = 0;
+    let createdOrder = null;
+    let orderUpdated = false;
 
     try {
+      setSaving(true);
+
+      let purchaseTotal = 0;
+      let purchaseQuantity = 0;
+
+      let oldPurchaseTotal = 0;
+
+      let updatedOrderData = null;
+
       if (purchaseEnabled) {
         selectedDress = getDressById(purchaseData.dressId);
 
         if (!selectedDress) {
-          setMessage("Please select a valid dress.");
-          return;
+          throw new Error("Please select a valid dress.");
         }
 
-        const quantity = Number(purchaseData.quantity);
+        purchaseQuantity = Number(purchaseData.quantity);
+
         const price = Number(purchaseData.price);
+
+        if (!Number.isInteger(purchaseQuantity) || purchaseQuantity < 1) {
+          throw new Error("Quantity must be a whole number greater than zero.");
+        }
+
+        if (!Number.isFinite(price) || price < 0) {
+          throw new Error("Please enter a valid price.");
+        }
+
+        if (
+          !purchaseData.category?.trim() ||
+          !purchaseData.color?.trim() ||
+          !purchaseData.size?.trim()
+        ) {
+          throw new Error("Please enter the dress category, color, and size.");
+        }
+
+        if (!purchaseData.purchaseDate) {
+          throw new Error("Please select the purchase date.");
+        }
+
+        purchaseTotal = purchaseQuantity * price;
+
+        const isEditing = Boolean(editingOrderId);
+
+        const oldOrder = isEditing
+          ? getOrders().find(
+              (order) => String(order.id) === String(editingOrderId),
+            )
+          : null;
+
+        if (isEditing && !oldOrder) {
+          throw new Error("The original purchase could not be found.");
+        }
+
+        const oldItem = isEditing
+          ? getOrderItem(oldOrder, editingPurchaseItemId)
+          : null;
+
+        const oldQuantity = isEditing
+          ? Number(oldItem?.quantity ?? oldOrder.quantity ?? 1)
+          : 0;
+
+        const oldPrice = isEditing
+          ? Number(oldItem?.price ?? oldOrder.price ?? 0)
+          : 0;
+
+        oldPurchaseTotal = oldQuantity * oldPrice;
+
+        const sameDress =
+          isEditing &&
+          String(oldItem?.dressId || oldOrder.dressId) ===
+            String(selectedDress.id);
+
         originalStock = Number(
           selectedDress.quantity ?? selectedDress.stock ?? 0,
         );
 
-        if (!Number.isInteger(quantity) || quantity < 1) {
-          setMessage("Quantity must be a whole number greater than zero.");
-          return;
+        const effectiveStock = sameDress
+          ? originalStock + oldQuantity
+          : originalStock;
+
+        if (purchaseQuantity > effectiveStock) {
+          throw new Error(`Only ${effectiveStock} item(s) are available.`);
         }
 
-        if (quantity > originalStock) {
-          setMessage(`Only ${originalStock} item(s) are available.`);
-          return;
+        // Get the original dress if the dress has changed
+        if (isEditing && !sameDress) {
+          oldDress = getDressById(oldItem?.dressId || oldOrder.dressId);
+
+          if (!oldDress) {
+            throw new Error(
+              "The original dress could not be found in inventory.",
+            );
+          }
+
+          oldOriginalStock = Number(oldDress.quantity ?? oldDress.stock ?? 0);
         }
 
-        if (!Number.isFinite(price) || price < 0) {
-          setMessage("Please enter a valid price.");
-          return;
-        }
+        const orderNumber = oldOrder?.orderNumber || `ORD-${Date.now()}`;
 
-        if (!purchaseData.category?.trim() || !purchaseData.color?.trim() || !purchaseData.size?.trim()) {
-          setMessage("Please enter the dress category, color, and size.");
-          return;
-        }
+        const newItem = {
+          ...(oldItem || {}),
+          dressId: selectedDress.id,
+          dressName: selectedDress.name,
+          category: purchaseData.category.trim(),
+          color: purchaseData.color.trim(),
+          size: purchaseData.size.trim(),
+          quantity: purchaseQuantity,
+          price,
+          subtotal: purchaseTotal,
+          total: purchaseTotal,
+        };
 
-        if (!purchaseData.purchaseDate) {
-          setMessage("Please select the purchase date.");
-          return;
-        }
+        const oldItems = Array.isArray(oldOrder?.items) ? oldOrder.items : [];
 
-        purchaseTotal = quantity * price;
-        const orderNumber = `ORD-${Date.now()}`;
+        const updatedItems = isEditing
+          ? oldItems.length
+            ? oldItems.map((item, index) =>
+                editingPurchaseItemId
+                  ? String(item.id) === String(editingPurchaseItemId)
+                    ? newItem
+                    : item
+                  : index === 0
+                    ? newItem
+                    : item,
+              )
+            : [newItem]
+          : [newItem];
 
-        const stockResult = updateDressQuantity(
-          selectedDress.id,
-          originalStock - quantity,
-          "SALE",
-          `In-store sale ${orderNumber} for ${updatedName}`,
+        const itemsTotal = updatedItems.reduce(
+          (sum, item) =>
+            sum + Number(item.price || 0) * Number(item.quantity || 0),
+          0,
         );
 
-        if (!stockResult.changed) {
-          setMessage("Inventory could not be updated.");
-          return;
-        }
-
-        stockChanged = true;
-
-        createdOrder = createOrder({
-          orderNumber,
+        updatedOrderData = {
+          ...(oldOrder || {}),
           customerId: originalCustomer.id,
           customerName: updatedName,
           customerEmail: updatedEmail,
           customerPhone: updatedPhone,
-          orderType: "In-Store",
+          orderType: oldOrder?.orderType || "In-Store",
           purchaseDate: purchaseData.purchaseDate,
           dressId: selectedDress.id,
           dressName: selectedDress.name,
           category: purchaseData.category.trim(),
           color: purchaseData.color.trim(),
           size: purchaseData.size.trim(),
-          quantity,
+          quantity: purchaseQuantity,
           price,
-          subtotal: purchaseTotal,
-          discount: 0,
-          total: purchaseTotal,
+          subtotal: itemsTotal,
+          discount: oldOrder?.discount || 0,
+          total: itemsTotal,
           paymentMethod: purchaseData.paymentMethod,
-          paymentStatus: "Paid",
-          orderStatus: "Completed",
-          notes: "In-store purchase recorded from customer profile.",
-          items: [
-            {
-              dressId: selectedDress.id,
-              dressName: selectedDress.name,
-              category: purchaseData.category.trim(),
-              color: purchaseData.color.trim(),
-              size: purchaseData.size.trim(),
-              quantity,
-              price,
-              subtotal: purchaseTotal,
-              total: purchaseTotal,
-            },
-          ],
-        });
+          paymentStatus: oldOrder?.paymentStatus || "Paid",
+          orderStatus: oldOrder?.orderStatus || "Completed",
+          notes:
+            oldOrder?.notes ||
+            "In-store purchase recorded from customer profile.",
+          items: updatedItems,
+        };
 
-        if (!createdOrder) {
-          throw new Error("Order could not be saved.");
+        // Adjust stock only after all validations pass
+        if (sameDress) {
+          const newStock = originalStock + oldQuantity - purchaseQuantity;
+
+          if (newStock !== originalStock) {
+            const result = updateDressQuantity(
+              selectedDress.id,
+              newStock,
+              "SALE_ADJUSTMENT",
+              `Purchase ${orderNumber} updated.`,
+            );
+
+            if (!result.changed) {
+              throw new Error("Inventory could not be updated.");
+            }
+
+            stockChanged = true;
+          }
+        } else if (isEditing) {
+          // Restore the old dress
+          const restoredStock = oldOriginalStock + oldQuantity;
+
+          const restoreResult = updateDressQuantity(
+            oldDress.id,
+            restoredStock,
+            "SALE_ROLLBACK",
+            `Purchase ${orderNumber} dress changed.`,
+          );
+
+          if (!restoreResult.changed) {
+            throw new Error("Original dress stock could not be restored.");
+          }
+
+          stockChanged = true;
+
+          // Reduce stock of the new dress
+          const newStock = originalStock - purchaseQuantity;
+
+          const reduceResult = updateDressQuantity(
+            selectedDress.id,
+            newStock,
+            "SALE",
+            `Purchase ${orderNumber} updated.`,
+          );
+
+          if (!reduceResult.changed) {
+            updateDressQuantity(
+              oldDress.id,
+              oldOriginalStock,
+              "SALE_ROLLBACK",
+              "Inventory rollback after failed purchase update.",
+            );
+
+            stockChanged = false;
+
+            throw new Error("New dress stock could not be updated.");
+          }
+        } else {
+          const newStock = originalStock - purchaseQuantity;
+
+          const result = updateDressQuantity(
+            selectedDress.id,
+            newStock,
+            "SALE",
+            `In-store purchase ${orderNumber} for ${updatedName}`,
+          );
+
+          if (!result.changed) {
+            throw new Error("Inventory could not be updated.");
+          }
+
+          stockChanged = true;
+        }
+
+        // Update existing order or create a new order
+        if (isEditing) {
+          const success = editOrder(editingOrderId, updatedOrderData);
+
+          if (!success) {
+            throw new Error("Existing purchase could not be updated.");
+          }
+
+          orderUpdated = true;
+        } else {
+          createdOrder = createOrder(updatedOrderData);
+
+          if (!createdOrder) {
+            throw new Error("New purchase could not be saved.");
+          }
         }
       }
 
       const now = new Date().toISOString();
+
+      // Recalculate customer totals from actual orders
+      const savedOrders = getOrders().filter((order) =>
+        isOrderForCustomer(order, {
+          ...originalCustomer,
+          name: updatedName,
+          email: updatedEmail,
+          phone: updatedPhone,
+        }),
+      );
+
+      const totalOrders = savedOrders.length;
+
+      const totalSpent = savedOrders.reduce(
+        (sum, order) =>
+          sum +
+          Number(
+            order.total ??
+              order.totalAmount ??
+              order.grandTotal ??
+              order.subtotal ??
+              0,
+          ),
+        0,
+      );
 
       const newPurchase = createdOrder
         ? {
@@ -241,7 +576,7 @@ export default function EditCustomerPage() {
             size: purchaseData.size.trim(),
             date: purchaseData.purchaseDate,
             amount: purchaseTotal,
-            quantity: Number(purchaseData.quantity),
+            quantity: purchaseQuantity,
             status: "Completed",
           }
         : null;
@@ -256,29 +591,63 @@ export default function EditCustomerPage() {
         city: formData.city.trim(),
         notes: formData.notes.trim(),
         avatar: profileImage,
-        totalOrders:
-          Number(originalCustomer.totalOrders || 0) +
-          (createdOrder ? 1 : 0),
-        totalSpent:
-          Number(originalCustomer.totalSpent || 0) + purchaseTotal,
+
+        totalOrders,
+        totalSpent,
+
         purchases: newPurchase
           ? [...(originalCustomer.purchases || []), newPurchase]
-          : originalCustomer.purchases || [],
+          : (originalCustomer.purchases || []).map((purchase) => {
+              if (
+                String(purchase.orderId || purchase.id) !==
+                String(editingOriginalOrder?.orderNumber || editingOrderId)
+              ) {
+                return purchase;
+              }
+
+              return {
+                ...purchase,
+                item: selectedDress.name,
+                category: purchaseData.category.trim(),
+                color: purchaseData.color.trim(),
+                size: purchaseData.size.trim(),
+                date: purchaseData.purchaseDate,
+                amount: purchaseTotal,
+                quantity: purchaseQuantity,
+              };
+            }),
+
         activities: [
           ...(profileChanged
-            ? [{
-                title: "Customer Information Updated",
-                description: "Customer profile information was updated.",
-                date: now,
-              }]
+            ? [
+                {
+                  title: "Customer Information Updated",
+                  description: "Customer profile information was updated.",
+                  date: now,
+                },
+              ]
             : []),
+
           ...(createdOrder
-            ? [{
-                title: "New In-Store Purchase",
-                description: `${Number(purchaseData.quantity)} item(s) purchased for ${purchaseTotal.toFixed(2)}.`,
-                date: now,
-              }]
+            ? [
+                {
+                  title: "New In-Store Purchase",
+                  description: `${purchaseQuantity} item(s) purchased for $${purchaseTotal.toFixed(2)}.`,
+                  date: now,
+                },
+              ]
             : []),
+
+          ...(orderUpdated
+            ? [
+                {
+                  title: "Purchase Updated",
+                  description: `Purchase ${editingOriginalOrder?.orderNumber || editingOrderId} was updated.`,
+                  date: now,
+                },
+              ]
+            : []),
+
           ...(originalCustomer.activities || []),
         ],
       };
@@ -290,10 +659,7 @@ export default function EditCustomerPage() {
       );
 
       const customerSaved = getCustomers().some(
-        (item) =>
-          String(item.id) === String(id) &&
-          Number(item.totalOrders || 0) ===
-            Number(updatedCustomer.totalOrders || 0),
+        (item) => String(item.id) === String(id),
       );
 
       if (!customerSaved) {
@@ -305,10 +671,16 @@ export default function EditCustomerPage() {
           sourceId: `customer-updated-${id}-${Date.now()}`,
           type: "customer",
           priority: updatedCustomer.status === "Blocked" ? "warning" : "info",
-          title: createdOrder ? "Customer Purchase Recorded" : "Customer Updated",
+          title: createdOrder
+            ? "Customer Purchase Recorded"
+            : orderUpdated
+              ? "Customer Purchase Updated"
+              : "Customer Updated",
           description: createdOrder
-            ? `${updatedName} purchased ${purchaseData.quantity} item(s).`
-            : `${updatedName}'s profile was updated successfully.`,
+            ? `${updatedName} purchased ${purchaseQuantity} item(s).`
+            : orderUpdated
+              ? `${updatedName}'s purchase was updated.`
+              : `${updatedName}'s profile was updated successfully.`,
           createdAt: now,
           target: `/admin/customers/${id}`,
           icon: "user-round",
@@ -321,20 +693,37 @@ export default function EditCustomerPage() {
     } catch (error) {
       console.error("Failed to update customer:", error);
 
+      // Roll back newly created order
       if (createdOrder) {
         removeOrder(createdOrder.id);
       }
 
+      // Roll back stock changes
       if (stockChanged && selectedDress) {
-        updateDressQuantity(
-          selectedDress.id,
-          originalStock,
-          "ORDER_ROLLBACK",
-          "Stock restored because customer purchase could not be saved",
-        );
+        const currentSelectedDress = getDressById(selectedDress.id);
+
+        if (currentSelectedDress && originalStock !== null) {
+          updateDressQuantity(
+            selectedDress.id,
+            originalStock,
+            "ORDER_ROLLBACK",
+            "Stock restored after failed customer update.",
+          );
+        }
+
+        if (oldDress && oldOriginalStock !== null) {
+          updateDressQuantity(
+            oldDress.id,
+            oldOriginalStock,
+            "ORDER_ROLLBACK",
+            "Original stock restored after failed customer update.",
+          );
+        }
       }
 
       setMessage(error.message || "Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -349,6 +738,7 @@ export default function EditCustomerPage() {
         <h1 className="text-2xl font-semibold text-[var(--heading)]">
           Customer not found
         </h1>
+
         <button
           onClick={() => navigate("/admin/customers")}
           className="mt-4 text-sm font-semibold text-[var(--primary)] hover:underline"
@@ -359,9 +749,30 @@ export default function EditCustomerPage() {
     );
   }
 
+  const editingOldItem = editingOriginalOrder
+    ? getOrderItem(editingOriginalOrder, editingPurchaseItemId)
+    : null;
+
+  const sameDressAsOriginal =
+    editingOldItem &&
+    String(editingOldItem.dressId || editingOriginalOrder.dressId) ===
+      String(purchaseData.dressId);
+
+  const oldQuantity = Number(
+    editingOldItem?.quantity ?? editingOriginalOrder?.quantity ?? 0,
+  );
+
+  const currentSelectedDress = dresses.find(
+    (dress) => String(dress.id) === String(purchaseData.dressId),
+  );
+
+  const availableStock = currentSelectedDress
+    ? Number(currentSelectedDress.quantity ?? currentSelectedDress.stock ?? 0) +
+      (sameDressAsOriginal ? oldQuantity : 0)
+    : 0;
+
   return (
-    <main className="min-h-screen  p-4 sm:p-6 lg:p-8">
-      {/* Page Header */}
+    <main className="min-h-screen p-4 sm:p-6 lg:p-8">
       <div className="mb-6">
         <Link
           to={`/admin/customers/${customer.id}`}
@@ -374,8 +785,9 @@ export default function EditCustomerPage() {
         <h1 className="text-2xl font-bold text-[var(--heading)]">
           Edit Customer
         </h1>
+
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Update customer profile and contact information.
+          Update customer profile and purchase information.
         </p>
       </div>
 
@@ -384,6 +796,7 @@ export default function EditCustomerPage() {
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-4 flex items-center gap-2">
             <UserRound size={19} className="text-[var(--primary)]" />
+
             <h2 className="text-lg font-bold text-[var(--heading)]">
               Profile Image
             </h2>
@@ -419,6 +832,7 @@ export default function EditCustomerPage() {
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-2">
             <UserRound size={19} className="text-[var(--primary)]" />
+
             <h2 className="text-lg font-bold text-[var(--heading)]">
               Personal Information
             </h2>
@@ -442,6 +856,7 @@ export default function EditCustomerPage() {
               Email Address *
               <span className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3">
                 <Mail size={17} className="text-[var(--text-secondary)]" />
+
                 <input
                   type="email"
                   name="email"
@@ -458,6 +873,7 @@ export default function EditCustomerPage() {
               Phone Number
               <span className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3">
                 <Phone size={17} className="text-[var(--text-secondary)]" />
+
                 <input
                   type="tel"
                   name="phone"
@@ -488,6 +904,7 @@ export default function EditCustomerPage() {
                   size={17}
                   className="mt-3 text-[var(--text-secondary)]"
                 />
+
                 <textarea
                   name="address"
                   value={formData.address}
@@ -505,6 +922,7 @@ export default function EditCustomerPage() {
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-2">
             <Users size={19} className="text-[var(--primary)]" />
+
             <h2 className="text-lg font-bold text-[var(--heading)]">
               Customer Status & Segment
             </h2>
@@ -541,17 +959,23 @@ export default function EditCustomerPage() {
           </div>
         </section>
 
+        {/* Purchase Information */}
         <CustomerPurchaseSection
           enabled={purchaseEnabled}
           onToggle={setPurchaseEnabled}
           purchaseData={purchaseData}
           onChange={handlePurchaseChange}
           dresses={dresses}
+          editingPurchase={Boolean(editingOrderId)}
+          onCancelEdit={handleCancelEdit}
+          availableStock={availableStock}
         />
+
         {/* Customer Notes */}
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
           <div className="mb-4 flex items-center gap-2">
             <FileText size={19} className="text-[var(--primary)]" />
+
             <h2 className="text-lg font-bold text-[var(--heading)]">
               Customer Notes
             </h2>
@@ -585,20 +1009,14 @@ export default function EditCustomerPage() {
 
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+            disabled={saving}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save size={17} />
-            Update Customer
+            {saving ? "Saving..." : "Update Customer"}
           </button>
         </div>
       </form>
     </main>
   );
 }
-
-
-
-
-
-
-

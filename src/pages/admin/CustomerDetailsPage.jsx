@@ -1,4 +1,7 @@
-﻿import {
+﻿import { useMemo } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import {
   ArrowLeft,
   Pencil,
   Mail,
@@ -11,111 +14,364 @@
   FileText,
   UserRound,
 } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+
 import { getCustomers } from "../../data/customerStore";
 import { getOrders } from "../../services/storage/orderStorage";
+import useDresses from "../../hooks/useDresses";
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const normalize = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
+
+const getOrderCustomer = (order) => order.customer || {};
+
+const isOrderForCustomer = (order, customer) => {
+  const orderCustomer = getOrderCustomer(order);
+
+  const customerId =
+    order.customerId || orderCustomer.id || orderCustomer.customerId;
+
+  if (customerId && String(customerId) === String(customer.id)) {
+    return true;
+  }
+
+  const email = normalize(order.customerEmail || orderCustomer.email);
+
+  if (email && email === normalize(customer.email)) {
+    return true;
+  }
+
+  const phone = normalize(order.customerPhone || orderCustomer.phone);
+
+  if (phone && phone === normalize(customer.phone)) {
+    return true;
+  }
+
+  const name = normalize(order.customerName || orderCustomer.name);
+
+  return Boolean(name && name === normalize(customer.name));
+};
+
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+};
+
+const formatCurrency = (amount) =>
+  `$${Number(amount || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const getStatusClass = (status) => {
+  const value = normalize(status);
+
+  if (["completed", "paid", "delivered", "active"].includes(value)) {
+    return "bg-green-100 text-green-700";
+  }
+
+  if (["pending", "processing", "partial"].includes(value)) {
+    return "bg-amber-100 text-amber-700";
+  }
+
+  if (["cancelled", "failed", "returned", "refunded"].includes(value)) {
+    return "bg-rose-100 text-rose-700";
+  }
+
+  return "bg-gray-100 text-gray-600";
+};
+
+// Find matching dress using ID, SKU or name
+const findDress = (dresses, item, order = {}) => {
+  const dressId = item?.dressId || item?.id || order?.dressId;
+
+  if (dressId) {
+    const byId = dresses.find((dress) => String(dress.id) === String(dressId));
+
+    if (byId) return byId;
+  }
+
+  const sku = item?.sku || item?.skuId || order?.sku || order?.skuId;
+
+  if (sku) {
+    const bySku = dresses.find(
+      (dress) =>
+        normalize(dress.sku) === normalize(sku) ||
+        normalize(dress.skuId) === normalize(sku),
+    );
+
+    if (bySku) return bySku;
+  }
+
+  const name =
+    item?.dressName || item?.name || order?.dressName || order?.dress;
+
+  if (name) {
+    return dresses.find((dress) => normalize(dress.name) === normalize(name));
+  }
+
+  return null;
+};
+
+// =====================================================
+// CUSTOMER DETAILS PAGE
+// =====================================================
 
 export default function CustomerDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { dresses = [] } = useDresses();
+
   const customer = getCustomers().find(
-    (item) => String(item.id) === String(id)
+    (item) => String(item.id) === String(id),
   );
 
-  const customerOrders = customer
-    ? getOrders().filter((order) => {
-        const sameId =
-          String(order.customerId || "") === String(customer.id);
+  const allOrders = getOrders();
 
-        const sameEmail =
-          order.customerEmail &&
-          customer.email &&
-          order.customerEmail.toLowerCase() === customer.email.toLowerCase();
+  // =====================================================
+  // CUSTOMER ORDERS
+  // =====================================================
 
-        return sameId || sameEmail;
+  const customerOrders = useMemo(() => {
+    if (!customer) return [];
+
+    return allOrders.filter((order) => isOrderForCustomer(order, customer));
+  }, [allOrders, customer]);
+
+  // =====================================================
+  // ORDER HISTORY
+  // =====================================================
+
+  const orderHistory = useMemo(() => {
+    return customerOrders.flatMap((order) => {
+      const items =
+        Array.isArray(order.items) && order.items.length > 0
+          ? order.items
+          : [
+              {
+                id: null,
+                dressId: order.dressId,
+                dressName: order.dressName,
+                category: order.category,
+                color: order.color,
+                size: order.size,
+                quantity: order.quantity,
+                price: order.price,
+                sku: order.sku || order.skuId,
+              },
+            ];
+
+      const orderTotal = Number(
+        order.total ??
+          order.totalAmount ??
+          order.grandTotal ??
+          order.subtotal ??
+          0,
+      );
+
+      return items.map((item, index) => {
+        const quantity = Number(item.quantity || 1);
+        const price = Number(item.price || 0);
+
+        const dress = findDress(dresses, item, order);
+
+        return {
+          id: `${order.id}-${index}`,
+          itemId: item.id || null,
+          orderStorageId: order.id,
+          orderId: order.orderNumber || order.id,
+
+          dressId: item.dressId || order.dressId || dress?.id || null,
+
+          dressName:
+            item.dressName || order.dressName || dress?.name || "Unknown Dress",
+
+          category: item.category || order.category || dress?.category || "—",
+
+          color: item.color || order.color || dress?.color || "—",
+
+          size: item.size || order.size || dress?.size || "—",
+
+          sku:
+            item.sku ||
+            item.skuId ||
+            order.sku ||
+            order.skuId ||
+            dress?.sku ||
+            dress?.skuId ||
+            "—",
+
+          quantity,
+          price,
+
+          date: order.purchaseDate || order.createdAt || order.orderDate,
+
+          amount:
+            items.length === 1
+              ? orderTotal || quantity * price
+              : quantity * price,
+
+          status: order.orderStatus || order.status || "Completed",
+
+          paymentStatus: order.paymentStatus || "—",
+          paymentMethod: order.paymentMethod || "—",
+        };
+      });
+    });
+  }, [customerOrders, dresses]);
+
+  // =====================================================
+  // LINKED ORDER KEYS
+  // =====================================================
+
+  const linkedOrderKeys = useMemo(() => {
+    const keys = new Set();
+
+    customerOrders.forEach((order) => {
+      if (order.id) keys.add(String(order.id));
+
+      if (order.orderNumber) {
+        keys.add(String(order.orderNumber));
+      }
+    });
+
+    return keys;
+  }, [customerOrders]);
+
+  // =====================================================
+  // LEGACY PURCHASES
+  // =====================================================
+
+  const legacyPurchases = useMemo(() => {
+    if (!customer || !Array.isArray(customer.purchases)) {
+      return [];
+    }
+
+    return customer.purchases
+      .filter((purchase) => {
+        const key = String(purchase.orderId || purchase.id || "");
+
+        return !key || !linkedOrderKeys.has(key);
       })
-    : [];
+      .map((purchase, index) => {
+        const dress = findDress(dresses, purchase);
 
-  const orderHistory = customerOrders.map((order) => ({
-    id: order.id,
-    orderId: order.orderNumber || order.id,
-    date: order.purchaseDate || order.createdAt,
-    amount: Number(order.total ?? order.subtotal ?? 0),
-    status: order.orderStatus || "Pending",
-    items:
-      Array.isArray(order.items) && order.items.length > 0
-        ? order.items
-        : [{
-            dressName: order.dressName || order.item || "Dress",
-            category: order.category || "",
-            color: order.color || "",
-            size: order.size || "",
-            quantity: order.quantity || 1,
-            price: order.price || order.total || 0,
-          }],
-  }));
+        return {
+          id: `legacy-${index}`,
+          itemId: null,
+          orderStorageId: null,
 
-  const linkedOrderKeys = new Set(
-    customerOrders.flatMap((order) =>
-      [order.id, order.orderNumber]
-        .filter(Boolean)
-        .map(String)
-    )
+          orderId: purchase.orderId || purchase.id || `PUR-${index + 1}`,
+
+          dressId: purchase.dressId || dress?.id || null,
+
+          dressName:
+            purchase.item ||
+            purchase.dressName ||
+            dress?.name ||
+            "Unknown Dress",
+
+          category: purchase.category || dress?.category || "—",
+
+          color: purchase.color || dress?.color || "—",
+
+          size: purchase.size || dress?.size || "—",
+
+          sku:
+            purchase.sku || purchase.skuId || dress?.sku || dress?.skuId || "—",
+
+          quantity: Number(purchase.quantity || 1),
+
+          price: Number(purchase.price || 0),
+
+          date: purchase.date,
+
+          amount: Number(
+            purchase.amount ||
+              Number(purchase.price || 0) * Number(purchase.quantity || 1),
+          ),
+
+          status: purchase.status || "Completed",
+
+          paymentStatus: "—",
+          paymentMethod: "—",
+        };
+      });
+  }, [customer, linkedOrderKeys, dresses]);
+
+  // =====================================================
+  // COMPLETE PURCHASE HISTORY
+  // =====================================================
+
+  const purchaseHistory = useMemo(() => {
+    return [...orderHistory, ...legacyPurchases].sort(
+      (a, b) =>
+        new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime(),
+    );
+  }, [orderHistory, legacyPurchases]);
+
+  // =====================================================
+  // CUSTOMER SUMMARY
+  // =====================================================
+
+  const displayedOrderCount = purchaseHistory.length;
+
+  const displayedTotalSpent = purchaseHistory.reduce(
+    (sum, purchase) => sum + Number(purchase.amount || 0),
+    0,
   );
 
-  const legacyPurchases = (customer?.purchases || [])
-    .filter((purchase) => {
-      const key = String(purchase.orderId || purchase.id || "");
-      return !key || !linkedOrderKeys.has(key);
-    })
-    .map((purchase) => ({
-      id: purchase.id || purchase.orderId,
-      orderId: purchase.orderId || purchase.id || "Previous Purchase",
-      date: purchase.date,
-      amount: Number(purchase.amount || 0),
-      status: purchase.status || "Completed",
-      items: [{
-        dressName: purchase.item || "Dress",
-        quantity: purchase.quantity || 1,
-        category: purchase.category || "",
-        color: purchase.color || "",
-        size: purchase.size || "",
-        price: Number(purchase.amount || 0),
-      }],
-    }));
+  const firstOrderDate = purchaseHistory.length
+    ? purchaseHistory.reduce((oldest, purchase) => {
+        if (!purchase.date) return oldest;
 
-  const purchaseHistory = [...orderHistory, ...legacyPurchases].sort(
-    (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
-  );
+        if (!oldest) return purchase.date;
 
-  const displayedOrderCount = purchaseHistory.length || customer?.totalOrders || 0;
+        return new Date(purchase.date) < new Date(oldest)
+          ? purchase.date
+          : oldest;
+      }, null)
+    : null;
 
-  const displayedTotalSpent = purchaseHistory.length
-    ? purchaseHistory.reduce((sum, purchase) => sum + purchase.amount, 0)
-    : Number(customer?.totalSpent || 0);
+  // =====================================================
+  // EDIT PURCHASE
+  // =====================================================
 
-  const formatMoney = (amount) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount || 0);
+  const handleEditPurchase = (purchase) => {
+    if (!purchase.orderStorageId) {
+      alert(
+        "This is an old purchase record without a linked order. It cannot be edited from this page.",
+      );
 
-  const formatDate = (date) =>
-    date
-      ? new Date(date).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        })
-      : "Not available";
+      return;
+    }
 
-  const statusStyle = {
-    Active: "bg-emerald-100 text-emerald-700",
-    Inactive: "bg-gray-100 text-gray-600",
-    Blocked: "bg-rose-100 text-rose-700",
+    navigate(`/admin/customers/${customer.id}/edit`, {
+      state: {
+        editOrderId: purchase.orderStorageId,
+        editPurchaseItemId: purchase.itemId,
+      },
+    });
   };
+
+  // =====================================================
+  // CUSTOMER NOT FOUND
+  // =====================================================
 
   if (!customer) {
     return (
@@ -123,50 +379,61 @@ export default function CustomerDetailsPage() {
         <h1 className="text-2xl font-semibold text-[var(--heading)]">
           Customer not found
         </h1>
-        <button
-          onClick={() => navigate("/admin/customers")}
-          className="mt-4 text-sm font-semibold text-[var(--primary)] hover:underline"
+
+        <Link
+          to="/admin/customers"
+          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)] hover:underline"
         >
+          <ArrowLeft size={16} />
           Back to Customers
-        </button>
+        </Link>
       </main>
     );
   }
 
+  // =====================================================
+  // PAGE UI
+  // =====================================================
+
   return (
     <main className="min-h-screen bg-[var(--background)] p-4 sm:p-6 lg:p-8">
-      {/* Page Header */}
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <Link
-            to="/admin/customers"
-            className="mb-3 inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--primary)]"
-          >
-            <ArrowLeft size={17} />
-            Back to Customers
-          </Link>
+      {/* HEADER */}
 
-          <h1 className="text-2xl font-bold text-[var(--heading)]">
-            Customer Details
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            View customer profile, purchase history and activity.
-          </p>
-        </div>
-
+      <div className="mb-6">
         <Link
-          to={`/admin/customers/${customer.id}/edit`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+          to="/admin/customers"
+          className="mb-4 inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] transition hover:text-[var(--primary)]"
         >
-          <Pencil size={17} />
-          Edit Customer
+          <ArrowLeft size={17} />
+          Back to Customers
         </Link>
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--heading)]">
+              Customer Details
+            </h1>
+
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              View customer profile, purchase history and activities.
+            </p>
+          </div>
+
+          <Link
+            to={`/admin/customers/${customer.id}/edit`}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+          >
+            <Pencil size={16} />
+            Edit Customer
+          </Link>
+        </div>
       </div>
 
-      {/* Customer Profile */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[var(--light-beige)]">
+      {/* CUSTOMER PROFILE */}
+
+      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[var(--light-beige)]">
             {customer.avatar ? (
               <img
                 src={customer.avatar}
@@ -174,249 +441,339 @@ export default function CustomerDetailsPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <UserRound size={36} className="text-[var(--primary)]" />
+              <UserRound size={42} className="text-[var(--primary)]" />
             )}
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-[var(--heading)]">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-bold text-[var(--heading)]">
                 {customer.name}
               </h2>
+
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(
+                  customer.status,
+                )}`}
+              >
+                {customer.status || "Active"}
+              </span>
 
               {customer.segment === "VIP" && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
                   <Crown size={13} />
-                  VIP Member
+                  VIP Customer
                 </span>
               )}
-
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  statusStyle[customer.status] || statusStyle.Inactive
-                }`}
-              >
-                {customer.status}
-              </span>
             </div>
 
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               Customer ID: {customer.id}
             </p>
+
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Member since {formatDate(customer.joinDate)}
+              Customer Segment: {customer.segment || "Regular"}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Summary Cards */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[
-          {
-            label: "Total Orders",
-            value: displayedOrderCount,
-            icon: ShoppingBag,
-          },
-          {
-            label: "Total Spent",
-            value: formatMoney(displayedTotalSpent),
-            icon: Crown,
-          },
-          {
-            label: "Customer Segment",
-            value: customer.segment || "Regular",
-            icon: UserRound,
-          },
-        ].map((item) => {
-          const Icon = item.icon;
+      {/* SUMMARY CARDS */}
 
-          return (
-            <div
-              key={item.label}
-              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
-            >
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--light-beige)] text-[var(--primary)]">
-                <Icon size={19} />
-              </div>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {item.label}
-              </p>
-              <p className="mt-1 text-xl font-bold text-[var(--heading)]">
-                {item.value}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+      <section className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-[var(--text-secondary)]">Total Orders</p>
 
-      {/* Contact Information */}
+            <ShoppingBag size={20} className="text-[var(--primary)]" />
+          </div>
+
+          <h3 className="mt-3 text-2xl font-bold text-[var(--heading)]">
+            {displayedOrderCount}
+          </h3>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-[var(--text-secondary)]">Total Spent</p>
+
+            <Crown size={20} className="text-[var(--primary)]" />
+          </div>
+
+          <h3 className="mt-3 text-2xl font-bold text-[var(--heading)]">
+            {formatCurrency(displayedTotalSpent)}
+          </h3>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-[var(--text-secondary)]">
+              Customer Since
+            </p>
+
+            <CalendarDays size={20} className="text-[var(--primary)]" />
+          </div>
+
+          <h3 className="mt-3 text-lg font-bold text-[var(--heading)]">
+            {formatDate(
+              customer.createdAt || customer.joinDate || firstOrderDate,
+            )}
+          </h3>
+        </div>
+      </section>
+
+      {/* CONTACT INFORMATION */}
+
       <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-        <h2 className="mb-5 text-lg font-bold text-[var(--heading)]">
-          Contact Information
-        </h2>
+        <div className="mb-5 flex items-center gap-2">
+          <UserRound size={19} className="text-[var(--primary)]" />
 
-        <div className="grid gap-5 sm:grid-cols-2">
+          <h2 className="text-lg font-bold text-[var(--heading)]">
+            Contact Information
+          </h2>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex items-start gap-3">
             <Mail size={19} className="mt-1 text-[var(--primary)]" />
+
             <div>
-              <p className="text-xs text-[var(--text-secondary)]">Email</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Email Address
+              </p>
+
               <p className="mt-1 break-all text-sm font-medium text-[var(--heading)]">
-                {customer.email}
+                {customer.email || "—"}
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-3">
             <Phone size={19} className="mt-1 text-[var(--primary)]" />
+
             <div>
-              <p className="text-xs text-[var(--text-secondary)]">Phone</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Phone Number
+              </p>
+
               <p className="mt-1 text-sm font-medium text-[var(--heading)]">
-                {customer.phone || "Not provided"}
+                {customer.phone || "—"}
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-3">
             <MapPin size={19} className="mt-1 text-[var(--primary)]" />
-            <div>
-              <p className="text-xs text-[var(--text-secondary)]">Address</p>
-              <p className="mt-1 text-sm font-medium text-[var(--heading)]">
-                {customer.address || "Not provided"}
-              </p>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                {customer.city || ""}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-start gap-3">
-            <CalendarDays size={19} className="mt-1 text-[var(--primary)]" />
             <div>
-              <p className="text-xs text-[var(--text-secondary)]">Join Date</p>
+              <p className="text-xs text-[var(--text-secondary)]">Location</p>
+
               <p className="mt-1 text-sm font-medium text-[var(--heading)]">
-                {formatDate(customer.joinDate)}
+                {[customer.city, customer.address].filter(Boolean).join(", ") ||
+                  "—"}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Purchase History */}
+      {/* PURCHASE HISTORY */}
+
       <section className="mb-6 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-        <div className="border-b border-[var(--border)] p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-[var(--heading)]">
-            Purchase History
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Previous orders and purchases made by this customer.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <ShoppingBag size={19} className="text-[var(--primary)]" />
+
+            <div>
+              <h2 className="text-lg font-bold text-[var(--heading)]">
+                Purchase History
+              </h2>
+
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {purchaseHistory.length} purchase record(s)
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to={`/admin/customers/${customer.id}/edit`}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+          >
+            <ShoppingBag size={15} />
+            Add Purchase
+          </Link>
         </div>
 
-        {purchaseHistory.length > 0 ? (
+        {purchaseHistory.length === 0 ? (
+          <div className="p-10 text-center">
+            <ShoppingBag
+              size={35}
+              className="mx-auto text-[var(--text-secondary)]"
+            />
+
+            <h3 className="mt-3 font-semibold text-[var(--heading)]">
+              No Purchase History
+            </h3>
+
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              This customer has not made any purchases yet.
+            </p>
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left">
-              <thead className="bg-[var(--sidebar)] text-xs text-[var(--text-secondary)]">
-                <tr>
-                  <th className="px-5 py-4 font-semibold">Order ID</th>
-                  <th className="px-5 py-4 font-semibold">Item Details</th>
-                  <th className="px-5 py-4 font-semibold">Quantity</th>
-                  <th className="px-5 py-4 font-semibold">Date</th>
-                  <th className="px-5 py-4 font-semibold">Amount</th>
-                  <th className="px-5 py-4 font-semibold">Status</th>
+            <table className="w-full min-w-[1050px] text-left">
+              <thead className="bg-[var(--background)]">
+                <tr className="text-xs font-semibold text-[var(--text-secondary)]">
+                  <th className="px-5 py-4">Order ID</th>
+                  <th className="px-5 py-4">Item Details</th>
+                  <th className="px-5 py-4">SKU ID</th>
+                  <th className="px-5 py-4">Quantity</th>
+                  <th className="px-5 py-4">Date</th>
+                  <th className="px-5 py-4">Amount</th>
+                  <th className="px-5 py-4">Status</th>
+                  <th className="px-5 py-4">Action</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-[var(--border)]">
                 {purchaseHistory.map((purchase) => (
-                  <tr key={purchase.id}>
-                    <td className="px-5 py-4 text-sm font-medium text-[var(--heading)]">
-                      {purchase.orderId}
+                  <tr
+                    key={purchase.id}
+                    className="transition hover:bg-[var(--background)]"
+                  >
+                    <td className="px-5 py-4">
+                      <span className="text-sm font-semibold text-[var(--primary)]">
+                        {purchase.orderId}
+                      </span>
                     </td>
-                    <td className="px-5 py-4 text-sm text-[var(--heading)]">
-                      <div className="space-y-1">
-                        {purchase.items.map((item, index) => (
-                          <div key={`${purchase.id}-${index}`}>
-                            <p className="font-semibold">
-                              {item.dressName || item.name || "Dress"}
-                            </p>
-                            <p className="text-xs text-[var(--text-secondary)]">
-                              {[item.category, item.color, item.size]
-                                .filter(Boolean)
-                                .join(" / ") || "Details not available"}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
+
+                    <td className="px-5 py-4">
+                      <p className="text-sm font-semibold text-[var(--heading)]">
+                        {purchase.dressName}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                        {purchase.category} · {purchase.color} · {purchase.size}
+                      </p>
                     </td>
-                    <td className="px-5 py-4 text-sm text-[var(--heading)]">
-                      {purchase.items.reduce(
-                        (sum, item) => sum + Number(item.quantity || 1),
-                        0
+
+                    {/* CLICKABLE SKU ID */}
+
+                    <td className="px-5 py-4">
+                      {purchase.dressId ? (
+                        <Link
+                          to={`/admin/dresses/${purchase.dressId}`}
+                          title="View Complete Dress Details"
+                          className="inline-flex items-center rounded-lg bg-[var(--light-beige)] px-3 py-2 text-sm font-semibold text-[var(--primary)] transition-all duration-300 hover:bg-[var(--primary)] hover:text-white"
+                        >
+                          {purchase.sku}
+                        </Link>
+                      ) : (
+                        <span className="text-sm text-[var(--text-secondary)]">
+                          {purchase.sku}
+                        </span>
                       )}
                     </td>
+
+                    <td className="px-5 py-4 text-sm font-medium text-[var(--heading)]">
+                      {purchase.quantity}
+                    </td>
+
                     <td className="px-5 py-4 text-sm text-[var(--text-secondary)]">
                       {formatDate(purchase.date)}
                     </td>
+
                     <td className="px-5 py-4 text-sm font-semibold text-[var(--heading)]">
-                      {formatMoney(purchase.amount)}
+                      {formatCurrency(purchase.amount)}
                     </td>
-                    <td className="px-5 py-4 text-sm text-[var(--text-secondary)]">
-                      {purchase.status}
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(
+                          purchase.status,
+                        )}`}
+                      >
+                        {purchase.status}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      {purchase.orderStorageId ? (
+                        <button
+                          type="button"
+                          onClick={() => handleEditPurchase(purchase)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--primary)] transition hover:bg-[var(--light-beige)]"
+                        >
+                          <Pencil size={14} />
+                          Edit
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[var(--text-secondary)]">
+                          Legacy record
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : (
-          <p className="p-6 text-sm text-[var(--text-secondary)]">
-            No purchase history available.
-          </p>
         )}
       </section>
 
-      {/* Activity Timeline */}
-      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-        <h2 className="mb-5 text-lg font-bold text-[var(--heading)]">
-          Customer Activity Timeline
-        </h2>
+      {/* ACTIVITY TIMELINE */}
 
-        {customer.activities?.length > 0 ? (
+      <section className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex items-center gap-2">
+          <Clock size={19} className="text-[var(--primary)]" />
+
+          <h2 className="text-lg font-bold text-[var(--heading)]">
+            Activity Timeline
+          </h2>
+        </div>
+
+        {customer.activities?.length ? (
           <div className="space-y-5">
             {customer.activities.map((activity, index) => (
-              <div key={`${activity.title}-${index}`} className="flex gap-3">
-                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--light-beige)] text-[var(--primary)]">
-                  <Clock size={16} />
+              <div key={activity.id || index} className="flex gap-3">
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--light-beige)]">
+                  <Clock size={16} className="text-[var(--primary)]" />
                 </div>
-                <div>
+
+                <div className="min-w-0 flex-1 border-b border-[var(--border)] pb-4 last:border-0">
                   <p className="text-sm font-semibold text-[var(--heading)]">
-                    {activity.title}
+                    {activity.title || activity.action || "Activity"}
                   </p>
+
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                    {activity.description}
+                    {activity.description || activity.note || ""}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {formatDate(activity.date)}
+
+                  <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                    {formatDate(activity.date || activity.createdAt)}
                   </p>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="py-5 text-center text-sm text-[var(--text-secondary)]">
             No activity recorded yet.
           </p>
         )}
       </section>
 
-      {/* Customer Notes */}
+      {/* CUSTOMER NOTES */}
+
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-2">
           <FileText size={19} className="text-[var(--primary)]" />
+
           <h2 className="text-lg font-bold text-[var(--heading)]">
             Customer Notes
           </h2>
         </div>
+
         <p className="whitespace-pre-wrap text-sm leading-7 text-[var(--text-secondary)]">
           {customer.notes || "No notes available for this customer."}
         </p>
@@ -424,4 +781,3 @@ export default function CustomerDetailsPage() {
     </main>
   );
 }
-

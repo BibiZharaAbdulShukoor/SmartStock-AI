@@ -57,6 +57,53 @@ export default function RentalsPage() {
     }
   });
 
+  // Keep page data synchronized when ReservationForm adds/edits a reservation.
+  useEffect(() => {
+    const syncRentals = () => {
+      try {
+        const saved = localStorage.getItem(RENTALS_KEY);
+        if (saved !== null) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setRows(parsed);
+        }
+      } catch (error) {
+        console.error("Error syncing rentals:", error);
+      }
+    };
+    window.addEventListener("smartstock:data-updated", syncRentals);
+    window.addEventListener("storage", syncRentals);
+    return () => {
+      window.removeEventListener("smartstock:data-updated", syncRentals);
+      window.removeEventListener("storage", syncRentals);
+    };
+  }, []);
+
+  const metrics = useMemo(() => {
+    const activeStatuses = ["Active", "Confirmed"];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const inNext30Days = new Date(today);
+    inNext30Days.setDate(inNext30Days.getDate() + 30);
+    const validRows = rows.filter(
+      (r) => !["Cancelled", "Canceled"].includes(r.status),
+    );
+    const upcomingReturns = validRows.filter((r) => {
+      if (!r.returnDate || ["Returned", "Completed"].includes(r.status))
+        return false;
+      const date = new Date(`${r.returnDate}T00:00:00`);
+      return (
+        !Number.isNaN(date.getTime()) && date >= today && date <= inNext30Days
+      );
+    }).length;
+    return {
+      totalReservations: rows.length,
+      activeRentals: rows.filter((r) => activeStatuses.includes(r.status))
+        .length,
+      upcomingReturns,
+      totalRevenue: validRows.reduce((sum, r) => sum + (Number(r.fee) || 0), 0),
+    };
+  }, [rows]);
+
   // =====================================================
   // PAGE STATES
   // =====================================================
@@ -64,8 +111,10 @@ export default function RentalsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All Status");
   const [sort, setSort] = useState("Newest First");
+
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(5);
+
   const [selected, setSelected] = useState([]);
   const [modal, setModal] = useState(null);
 
@@ -128,6 +177,7 @@ export default function RentalsPage() {
 
         if (!sentReminders.current.has(key)) {
           sentReminders.current.add(key);
+
           saveReminderHistory();
 
           addNotification({
@@ -148,6 +198,7 @@ export default function RentalsPage() {
 
         if (!sentReminders.current.has(key)) {
           sentReminders.current.add(key);
+
           saveReminderHistory();
 
           addNotification({
@@ -254,10 +305,12 @@ export default function RentalsPage() {
     });
 
     const url = URL.createObjectURL(blob);
+
     const link = document.createElement("a");
 
     link.href = url;
     link.download = "smartstock-rentals.csv";
+
     link.click();
 
     URL.revokeObjectURL(url);
@@ -268,14 +321,14 @@ export default function RentalsPage() {
   // =====================================================
 
   const confirm = (values = {}) => {
-    if (!modal?.rental) return;
+    const rental =
+      rows.find((r) => String(r.id) === String(values.rentalId)) ||
+      modal?.rental;
+    if (!rental) return;
 
-    const rental = modal.rental;
-
-    // Cancel rental
+    // Cancel rental (table action uses its own rental reference)
     if (modal.kind === "cancel") {
       setRows((old) => old.filter((r) => r.id !== rental.id));
-
       setSelected((old) => old.filter((id) => id !== rental.id));
 
       addNotification({
@@ -288,73 +341,72 @@ export default function RentalsPage() {
         icon: "calendar-x",
       });
 
-      // Remove its reminder history
       sentReminders.current.forEach((key) => {
-        if (key.includes(`-${rental.id}-`)) {
-          sentReminders.current.delete(key);
-        }
+        if (key.includes(`-${rental.id}-`)) sentReminders.current.delete(key);
       });
-
       saveReminderHistory();
-
       setModal(null);
       return;
     }
 
     const { date, condition, notes } = values;
+    if (!date) return;
 
-    // Update rental
+    const startDateValue =
+      rental.pickupDate || rental.reservationDate || rental.startDate;
+    const duration = (() => {
+      if (!startDateValue || !date) return rental.duration;
+      const start = new Date(`${startDateValue}T00:00:00`);
+      const end = new Date(`${date}T00:00:00`);
+      const days = Math.ceil((end.getTime() - start.getTime()) / 86400000);
+      return Number.isFinite(days) ? Math.max(1, days) : rental.duration;
+    })();
+
     setRows((old) =>
       old.map((r) => {
-        if (r.id !== rental.id) return r;
-
+        if (String(r.id) !== String(rental.id)) return r;
         if (modal.kind === "return") {
           return {
             ...r,
             status: "Returned",
-            returnDate: date || r.returnDate,
+            returnDate: date,
+            duration,
             notes: `${r.notes || ""} ${condition || ""}. ${notes || ""}`.trim(),
           };
         }
-
         return {
           ...r,
-          returnDate: date || r.returnDate,
+          returnDate: date,
+          duration,
           notes: `${r.notes || ""} Extension: ${notes || ""}`.trim(),
         };
       }),
     );
 
-    // Remove old reminders
     sentReminders.current.forEach((key) => {
-      if (key.includes(`-${rental.id}-`)) {
-        sentReminders.current.delete(key);
-      }
+      if (key.includes(`-${rental.id}-`)) sentReminders.current.delete(key);
     });
-
     saveReminderHistory();
 
-    // Returned notification
     if (modal.kind === "return") {
       addNotification({
-        sourceId: `rental-returned-${rental.id}`,
+        sourceId: `rental-returned-${rental.id}-${date}`,
         type: "rental",
         priority: "info",
         title: "Rental Returned",
-        description: `${rental.dress} has been successfully returned by ${rental.customer}.`,
+        description: `${rental.dress} has been successfully returned by ${rental.customer}. Actual return date: ${date}.`,
         target: "/admin/rentals",
         icon: "check-circle",
       });
     }
 
-    // Extended notification
     if (modal.kind === "extend") {
       addNotification({
-        sourceId: `rental-extended-${rental.id}-${date || rental.returnDate}`,
+        sourceId: `rental-extended-${rental.id}-${date}`,
         type: "rental",
         priority: "info",
         title: "Rental Extended",
-        description: `The rental period for ${rental.dress} belonging to ${rental.customer} has been extended.`,
+        description: `The rental period for ${rental.dress} belonging to ${rental.customer} has been extended until ${date}.`,
         target: "/admin/rentals",
         icon: "calendar-clock",
       });
@@ -404,7 +456,22 @@ export default function RentalsPage() {
   // CHOSEN RENTAL
   // =====================================================
 
-  const chosen = rows.find((r) => r.status === "Active") || rows[0];
+  const returnEligibleRentals = rows.filter(
+    (r) =>
+      !["Returned", "Completed", "Cancelled", "Canceled"].includes(r.status),
+  );
+
+  const extendEligibleRentals = rows.filter(
+    (r) =>
+      !["Returned", "Completed", "Cancelled", "Canceled"].includes(r.status),
+  );
+
+  const chosenReturn =
+    returnEligibleRentals.find((r) => r.status === "Active") ||
+    returnEligibleRentals[0];
+  const chosenExtend =
+    extendEligibleRentals.find((r) => r.status === "Active") ||
+    extendEligibleRentals[0];
 
   // =====================================================
   // PAGINATION
@@ -426,41 +493,36 @@ export default function RentalsPage() {
 
   return (
     <div className="space-y-4">
+      {/* Rental Header */}
       <RentalHeader />
 
-      <RentalSummary />
+      {/* Rental Summary */}
+      <RentalSummary metrics={metrics} />
 
-      <RentalCharts
-        onStatus={(value) => {
-          setStatus(value);
-          setPage(1);
-        }}
-      />
-
+      {/* Quick Actions */}
       <QuickActions
         onReturn={() => {
-          if (chosen) {
-            setModal({
-              kind: "return",
-              rental: chosen,
-            });
+          if (chosenReturn) {
+            setModal({ kind: "return", rental: chosenReturn });
           }
         }}
         onExtend={() => {
-          if (chosen) {
-            setModal({
-              kind: "extend",
-              rental: chosen,
-            });
+          if (chosenExtend) {
+            setModal({ kind: "extend", rental: chosenExtend });
           }
         }}
         onExport={() => exportCSV(filtered)}
       />
 
+      {/* =================================================
+          RESERVATIONS & RENTALS TABLE
+      ================================================= */}
+
       <section
         className={`${panel} !bg-[var(--surface)] !backdrop-blur-none overflow-hidden`}
       >
         <div className="space-y-3 p-4">
+          {/* Table Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-serif text-xl font-bold text-[var(--heading)]">
               Reservations &amp; Rentals List
@@ -471,6 +533,7 @@ export default function RentalsPage() {
             </button>
           </div>
 
+          {/* Filters */}
           <RentalFilters
             search={search}
             setSearch={(value) => {
@@ -486,6 +549,7 @@ export default function RentalsPage() {
             setSort={setSort}
           />
 
+          {/* Selected Rentals */}
           {selected.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--light-beige)] p-3 text-sm text-[var(--heading)]">
               <b>{selected.length} selected</b>
@@ -509,6 +573,7 @@ export default function RentalsPage() {
           )}
         </div>
 
+        {/* Rental Table */}
         <RentalTable
           rows={paginatedRows}
           selected={selected}
@@ -521,6 +586,7 @@ export default function RentalsPage() {
           }
         />
 
+        {/* Pagination */}
         <RentalPagination
           page={page}
           setPage={setPage}
@@ -533,9 +599,30 @@ export default function RentalsPage() {
         />
       </section>
 
+      {/* =================================================
+          RENTAL TRENDS & RENTAL STATUS
+          NOW BELOW THE TABLE
+      ================================================= */}
+
+      <RentalCharts
+        rows={rows}
+        onStatus={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+      />
+
+      {/* Rental Modal */}
       <RentalModal
         kind={modal?.kind}
         rental={modal?.rental}
+        rentals={
+          modal?.kind === "return"
+            ? returnEligibleRentals
+            : modal?.kind === "extend"
+              ? extendEligibleRentals
+              : []
+        }
         onClose={() => setModal(null)}
         onConfirm={confirm}
       />

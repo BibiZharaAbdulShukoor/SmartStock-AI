@@ -1,6 +1,6 @@
 import { AlertTriangle, PackageCheck } from "lucide-react";
-import { inventoryData } from "../../data/reportData";
-export default function InventoryPerformance() {
+
+export default function InventoryPerformance({ data = [] }) {
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
       <div className="mb-4 flex items-center gap-2">
@@ -10,7 +10,7 @@ export default function InventoryPerformance() {
         </h2>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        {inventoryData.map((item, i) => (
+        {data.map((item, i) => (
           <div key={item.label}>
             <div className="mb-1 flex justify-between text-sm">
               <span className="text-[var(--heading)]">{item.label}</span>
@@ -29,8 +29,9 @@ export default function InventoryPerformance() {
         ))}
       </div>
       <p className="mt-4 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-        <AlertTriangle size={14} className="text-[var(--primary)]" /> 104
-        dresses need restocking. Sample UI data.
+        <AlertTriangle size={14} className="text-[var(--primary)]" />{" "}
+        {data.find((x) => x.label === "Low Stock")?.count || 0}
+        dresses are low on stock based on current inventory.
       </p>
     </section>
   );
