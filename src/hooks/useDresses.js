@@ -1,20 +1,29 @@
-import { useEffect, useState } from "react";
-import initialDresses from "../data/initialDresses";
-
-const STORAGE_KEY = "smartstock_dresses";
+﻿import { useEffect, useState } from "react";
+import initialDresses from "../data/dresses.json";
+import {
+  DRESSES_KEY,
+  getDresses,
+  saveDresses,
+} from "../services/storage/dressStorage";
 
 export default function useDresses() {
   const [dresses, setDresses] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : initialDresses;
+      const saved = localStorage.getItem(DRESSES_KEY);
+
+      if (saved === null) {
+        return initialDresses;
+      }
+
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? getDresses() : initialDresses;
     } catch {
       return initialDresses;
     }
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(dresses));
+    saveDresses(dresses);
   }, [dresses]);
 
   const addDress = (dress) => {
@@ -23,6 +32,7 @@ export default function useDresses() {
       id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
       createdAt: new Date().toISOString().slice(0, 10),
     };
+
     setDresses((current) => [newDress, ...current]);
     return newDress;
   };
@@ -43,6 +53,7 @@ export default function useDresses() {
 
   const deleteMany = (ids) => {
     const selected = new Set(ids.map(String));
+
     setDresses((current) =>
       current.filter((dress) => !selected.has(String(dress.id)))
     );
