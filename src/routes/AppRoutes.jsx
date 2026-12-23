@@ -24,6 +24,7 @@ import ReturnsPage from "../pages/admin/ReturnsPage";
 
 // Dress Management
 import DressManagement from "../pages/admin/DressManagement";
+import DressesCatalogPage from "../pages/admin/DressesCatalogPage";
 import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
@@ -91,6 +92,7 @@ function AppRoutes() {
 
         {/* Dress Management */}
         <Route path="dresses" element={<DressManagement />} />
+        <Route path="dresses-catalog" element={<DressesCatalogPage />} />
         <Route path="dresses/add" element={<AddDress />} />
         <Route path="dresses/:id/edit" element={<EditDress />} />
         <Route path="dresses/:id" element={<DressDetails />} />
@@ -170,3 +172,4 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+

@@ -45,6 +45,7 @@ export default function DressForm({
   initialValues,
   onSave,
   submitLabel = "Save Dress",
+  backPath = "/admin/dresses",
 }) {
   const [form, setForm] = useState(() => ({
     ...emptyForm,
@@ -113,7 +114,7 @@ export default function DressForm({
 
     try {
       await onSave(values);
-      navigate("/admin/dresses");
+      navigate(backPath);
     } catch (err) {
       console.error("Dress save error:", err);
       setError(err.message || "Unable to save dress. Please try again.");
@@ -143,7 +144,7 @@ export default function DressForm({
           </p>
         </div>
 
-        <Link to="/admin/dresses" className={buttonSecondary}>
+        <Link to={backPath} className={buttonSecondary}>
           <ArrowLeft size={16} />
           Back
         </Link>
@@ -339,7 +340,7 @@ export default function DressForm({
       <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-[var(--border)] pt-5">
         <button
           type="button"
-          onClick={() => navigate("/admin/dresses")}
+          onClick={() => navigate(backPath)}
           className={buttonSecondary}
         >
           Cancel
@@ -353,3 +354,4 @@ export default function DressForm({
     </form>
   );
 }
+

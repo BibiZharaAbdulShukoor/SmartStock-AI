@@ -1,0 +1,80 @@
+[
+  {
+    "id": "101",
+    "name": "Royal Evening Gown",
+    "image": "https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=600",
+    "category": "Evening Dress",
+    "size": "S",
+    "color": "Beige",
+    "price": 180,
+    "quantity": 12,
+    "sku": "DRS-001",
+    "description": "An elegant evening gown with a timeless silhouette.",
+    "createdAt": "2026-11-20"
+  },
+  {
+    "id": "102",
+    "name": "Elegant Party Dress",
+    "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600",
+    "category": "Party Dress",
+    "size": "M",
+    "color": "Red",
+    "price": 150,
+    "quantity": 3,
+    "sku": "DRS-002",
+    "description": "A beautiful red dress for special celebrations.",
+    "createdAt": "2026-11-21"
+  },
+  {
+    "id": "103",
+    "name": "Classic Bridal Gown",
+    "image": "https://images.unsplash.com/photo-1519741497674-611481863552?w=600",
+    "category": "Bridal Dress",
+    "size": "L",
+    "color": "Green",
+    "price": 450,
+    "quantity": 5,
+    "sku": "DRS-003",
+    "description": "A graceful gown for an unforgettable occasion.",
+    "createdAt": "2026-11-22"
+  },
+  {
+    "id": "104",
+    "name": "Lavender Dream Dress",
+    "image": "https://images.unsplash.com/photo-1596205340108-7f7a9c1f8d4b?w=600",
+    "category": "Evening Dress",
+    "size": "M",
+    "color": "Purple",
+    "price": 160,
+    "quantity": 15,
+    "sku": "DRS-004",
+    "description": "A soft lavender dress with an elegant finish.",
+    "createdAt": "2026-11-23"
+  },
+  {
+    "id": "105",
+    "name": "Golden Party Dress",
+    "image": "https://images.unsplash.com/photo-1585487000160-6ebcf65c4a7b?w=600",
+    "category": "Party Dress",
+    "size": "S",
+    "color": "Gold",
+    "price": 220,
+    "quantity": 0,
+    "sku": "DRS-005",
+    "description": "A statement party dress with golden details.",
+    "createdAt": "2026-11-24"
+  },
+  {
+    "id": "106",
+    "name": "White Bridal Gown",
+    "image": "https://images.unsplash.com/photo-1594552072238-b8a33785b261?w=600",
+    "category": "Bridal Dress",
+    "size": "XL",
+    "color": "White",
+    "price": 400,
+    "quantity": 10,
+    "sku": "DRS-006",
+    "description": "A classic white bridal gown.",
+    "createdAt": "2026-11-25"
+  }
+]

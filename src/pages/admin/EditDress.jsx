@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import DressForm from "../../components/dresses/DressForm";
 import useDresses from "../../hooks/useDresses";
 import useNotifications from "../../hooks/useNotifications";
@@ -8,6 +8,8 @@ export default function EditDress() {
   const { dresses, updateDress } = useDresses();
   const { addNotification } = useNotifications();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backPath = location.state?.from === "catalog" ? "/admin/dresses-catalog" : "/admin/dresses";
 
   const dress = dresses.find((item) => String(item.id) === String(id));
 
@@ -39,7 +41,7 @@ export default function EditDress() {
       icon: "shirt",
     });
 
-    navigate("/admin/dresses", { replace: true });
+    navigate(backPath, { replace: true });
   };
 
   return (
@@ -64,8 +66,10 @@ export default function EditDress() {
           initialValues={dress}
           onSave={handleUpdate}
           submitLabel="Update Dress"
+          backPath={backPath}
         />
       </div>
     </main>
   );
 }
+

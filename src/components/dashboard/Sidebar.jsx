@@ -35,6 +35,9 @@ const menuItems = [
     title: "Dresses",
     path: "/admin/dresses",
     icon: Shirt,
+    children: [
+      { title: "Dresses Catalog", path: "/admin/dresses-catalog", icon: PackageSearch },
+    ],
   },
   {
     title: "Inventory",
@@ -109,6 +112,10 @@ function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [dressesOpen, setDressesOpen] = useState(
+    location.pathname.startsWith("/admin/dresses"),
+  );
+
   const [inventoryOpen, setInventoryOpen] = useState(
     location.pathname.startsWith("/admin/inventory"),
   );
@@ -171,15 +178,19 @@ function Sidebar({ isOpen, onClose }) {
                 const isActive = location.pathname.startsWith(item.path);
 
                 const isOpen =
-                  item.title === "Inventory"
-                    ? inventoryOpen
+                  item.title === "Dresses"
+                    ? dressesOpen
+                    : item.title === "Inventory"
+                      ? inventoryOpen
                     : item.title === "Categories"
                       ? categoriesOpen
                       : customersOpen;
 
                 const setOpen =
-                  item.title === "Inventory"
-                    ? setInventoryOpen
+                  item.title === "Dresses"
+                    ? setDressesOpen
+                    : item.title === "Inventory"
+                      ? setInventoryOpen
                     : item.title === "Categories"
                       ? setCategoriesOpen
                       : setCustomersOpen;
@@ -296,6 +307,9 @@ function Sidebar({ isOpen, onClose }) {
 }
 
 export default Sidebar;
+
+
+
 
 
 
