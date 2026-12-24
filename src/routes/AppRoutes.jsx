@@ -67,6 +67,7 @@ import NotificationSettingsPage from "../pages/admin/NotificationSettingsPage";
 
 // Staff Panel Routes
 import { StaffRoutes } from "./StaffRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 function AppRoutes() {
   return (
@@ -78,8 +79,9 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-      {/* Admin Layout */}
-      <Route path="/admin" element={<AdminLayout />}>
+      {/* Admin Routes - Admin and Manager */}
+      <Route element={<ProtectedRoute allowedRoles={["admin", "manager"]} /> }>
+        <Route path="/admin" element={<AdminLayout />}>
         {/* Dashboard */}
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
@@ -147,6 +149,7 @@ function AppRoutes() {
           path="settings"
           element={<Navigate to="/admin/dashboard" replace />}
         />
+        </Route>
       </Route>
 
       {/* Staff Panel */}
@@ -159,3 +162,4 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
+

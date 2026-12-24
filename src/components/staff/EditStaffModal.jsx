@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { X, Pencil } from "lucide-react";
 
 const inputClass =
@@ -79,7 +79,6 @@ export default function EditStaffModal({ staff, onClose, onSave }) {
               onChange={update}
               className={inputClass}
             >
-              <option>Admin</option>
               <option>Manager</option>
               <option>Staff</option>
             </select>
@@ -142,3 +141,4 @@ export default function EditStaffModal({ staff, onClose, onSave }) {
     </div>
   );
 }
+

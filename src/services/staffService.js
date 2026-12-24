@@ -1,4 +1,4 @@
-const STORAGE_KEY = "smartstock_staff_data_v1";
+﻿const STORAGE_KEY = "smartstock_staff_data_v1";
 
 const seedData = {
   staff: {
@@ -217,7 +217,62 @@ export function getStaffData() {
   return read();
 }
 export function getStaffProfile() {
-  return read().staff;
+  const savedProfile = read().staff;
+
+  try {
+    const rawUser =
+      sessionStorage.getItem("smartstock_current_user") ||
+      localStorage.getItem("smartstock_current_user");
+
+    if (!rawUser) return savedProfile;
+
+    const sessionUser = JSON.parse(rawUser);
+    const users = JSON.parse(
+      localStorage.getItem("smartstock_users") || "[]"
+    );
+
+    const account = Array.isArray(users)
+      ? users.find((user) => {
+          const sameId =
+            user.id != null &&
+            sessionUser.id != null &&
+            String(user.id) === String(sessionUser.id);
+
+          const sameEmail =
+            user.email?.toLowerCase() ===
+            sessionUser.email?.toLowerCase();
+
+          return sameId || sameEmail;
+        })
+      : null;
+
+    const currentUser = account || sessionUser;
+    const role = String(currentUser.role || "").toLowerCase();
+
+    return {
+      ...savedProfile,
+      id: currentUser.id || savedProfile.id,
+      name:
+        currentUser.fullName ||
+        currentUser.name ||
+        savedProfile.name,
+      email: currentUser.email || savedProfile.email,
+      role:
+        role === "manager"
+          ? "Manager"
+          : role === "staff"
+            ? "Staff"
+            : savedProfile.role,
+      avatar:
+        currentUser.image ||
+        currentUser.avatar ||
+        savedProfile.avatar,
+      department:
+        currentUser.department || savedProfile.department,
+    };
+  } catch {
+    return savedProfile;
+  }
 }
 export function updateStaffProfile(patch) {
   const d = read();
@@ -233,7 +288,7 @@ export function updateTask(id, patch) {
   d.tasks = d.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x));
   d.activity.unshift({
     id: `A-${Date.now()}`,
-    text: `Task “${d.tasks.find((x) => x.id === id)?.title || id}” updated to ${patch.status || "edited"}.`,
+    text: `Task â€œ${d.tasks.find((x) => x.id === id)?.title || id}â€ updated to ${patch.status || "edited"}.`,
     time: "Just now",
     type: "task",
   });
@@ -333,3 +388,4 @@ export function getSummary() {
 export function resetStaffDemoData() {
   write(structuredClone(seedData));
 }
+
