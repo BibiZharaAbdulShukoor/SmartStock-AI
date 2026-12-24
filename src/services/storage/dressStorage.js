@@ -86,8 +86,32 @@ function getDressIdentifier(dress) {
   return dress?.id ?? dress?._id ?? dress?.dressId ?? null;
 }
 
+import initialDresses from "../../data/initialDresses";
+
 export function getDresses() {
-  return readStorage(DRESSES_KEY);
+  if (!isStorageAvailable()) {
+    return initialDresses;
+  }
+
+  try {
+    const savedData = localStorage.getItem(DRESSES_KEY);
+
+    if (savedData === null) {
+      return initialDresses;
+    }
+
+    const parsedData = JSON.parse(savedData);
+
+    if (!Array.isArray(parsedData)) {
+      console.error("Invalid dresses storage format.");
+      return initialDresses;
+    }
+
+    return parsedData;
+  } catch (error) {
+    console.error("Failed to read dresses:", error);
+    return initialDresses;
+  }
 }
 
 export function saveDresses(dresses) {

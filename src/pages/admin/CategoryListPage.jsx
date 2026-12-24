@@ -64,10 +64,11 @@ export default function CategoryListPage() {
   // =====================================
   // SAVE CATEGORIES TO LOCAL STORAGE
   // =====================================
-
   useEffect(() => {
     try {
       localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+
+      window.dispatchEvent(new Event("smartstock:data-updated"));
     } catch (error) {
       console.error("Error saving categories:", error);
     }

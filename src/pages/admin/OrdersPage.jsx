@@ -1,21 +1,4 @@
-﻿
-/*
-  SmartStock AI - Orders Management Page
-
-  Features:
-  - Dynamic order statistics
-  - Orders overview chart
-  - Orders by status chart
-  - Search, filters and sorting
-  - Bulk order actions
-  - CSV export
-  - Order details modal
-  - Safe order cancellation
-  - Pagination
-  - LocalStorage through useOrders
-*/
-
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -39,23 +22,16 @@ import {
   Truck,
   RotateCcw,
   FileSpreadsheet,
+  Archive,
+  ArchiveRestore,
+  Trash2,
+  AlertTriangle,
+  ArchiveX,
 } from "lucide-react";
-
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 
 import useOrders from "../../hooks/useOrders";
 import useDresses from "../../hooks/useDresses";
+
 import OrderHeader from "../../components/orders/OrderHeader";
 import OrderQuickActions from "../../components/orders/OrderQuickActions";
 import OrderSummary from "../../components/orders/OrderSummary";
@@ -70,43 +46,7 @@ import OrderTable from "../../components/orders/OrderTable";
 import OrderTableRow from "../../components/orders/OrderTableRow";
 
 // --------------------------------------------------
-// Constants
-// --------------------------------------------------
-
-const PAGE_SIZES = [5, 10, 20, 50];
-
-const STATUS_COLORS = {
-  Completed: "#5f8b68",
-  Delivered: "#5f8b68",
-  Pending: "#d6a64b",
-  Confirmed: "#829b83",
-  Processing: "#718b9c",
-  Shipped: "#7897aa",
-  Cancelled: "#c47777",
-  Returned: "#9a83ad",
-};
-
-const ORDER_STATUSES = [
-  "Pending",
-  "Confirmed",
-  "Processing",
-  "Shipped",
-  "Delivered",
-  "Completed",
-  "Cancelled",
-  "Returned",
-];
-
-const PAYMENT_STATUSES = [
-  "Pending",
-  "Paid",
-  "Partial",
-  "Failed",
-  "Refunded",
-];
-
-// --------------------------------------------------
-// Helper Functions
+// Helpers
 // --------------------------------------------------
 
 const currency = (amount = 0) =>
@@ -132,67 +72,47 @@ const formatDate = (date) => {
 
 const getStatusClass = (status = "") => {
   const styles = {
-    Completed: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Delivered: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Pending: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-    Confirmed: "bg-lime-100 text-lime-800 dark:bg-lime-900/30 dark:text-lime-300",
-    Processing: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
+    Completed:
+      "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
+    Delivered:
+      "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
+    Pending:
+      "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+    Confirmed:
+      "bg-lime-100 text-lime-800 dark:bg-lime-900/30 dark:text-lime-300",
+    Processing:
+      "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
     Shipped: "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
     Cancelled: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    Returned: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
+    Returned:
+      "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
   };
 
-  return styles[status] || "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200";
+  return (
+    styles[status] ||
+    "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+  );
 };
 
 const getPaymentClass = (status = "") => {
   const styles = {
     Paid: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    Pending: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+    Pending:
+      "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
     Partial: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
     Failed: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    Refunded: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
+    Refunded:
+      "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
   };
 
-  return styles[status] || "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200";
+  return (
+    styles[status] ||
+    "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+  );
 };
 
 // --------------------------------------------------
-// Reusable Summary Card
-// --------------------------------------------------
-
-function SummaryCard({ title, value, description, icon: Icon, trend }) {
-  return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-[var(--text-secondary)]">{title}</p>
-
-          <h3 className="mt-2 text-2xl font-bold text-[var(--heading)]">
-            {value}
-          </h3>
-
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            {description}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-[var(--light-beige)] p-3 text-[var(--primary)]">
-          <Icon size={22} />
-        </div>
-      </div>
-
-      {trend && (
-        <p className="mt-3 text-xs font-medium text-[var(--primary)]">
-          {trend}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// --------------------------------------------------
-// Reusable Status Badge
+// Status Badge
 // --------------------------------------------------
 
 function StatusBadge({ status, payment = false }) {
@@ -208,6 +128,162 @@ function StatusBadge({ status, payment = false }) {
 }
 
 // --------------------------------------------------
+// Archive Confirmation Modal
+// --------------------------------------------------
+
+function ArchiveConfirmModal({ order, onConfirm, onClose }) {
+  if (!order) return null;
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+              <Archive size={22} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--heading)]">
+                Archive Order?
+              </h2>
+
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                Move this cancelled order to archive.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--background)]"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="mt-5 rounded-xl bg-[var(--background)] p-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            Order Reference
+          </p>
+
+          <p className="mt-1 font-semibold text-[var(--heading)]">
+            {order.orderNumber || order.id}
+          </p>
+
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            Customer: {order.customerName || "Not specified"}
+          </p>
+        </div>
+
+        <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
+          This order will disappear from the active orders list, but all its
+          information and history will remain محفوظ.
+        </p>
+
+        <div className="mt-6 flex justify-end gap-3 border-t border-[var(--border)] pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--heading)] hover:bg-[var(--background)]"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onConfirm(order.id)}
+            className="flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700"
+          >
+            <Archive size={16} />
+            Archive Order
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --------------------------------------------------
+// Permanent Delete Confirmation Modal
+// --------------------------------------------------
+
+function DeleteConfirmModal({ order, onConfirm, onClose }) {
+  if (!order) return null;
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+              <AlertTriangle size={22} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--heading)]">
+                Permanently Delete?
+              </h2>
+
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--background)]"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="mt-5 rounded-xl bg-red-500/5 p-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            Order Reference
+          </p>
+
+          <p className="mt-1 font-semibold text-[var(--heading)]">
+            {order.orderNumber || order.id}
+          </p>
+
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            Customer: {order.customerName || "Not specified"}
+          </p>
+        </div>
+
+        <p className="mt-4 text-sm leading-6 text-red-600">
+          Are you sure? All order information and history will be permanently
+          deleted from LocalStorage.
+        </p>
+
+        <div className="mt-6 flex justify-end gap-3 border-t border-[var(--border)] pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--heading)] hover:bg-[var(--background)]"
+          >
+            Keep Order
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onConfirm(order.id)}
+            className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+          >
+            <Trash2 size={16} />
+            Delete Permanently
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --------------------------------------------------
 // Main Orders Page
 // --------------------------------------------------
 
@@ -219,10 +295,14 @@ export default function OrdersPage() {
     statistics = {},
     cancelOrder,
     changeOrderStatus,
+    archiveOrder,
+    restoreOrder,
+    removeOrder,
   } = useOrders();
+
   const { dresses = [] } = useDresses();
 
-  // Search and filter states
+  // Search and filters
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [paymentFilter, setPaymentFilter] = useState("All");
@@ -235,23 +315,44 @@ export default function OrdersPage() {
   const [methodFilter, setMethodFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
 
-  // Pagination states
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Selection and modal states
+  // Selection
   const [selectedOrders, setSelectedOrders] = useState([]);
+
+  // Modals
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [archiveTarget, setArchiveTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  // Page tab
+  const [activeTab, setActiveTab] = useState("active");
 
   // Chart period
   const [chartPeriod, setChartPeriod] = useState("30");
 
+  // Separate active and archived orders
+  const activeOrders = useMemo(
+    () => orders.filter((order) => !order.isArchived),
+    [orders],
+  );
+
+  const archivedOrders = useMemo(
+    () => orders.filter((order) => order.isArchived === true),
+    [orders],
+  );
+
+  const displayedOrders =
+    activeTab === "archived" ? archivedOrders : activeOrders;
+
   // ------------------------------------------------
-  // Filter and search orders
+  // Filter and Search
   // ------------------------------------------------
 
   const filteredOrders = useMemo(() => {
-    let result = [...orders];
+    let result = [...displayedOrders];
 
     const query = search.trim().toLowerCase();
 
@@ -262,51 +363,91 @@ export default function OrdersPage() {
           .join(" ");
 
         return (
-          String(order.orderNumber || order.id || "").toLowerCase().includes(query) ||
-          String(order.customerName || "").toLowerCase().includes(query) ||
-          String(order.customerEmail || "").toLowerCase().includes(query) ||
-          String(order.customerPhone || "").toLowerCase().includes(query) ||
+          String(order.orderNumber || order.id || "")
+            .toLowerCase()
+            .includes(query) ||
+          String(order.customerName || "")
+            .toLowerCase()
+            .includes(query) ||
+          String(order.customerEmail || "")
+            .toLowerCase()
+            .includes(query) ||
+          String(order.customerPhone || "")
+            .toLowerCase()
+            .includes(query) ||
           items.toLowerCase().includes(query)
         );
       });
     }
 
     if (statusFilter !== "All") {
-      result = result.filter(
-        (order) => order.orderStatus === statusFilter
-      );
+      result = result.filter((order) => order.orderStatus === statusFilter);
     }
 
     if (paymentFilter !== "All") {
-      result = result.filter(
-        (order) => order.paymentStatus === paymentFilter
-      );
+      result = result.filter((order) => order.paymentStatus === paymentFilter);
     }
 
     if (dateFrom) {
-      result = result.filter(order => new Date(order.orderDate || order.createdAt) >= new Date(dateFrom + "T00:00:00"));
+      result = result.filter(
+        (order) =>
+          new Date(order.orderDate || order.createdAt) >=
+          new Date(dateFrom + "T00:00:00"),
+      );
     }
+
     if (dateTo) {
-      result = result.filter(order => new Date(order.orderDate || order.createdAt) <= new Date(dateTo + "T23:59:59"));
+      result = result.filter(
+        (order) =>
+          new Date(order.orderDate || order.createdAt) <=
+          new Date(dateTo + "T23:59:59"),
+      );
     }
-    if (customerFilter !== "All") result = result.filter(order => order.customerName === customerFilter);
-    if (categoryFilter !== "All") result = result.filter(order => (order.items || []).some(item => item.category === categoryFilter || item.dressCategory === categoryFilter));
-    if (minAmount !== "") result = result.filter(order => Number(order.total || 0) >= Number(minAmount));
-    if (maxAmount !== "") result = result.filter(order => Number(order.total || 0) <= Number(maxAmount));
-    if (methodFilter !== "All") result = result.filter(order => order.paymentMethod === methodFilter);
-    if (dateFrom) result = result.filter(order => new Date(order.orderDate || order.createdAt) >= new Date(dateFrom + "T00:00:00"));
-    if (dateTo) result = result.filter(order => new Date(order.orderDate || order.createdAt) <= new Date(dateTo + "T23:59:59"));
-    if (customerFilter !== "All") result = result.filter(order => order.customerName === customerFilter);
-    if (categoryFilter !== "All") result = result.filter(order => (order.items || []).some(item => item.category === categoryFilter || item.dressCategory === categoryFilter || dresses.find(d => String(d.id) === String(item.dressId))?.category === categoryFilter));
-    if (minAmount !== "") result = result.filter(order => Number(order.total || 0) >= Number(minAmount));
-    if (maxAmount !== "") result = result.filter(order => Number(order.total || 0) <= Number(maxAmount));
-    if (methodFilter !== "All") result = result.filter(order => order.paymentMethod === methodFilter);
+
+    if (customerFilter !== "All") {
+      result = result.filter((order) => order.customerName === customerFilter);
+    }
+
+    if (categoryFilter !== "All") {
+      result = result.filter((order) =>
+        (order.items || []).some((item) => {
+          const dress = dresses.find(
+            (d) => String(d.id) === String(item.dressId),
+          );
+
+          return (
+            item.category === categoryFilter ||
+            item.dressCategory === categoryFilter ||
+            dress?.category === categoryFilter
+          );
+        }),
+      );
+    }
+
+    if (minAmount !== "") {
+      result = result.filter(
+        (order) => Number(order.total || 0) >= Number(minAmount),
+      );
+    }
+
+    if (maxAmount !== "") {
+      result = result.filter(
+        (order) => Number(order.total || 0) <= Number(maxAmount),
+      );
+    }
+
+    if (methodFilter !== "All") {
+      result = result.filter((order) => order.paymentMethod === methodFilter);
+    }
+
     // Sorting
     result.sort((a, b) => {
       switch (sortBy) {
         case "oldest":
-          return new Date(a.orderDate || a.createdAt) -
-            new Date(b.orderDate || b.createdAt);
+          return (
+            new Date(a.orderDate || a.createdAt) -
+            new Date(b.orderDate || b.createdAt)
+          );
 
         case "highest":
           return Number(b.total || 0) - Number(a.total || 0);
@@ -322,32 +463,45 @@ export default function OrdersPage() {
 
         case "newest":
         default:
-          return new Date(b.orderDate || b.createdAt) -
-            new Date(a.orderDate || a.createdAt);
+          return (
+            new Date(b.orderDate || b.createdAt) -
+            new Date(a.orderDate || a.createdAt)
+          );
       }
     });
 
     return result;
-  }, [orders, search, statusFilter, paymentFilter, dateFrom, dateTo, customerFilter, categoryFilter, minAmount, maxAmount, methodFilter, sortBy]);
+  }, [
+    displayedOrders,
+    search,
+    statusFilter,
+    paymentFilter,
+    dateFrom,
+    dateTo,
+    customerFilter,
+    categoryFilter,
+    minAmount,
+    maxAmount,
+    methodFilter,
+    sortBy,
+    dresses,
+  ]);
 
   // ------------------------------------------------
   // Pagination
   // ------------------------------------------------
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredOrders.length / pageSize)
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
 
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedOrders = filteredOrders.slice(
     (safeCurrentPage - 1) * pageSize,
-    safeCurrentPage * pageSize
+    safeCurrentPage * pageSize,
   );
 
   // ------------------------------------------------
-  // Chart data
+  // Chart Data
   // ------------------------------------------------
 
   const overviewData = useMemo(() => {
@@ -364,7 +518,9 @@ export default function OrdersPage() {
         date: date.toISOString().slice(0, 10),
         label:
           days === 7
-            ? date.toLocaleDateString("en-US", { weekday: "short" })
+            ? date.toLocaleDateString("en-US", {
+                weekday: "short",
+              })
             : date.toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
@@ -374,12 +530,13 @@ export default function OrdersPage() {
       });
     }
 
-    orders.forEach((order) => {
+    activeOrders.forEach((order) => {
       const orderDate = new Date(order.orderDate || order.createdAt);
 
       if (Number.isNaN(orderDate.getTime())) return;
 
       const dateKey = orderDate.toISOString().slice(0, 10);
+
       const bucket = buckets.find((item) => item.date === dateKey);
 
       if (bucket) {
@@ -392,55 +549,22 @@ export default function OrdersPage() {
     });
 
     return buckets;
-  }, [orders, chartPeriod]);
-
-  const statusChartData = useMemo(() => {
-    const counts = {};
-
-    orders.forEach((order) => {
-      const status = order.orderStatus || "Pending";
-      counts[status] = (counts[status] || 0) + 1;
-    });
-
-    return Object.entries(counts).map(([name, value]) => ({
-      name,
-      value,
-      color: STATUS_COLORS[name] || "#9ca3af",
-    }));
-  }, [orders]);
+  }, [activeOrders, chartPeriod]);
 
   // ------------------------------------------------
-  // Selection handlers
+  // Selection
   // ------------------------------------------------
 
   const toggleOrderSelection = (id) => {
     setSelectedOrders((previous) =>
       previous.includes(id)
         ? previous.filter((item) => item !== id)
-        : [...previous, id]
+        : [...previous, id],
     );
-  };
-
-  const toggleSelectAll = () => {
-    const pageIds = paginatedOrders.map((order) => order.id);
-
-    const allSelected = pageIds.every((id) =>
-      selectedOrders.includes(id)
-    );
-
-    if (allSelected) {
-      setSelectedOrders((previous) =>
-        previous.filter((id) => !pageIds.includes(id))
-      );
-    } else {
-      setSelectedOrders((previous) => [
-        ...new Set([...previous, ...pageIds]),
-      ]);
-    }
   };
 
   // ------------------------------------------------
-  // Bulk actions
+  // Bulk Actions
   // ------------------------------------------------
 
   const handleBulkStatus = (status) => {
@@ -452,6 +576,10 @@ export default function OrdersPage() {
 
     setSelectedOrders([]);
   };
+
+  // ------------------------------------------------
+  // CSV Export
+  // ------------------------------------------------
 
   const exportOrders = (ordersToExport = filteredOrders) => {
     if (!ordersToExport.length) {
@@ -474,6 +602,7 @@ export default function OrdersPage() {
       "Order Status",
       "Shipping Address",
       "Order Date",
+      "Archived",
     ];
 
     const rows = ordersToExport.map((order) => [
@@ -484,7 +613,7 @@ export default function OrdersPage() {
       (order.items || []).map((item) => item.dressName).join("; "),
       (order.items || []).reduce(
         (sum, item) => sum + Number(item.quantity || 0),
-        0
+        0,
       ),
       order.subtotal,
       order.discount,
@@ -494,10 +623,10 @@ export default function OrdersPage() {
       order.orderStatus,
       order.shippingAddress,
       formatDate(order.orderDate || order.createdAt),
+      order.isArchived ? "Yes" : "No",
     ]);
 
-    const escapeCSV = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const escapeCSV = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
     const csvContent = [
       headers.map(escapeCSV).join(","),
@@ -512,30 +641,81 @@ export default function OrdersPage() {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "smartstock-orders.csv";
+    link.download =
+      activeTab === "archived"
+        ? "smartstock-archived-orders.csv"
+        : "smartstock-orders.csv";
+
     link.click();
 
     URL.revokeObjectURL(url);
   };
 
   // ------------------------------------------------
-  // Cancel order
+  // Cancellation
   // ------------------------------------------------
 
   const confirmCancellation = (orderId) => {
     if (!orderId) return;
 
-    // Soft cancellation: the order remains in LocalStorage.
-    cancelOrder(orderId);
+    const success = cancelOrder(orderId);
 
-    setCancelTarget(null);
-    setSelectedOrders((previous) =>
-      previous.filter((id) => id !== orderId)
-    );
+    if (success) {
+      setCancelTarget(null);
+
+      setSelectedOrders((previous) => previous.filter((id) => id !== orderId));
+    }
   };
 
   // ------------------------------------------------
-  // Reset filters
+  // Archive
+  // ------------------------------------------------
+
+  const confirmArchive = (orderId) => {
+    if (!orderId) return;
+
+    const success = archiveOrder(orderId);
+
+    if (success) {
+      setArchiveTarget(null);
+
+      setSelectedOrders((previous) => previous.filter((id) => id !== orderId));
+    } else {
+      window.alert("Only cancelled orders can be archived.");
+    }
+  };
+
+  // ------------------------------------------------
+  // Restore
+  // ------------------------------------------------
+
+  const handleRestore = (order) => {
+    if (!order) return;
+
+    const success = restoreOrder(order.id);
+
+    if (success) {
+      window.alert("Order restored successfully.");
+    }
+  };
+
+  // ------------------------------------------------
+  // Permanent Delete
+  // ------------------------------------------------
+
+  const confirmPermanentDelete = (orderId) => {
+    if (!orderId) return;
+
+    const success = removeOrder(orderId);
+
+    if (success) {
+      setDeleteTarget(null);
+      window.alert("Order permanently deleted.");
+    }
+  };
+
+  // ------------------------------------------------
+  // Reset Filters
   // ------------------------------------------------
 
   const resetFilters = () => {
@@ -551,6 +731,18 @@ export default function OrdersPage() {
     setMethodFilter("All");
     setSortBy("newest");
     setCurrentPage(1);
+    setSelectedOrders([]);
+  };
+
+  // ------------------------------------------------
+  // Change Tab
+  // ------------------------------------------------
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+    setSelectedOrders([]);
+    resetFilters();
   };
 
   // ------------------------------------------------
@@ -562,47 +754,127 @@ export default function OrdersPage() {
       {/* Page Header */}
       <OrderHeader onExport={exportOrders} />
 
-
-      {/* ------------------------------------------ */}
       {/* Summary Cards */}
-      <OrderSummary statistics={statistics} />
+      {activeTab === "active" && <OrderSummary statistics={statistics} />}
 
       {/* Charts */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <OrderOverview orders={orders} />
+      {activeTab === "active" && (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <div className="xl:col-span-2">
+            <OrderOverview orders={activeOrders} />
+          </div>
+
+          <div>
+            <OrderStatusChart
+              orders={activeOrders}
+              onStatusSelect={(status) => {
+                setStatusFilter(status);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions */}
+      {activeTab === "active" && (
+        <OrderQuickActions
+          onViewAll={() => navigate("/admin/orders/all")}
+          onTrackOrder={() => {
+            const orderNumber = window.prompt("Enter Order ID to search:");
+
+            if (orderNumber) {
+              setSearch(orderNumber);
+              setCurrentPage(1);
+            }
+          }}
+          onManageReturns={() => navigate("/admin/orders/returns")}
+          onDownloadReport={exportOrders}
+        />
+      )}
+
+      {/* Active / Archived Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div>
+          <h2 className="text-lg font-bold text-[var(--heading)]">
+            Order Management
+          </h2>
+
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Manage your orders and archived records.
+          </p>
         </div>
 
-        <div>
-          <OrderStatusChart
-            orders={orders}
-            onStatusSelect={(status) => {
-              setStatusFilter(status);
-              setCurrentPage(1);
-            }}
-          />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => handleTabChange("active")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              activeTab === "active"
+                ? "bg-[var(--primary)] text-white"
+                : "border border-[var(--border)] text-[var(--heading)] hover:bg-[var(--background)]"
+            }`}
+          >
+            <ShoppingBag size={17} />
+            Active Orders
+            <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">
+              {activeOrders.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange("archived")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              activeTab === "archived"
+                ? "bg-[var(--primary)] text-white"
+                : "border border-[var(--border)] text-[var(--heading)] hover:bg-[var(--background)]"
+            }`}
+          >
+            <Archive size={17} />
+            Archived Orders
+            <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">
+              {archivedOrders.length}
+            </span>
+          </button>
         </div>
       </div>
-      {/* Quick Actions */}
-      <OrderQuickActions
-        onViewAll={() => navigate("/admin/orders/all")}
-        onTrackOrder={() => {
-          const orderNumber = window.prompt("Enter Order ID to search:");
-          if (orderNumber) {
-            setSearch(orderNumber);
-            setCurrentPage(1);
-          }
-        }}
-        onManageReturns={() => navigate("/admin/orders/returns")}
-        onDownloadReport={exportOrders}
-      />
 
-
-      {/* ------------------------------------------ */}
       {/* Orders Table */}
-      {/* ------------------------------------------ */}
-
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+        {/* Table Heading */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-[var(--light-beige)] p-2.5 text-[var(--primary)]">
+              {activeTab === "active" ? (
+                <ShoppingBag size={21} />
+              ) : (
+                <Archive size={21} />
+              )}
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-[var(--heading)]">
+                {activeTab === "active"
+                  ? "All Active Orders"
+                  : "Archived Orders"}
+              </h3>
+
+              <p className="text-xs text-[var(--text-secondary)]">
+                {filteredOrders.length} orders found
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => exportOrders()}
+            className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--heading)] transition hover:bg-[var(--background)]"
+          >
+            <Download size={17} />
+            Export CSV
+          </button>
+        </div>
 
         {/* Search and Filters */}
         <div className="space-y-4 border-b border-[var(--border)] p-4">
@@ -623,21 +895,52 @@ export default function OrdersPage() {
               setCurrentPage(1);
             }}
             dateFrom={dateFrom}
-            onDateFromChange={value => { setDateFrom(value); setCurrentPage(1); }}
+            onDateFromChange={(value) => {
+              setDateFrom(value);
+              setCurrentPage(1);
+            }}
             dateTo={dateTo}
-            onDateToChange={value => { setDateTo(value); setCurrentPage(1); }}
+            onDateToChange={(value) => {
+              setDateTo(value);
+              setCurrentPage(1);
+            }}
             customerFilter={customerFilter}
-            onCustomerChange={value => { setCustomerFilter(value); setCurrentPage(1); }}
-            customers={[...new Set(orders.map(order => order.customerName).filter(Boolean))].sort()}
+            onCustomerChange={(value) => {
+              setCustomerFilter(value);
+              setCurrentPage(1);
+            }}
+            customers={[
+              ...new Set(
+                displayedOrders
+                  .map((order) => order.customerName)
+                  .filter(Boolean),
+              ),
+            ].sort()}
             categoryFilter={categoryFilter}
-            onCategoryChange={value => { setCategoryFilter(value); setCurrentPage(1); }}
-            categories={[...new Set(dresses.map(dress => dress.category).filter(Boolean))].sort()}
+            onCategoryChange={(value) => {
+              setCategoryFilter(value);
+              setCurrentPage(1);
+            }}
+            categories={[
+              ...new Set(
+                dresses.map((dress) => dress.category).filter(Boolean),
+              ),
+            ].sort()}
             minAmount={minAmount}
-            onMinAmountChange={value => { setMinAmount(value); setCurrentPage(1); }}
+            onMinAmountChange={(value) => {
+              setMinAmount(value);
+              setCurrentPage(1);
+            }}
             maxAmount={maxAmount}
-            onMaxAmountChange={value => { setMaxAmount(value); setCurrentPage(1); }}
+            onMaxAmountChange={(value) => {
+              setMaxAmount(value);
+              setCurrentPage(1);
+            }}
             methodFilter={methodFilter}
-            onMethodChange={value => { setMethodFilter(value); setCurrentPage(1); }}
+            onMethodChange={(value) => {
+              setMethodFilter(value);
+              setCurrentPage(1);
+            }}
             onReset={resetFilters}
           />
 
@@ -649,68 +952,193 @@ export default function OrdersPage() {
             }}
           />
         </div>
-        {/* Bulk Actions */}
-        <div className="border-b border-[var(--border)] p-4">
-          <BulkOrderActions
-            selectedCount={selectedOrders.length}
-            onConfirmSelected={() => handleBulkStatus("Confirmed")}
-            onMarkProcessing={() => handleBulkStatus("Processing")}
-            onExportSelected={() => {
-              const selected = orders.filter((order) =>
-                selectedOrders.includes(order.id)
-              );
-              exportOrders(selected);
-            }}
-            onCancelSelected={() => {
-              const selected = orders.filter((order) =>
-                selectedOrders.includes(order.id)
-              );
 
-              const confirmed = window.confirm(
-                `Cancel ${selected.length} selected order(s)?`
-              );
+        {/* Bulk Actions - Active Only */}
+        {activeTab === "active" && (
+          <div className="border-b border-[var(--border)] p-4">
+            <BulkOrderActions
+              selectedCount={selectedOrders.length}
+              onConfirmSelected={() => handleBulkStatus("Confirmed")}
+              onMarkProcessing={() => handleBulkStatus("Processing")}
+              onExportSelected={() => {
+                const selected = activeOrders.filter((order) =>
+                  selectedOrders.includes(order.id),
+                );
 
-              if (confirmed) {
-                selected.forEach((order) => cancelOrder(order.id));
-                setSelectedOrders([]);
-              }
+                exportOrders(selected);
+              }}
+              onCancelSelected={() => {
+                const selected = activeOrders.filter((order) =>
+                  selectedOrders.includes(order.id),
+                );
+
+                const confirmed = window.confirm(
+                  `Cancel ${selected.length} selected order(s)?`,
+                );
+
+                if (confirmed) {
+                  selected.forEach((order) => cancelOrder(order.id));
+
+                  setSelectedOrders([]);
+                }
+              }}
+              onClearSelection={() => setSelectedOrders([])}
+            />
+          </div>
+        )}
+
+        {/* Active Orders Table */}
+        {activeTab === "active" && (
+          <OrderTable
+            orders={paginatedOrders}
+            selectedOrders={selectedOrders}
+            onSelectOrder={toggleOrderSelection}
+            onSelectAll={(checked) => {
+              const pageIds = paginatedOrders.map((order) => order.id);
+
+              setSelectedOrders((previous) =>
+                checked
+                  ? [...new Set([...previous, ...pageIds])]
+                  : previous.filter((id) => !pageIds.includes(id)),
+              );
             }}
-            onClearSelection={() => setSelectedOrders([])}
+            onView={(order) => navigate(`/admin/orders/${order.id}`)}
+            onEdit={(order) => navigate(`/admin/orders/${order.id}/edit`)}
+            onCancel={(order) => setCancelTarget(order)}
+            onArchive={(order) => setArchiveTarget(order)}
+            onSort={(field) => {
+              const sortMap = {
+                orderNumber: "newest",
+                customerName: "customer-az",
+                orderDate: sortBy === "newest" ? "oldest" : "newest",
+                total: sortBy === "highest" ? "lowest" : "highest",
+              };
+
+              setSortBy(sortMap[field] || "newest");
+              setCurrentPage(1);
+            }}
+            sortField={sortBy}
+            sortDirection="asc"
+            rowComponent={OrderTableRow}
           />
-        </div>
-        {/* Reusable Orders Table */}
-        <OrderTable
-          orders={paginatedOrders}
-          selectedOrders={selectedOrders}
-          onSelectOrder={toggleOrderSelection}
-          onSelectAll={(checked) => {
-            const pageIds = paginatedOrders.map((order) => order.id);
+        )}
 
-            setSelectedOrders((previous) =>
-              checked
-                ? [...new Set([...previous, ...pageIds])]
-                : previous.filter((id) => !pageIds.includes(id))
-            );
-          }}
-          onView={(order) => navigate(`/admin/orders/${order.id}`)}
-          onEdit={(order) => navigate(`/admin/orders/${order.id}/edit`)}
-          onCancel={(order) => setCancelTarget(order)}
-          onSort={(field) => {
-            const sortMap = {
-              orderNumber: "newest",
-              customerName: "customer-az",
-              orderDate: sortBy === "newest" ? "oldest" : "newest",
-              total: sortBy === "highest" ? "lowest" : "highest",
-            };
+        {/* Archived Orders Table */}
+        {activeTab === "archived" && (
+          <div className="overflow-x-auto">
+            {paginatedOrders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <div className="mb-4 rounded-2xl bg-[var(--background)] p-5 text-[var(--text-secondary)]">
+                  <ArchiveX size={34} />
+                </div>
 
-            setSortBy(sortMap[field] || "newest");
-            setCurrentPage(1);
-          }}
-          sortField={sortBy}
-          sortDirection="asc"
-          rowComponent={OrderTableRow}
-        />
-        {/* ---------------------------------------- */}
+                <h3 className="text-lg font-semibold text-[var(--heading)]">
+                  No Archived Orders
+                </h3>
+
+                <p className="mt-2 max-w-sm text-sm text-[var(--text-secondary)]">
+                  Cancelled orders that you archive will appear here.
+                </p>
+              </div>
+            ) : (
+              <table className="w-full min-w-[950px] text-left text-sm">
+                <thead className="bg-[var(--background)] text-[var(--text-secondary)]">
+                  <tr>
+                    <th className="px-5 py-4 font-semibold">Order</th>
+                    <th className="px-5 py-4 font-semibold">Customer</th>
+                    <th className="px-5 py-4 font-semibold">Order Date</th>
+                    <th className="px-5 py-4 font-semibold">Total</th>
+                    <th className="px-5 py-4 font-semibold">Status</th>
+                    <th className="px-5 py-4 font-semibold">Archived Date</th>
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-[var(--border)]">
+                  {paginatedOrders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="transition hover:bg-[var(--background)]"
+                    >
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-[var(--heading)]">
+                          {order.orderNumber || order.id}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                          {order.id}
+                        </p>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <p className="font-medium text-[var(--heading)]">
+                          {order.customerName || "Unknown"}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                          {order.customerEmail || "—"}
+                        </p>
+                      </td>
+
+                      <td className="px-5 py-4 text-[var(--text-secondary)]">
+                        {formatDate(order.orderDate || order.createdAt)}
+                      </td>
+
+                      <td className="px-5 py-4 font-semibold text-[var(--heading)]">
+                        {currency(order.total)}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <StatusBadge status={order.orderStatus} />
+                      </td>
+
+                      <td className="px-5 py-4 text-[var(--text-secondary)]">
+                        {formatDate(order.archivedAt)}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/admin/orders/${order.id}`)
+                            }
+                            title="View Order"
+                            className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                          >
+                            <Eye size={17} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRestore(order)}
+                            title="Restore Order"
+                            className="rounded-lg p-2 text-green-600 transition hover:bg-green-50 dark:hover:bg-green-900/20"
+                          >
+                            <ArchiveRestore size={17} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(order)}
+                            title="Permanently Delete"
+                            className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 dark:hover:bg-red-900/20"
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* Pagination */}
         <OrderPagination
           currentPage={safeCurrentPage}
           totalPages={totalPages}
@@ -723,31 +1151,28 @@ export default function OrdersPage() {
           }}
         />
       </div>
-      {/* Order Details Modal */}
-      {/* ------------------------------------------ */}
 
-      {/* ------------------------------------------ */}
+      {/* Cancel Modal */}
       <CancelOrderModal
         isOpen={Boolean(cancelTarget)}
         order={cancelTarget}
         onConfirm={confirmCancellation}
         onClose={() => setCancelTarget(null)}
       />
+
+      {/* Archive Modal */}
+      <ArchiveConfirmModal
+        order={archiveTarget}
+        onConfirm={confirmArchive}
+        onClose={() => setArchiveTarget(null)}
+      />
+
+      {/* Permanent Delete Modal */}
+      <DeleteConfirmModal
+        order={deleteTarget}
+        onConfirm={confirmPermanentDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

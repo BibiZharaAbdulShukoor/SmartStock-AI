@@ -30,10 +30,8 @@ export default function StaffNavbar({ onMenu }) {
     <header
       className="fixed left-0 right-0 top-0 z-30 h-[58px] border-b transition-all duration-300 lg:left-[273px]"
       style={{
-        backgroundColor: "color-mix(in srgb, var(--surface) 72%, transparent)",
+        backgroundColor: "var(--surface)",
         borderColor: "var(--border)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
         boxShadow: "var(--shadow)",
       }}
     >

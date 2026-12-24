@@ -57,6 +57,84 @@ const getDressColor = (name = "") => {
 };
 
 // =====================================
+// GET ALL DRESS SIZES
+// =====================================
+
+const getDressSizes = (dress) => {
+  const sizes =
+    dress.sizes ??
+    dress.sizeOptions ??
+    dress.availableSizes ??
+    (dress.size ? [dress.size] : []);
+
+  const normalized = Array.isArray(sizes) ? sizes : [sizes];
+
+  return [
+    ...new Set(
+      normalized
+        .map((item) => {
+          if (typeof item === "string" || typeof item === "number") {
+            return String(item).trim();
+          }
+
+          if (item && typeof item === "object") {
+            return String(
+              item.name ??
+                item.label ??
+                item.value ??
+                item.size ??
+                item.sizeName ??
+                "",
+            ).trim();
+          }
+
+          return "";
+        })
+        .filter(Boolean),
+    ),
+  ];
+};
+
+// =====================================
+// GET ALL DRESS COLORS
+// =====================================
+
+const getDressColors = (dress) => {
+  const colors =
+    dress.colors ??
+    dress.colorOptions ??
+    dress.availableColors ??
+    (dress.color ? [dress.color] : []);
+
+  const normalized = Array.isArray(colors) ? colors : [colors];
+
+  return [
+    ...new Set(
+      normalized
+        .map((item) => {
+          if (typeof item === "string" || typeof item === "number") {
+            return String(item).trim();
+          }
+
+          if (item && typeof item === "object") {
+            return String(
+              item.name ??
+                item.label ??
+                item.value ??
+                item.color ??
+                item.colorName ??
+                "",
+            ).trim();
+          }
+
+          return "";
+        })
+        .filter(Boolean),
+    ),
+  ];
+};
+
+// =====================================
 // STOCK STATUS
 // =====================================
 
@@ -436,6 +514,9 @@ export default function InventoryTable({
 
               const isSelected = selectedIds.includes(String(dress.id));
 
+              const sizes = getDressSizes(dress);
+              const colors = getDressColors(dress);
+
               return (
                 <tr
                   key={dress.id}
@@ -460,7 +541,7 @@ export default function InventoryTable({
                     </button>
                   </td>
 
-                  {/* DRESS INITIALS AND NAME */}
+                  {/* DRESS NAME */}
 
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
@@ -490,14 +571,52 @@ export default function InventoryTable({
                     {dress.category || "—"}
                   </td>
 
-                  {/* SIZE / COLOR */}
+                  {/* ALL SIZES / COLORS */}
 
-                  <td className="px-3 py-3 text-sm text-[var(--heading)]">
-                    <span>{dress.size || "—"}</span>
+                  <td className="px-3 py-3">
+                    <div className="max-w-[220px]">
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+                        Sizes
+                      </p>
 
-                    <span className="mx-1 text-[var(--text-secondary)]">/</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {sizes.length > 0 ? (
+                          sizes.map((size, index) => (
+                            <span
+                              key={`size-${index}`}
+                              className="rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs font-medium text-[var(--heading)]"
+                            >
+                              {size}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            No Size
+                          </span>
+                        )}
+                      </div>
 
-                    <span>{dress.color || "—"}</span>
+                      <p className="mb-1 mt-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+                        Colors
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {colors.length > 0 ? (
+                          colors.map((color, index) => (
+                            <span
+                              key={`color-${index}`}
+                              className="rounded-md bg-[var(--light-beige)] px-2 py-1 text-xs font-medium text-[var(--heading)]"
+                            >
+                              {color}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            No Color
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </td>
 
                   {/* PRICE */}

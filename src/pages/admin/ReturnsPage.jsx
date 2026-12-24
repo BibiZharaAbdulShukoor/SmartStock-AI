@@ -16,10 +16,11 @@ const ReturnsPage = () => {
       orderId: order.id,
       orderNumber: order.orderNumber || order.id,
       customerName: request.customerName || order.customerName,
-      requestDate: request.requestDate || request.requestedAt || request.createdAt,
+      requestDate:
+        request.requestDate || request.requestedAt || request.createdAt,
       refundAmount: request.refundAmount ?? order.total ?? 0,
       total: order.total ?? 0,
-    }))
+    })),
   );
 
   const handleApprove = (requestId) => {
@@ -32,7 +33,9 @@ const ReturnsPage = () => {
     if (!selectedRequest || selectedRequest.id !== requestId) return;
 
     if (refundAmount <= 0 || refundAmount > selectedRequest.total) {
-      alert("Refund amount must be greater than zero and cannot exceed the order total.");
+      alert(
+        "Refund amount must be greater than zero and cannot exceed the order total.",
+      );
       return;
     }
 
@@ -40,7 +43,7 @@ const ReturnsPage = () => {
       selectedRequest.orderId,
       requestId,
       "Approved",
-      refundAmount
+      refundAmount,
     );
 
     if (success) {
@@ -55,12 +58,7 @@ const ReturnsPage = () => {
     const request = requests.find((item) => item.id === requestId);
     if (!request) return;
 
-    const success = reviewReturn(
-      request.orderId,
-      requestId,
-      "Rejected",
-      0
-    );
+    const success = reviewReturn(request.orderId, requestId, "Rejected", 0);
 
     if (success) {
       alert("Return request rejected.");
@@ -70,7 +68,7 @@ const ReturnsPage = () => {
   };
 
   return (
-    <div className="min-h-screen space-y-6 bg-[var(--background)] p-4 sm:p-6">
+    <div className="min-h-screen space-y-6  p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-[var(--light-beige)] p-3">

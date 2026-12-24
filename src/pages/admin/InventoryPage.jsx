@@ -52,7 +52,7 @@ function downloadCSV(filename, headers, rows) {
 
 /*
 |--------------------------------------------------------------------------
-| STOCK STATUS HELPER
+| STOCK STATUS HELPERS
 |--------------------------------------------------------------------------
 */
 
@@ -76,6 +76,84 @@ function getStockPriority(quantity) {
 
 /*
 |--------------------------------------------------------------------------
+| DRESS OPTIONS HELPER
+|--------------------------------------------------------------------------
+*/
+
+function getDressOptions(dress, type) {
+  if (!dress) return [];
+
+  const isSize = type === "size";
+
+  const pluralOptions = isSize
+    ? (dress.sizes ?? dress.sizeOptions ?? dress.availableSizes)
+    : (dress.colors ?? dress.colorOptions ?? dress.availableColors);
+
+  const singularOption = isSize ? dress.size : dress.color;
+
+  const options = Array.isArray(pluralOptions)
+    ? pluralOptions
+    : pluralOptions
+      ? [pluralOptions]
+      : singularOption
+        ? [singularOption]
+        : [];
+
+  return [
+    ...new Set(
+      options
+        .map((option) => {
+          if (typeof option === "object" && option !== null) {
+            return (
+              option.name ||
+              option.label ||
+              option.value ||
+              option.size ||
+              option.color ||
+              option.title ||
+              ""
+            );
+          }
+
+          return String(option ?? "");
+        })
+        .map((option) => String(option).trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/*
+|--------------------------------------------------------------------------
+| OPTIONS DISPLAY
+|--------------------------------------------------------------------------
+*/
+
+function OptionsDisplay({ label, values }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-[var(--text-secondary)]">{label}</p>
+
+      {values.length > 0 ? (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {values.map((value, index) => (
+            <span
+              key={`${value}-${index}`}
+              className="rounded-md bg-[#E9EDE5] px-2 py-1 text-xs font-medium text-[#5F6F5C]"
+            >
+              {value}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-1 font-medium text-[var(--heading)]">N/A</p>
+      )}
+    </div>
+  );
+}
+
+/*
+|--------------------------------------------------------------------------
 | INVENTORY PAGE
 |--------------------------------------------------------------------------
 */
@@ -89,7 +167,6 @@ function InventoryPage() {
     dresses,
     stockHistory,
     summary,
-    categories,
     filters,
     setFilters,
     stockAlerts,
@@ -208,6 +285,9 @@ function InventoryPage() {
 
   const viewValue = Number(viewDress?.price ?? 0) * Math.max(0, viewQuantity);
 
+  const viewSizes = getDressOptions(viewDress, "size");
+  const viewColors = getDressOptions(viewDress, "color");
+
   /*
   |--------------------------------------------------------------------------
   | RENDER
@@ -288,7 +368,7 @@ function InventoryPage() {
       <div id="inventory-stock-alerts">
         <StockAlerts
           stockAlerts={stockAlerts}
-          onAlertClick={(dress) => {
+          onAlertClick={() => {
             navigate("/admin/inventory/stock-details");
           }}
         />
@@ -309,6 +389,8 @@ function InventoryPage() {
       {viewDress && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
           <section className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+            {/* MODAL HEADER */}
+
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <div>
                 <h2 className="text-lg font-semibold text-[var(--heading)]">
@@ -331,6 +413,8 @@ function InventoryPage() {
             </div>
 
             <div className="space-y-5 p-5">
+              {/* DRESS INFORMATION */}
+
               <div className="flex flex-col gap-4 sm:flex-row">
                 {viewDress.image ? (
                   <img
@@ -353,56 +437,58 @@ function InventoryPage() {
                     SKU: {viewDress.sku || "N/A"}
                   </p>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                    {/* CATEGORY */}
+
                     <div>
                       <p className="text-xs text-[var(--text-secondary)]">
                         Category
                       </p>
+
                       <p className="mt-1 font-medium text-[var(--heading)]">
                         {viewDress.category || "N/A"}
                       </p>
                     </div>
 
-                    <div>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Size
-                      </p>
-                      <p className="mt-1 font-medium text-[var(--heading)]">
-                        {viewDress.size || "N/A"}
-                      </p>
-                    </div>
+                    {/* ALL SIZES */}
 
-                    <div>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Color
-                      </p>
-                      <p className="mt-1 font-medium text-[var(--heading)]">
-                        {viewDress.color || "N/A"}
-                      </p>
-                    </div>
+                    <OptionsDisplay label="Sizes" values={viewSizes} />
+
+                    {/* ALL COLORS */}
+
+                    <OptionsDisplay label="Colors" values={viewColors} />
+
+                    {/* STOCK QUANTITY */}
 
                     <div>
                       <p className="text-xs text-[var(--text-secondary)]">
                         Stock Quantity
                       </p>
+
                       <p className="mt-1 font-semibold text-[var(--heading)]">
                         {viewQuantity}
                       </p>
                     </div>
 
+                    {/* STOCK STATUS */}
+
                     <div>
                       <p className="text-xs text-[var(--text-secondary)]">
                         Stock Status
                       </p>
+
                       <p className="mt-1 font-medium capitalize text-[var(--heading)]">
                         {getStockStatus(viewQuantity).replaceAll("-", " ")}
                       </p>
                     </div>
 
+                    {/* STOCK VALUE */}
+
                     <div>
                       <p className="text-xs text-[var(--text-secondary)]">
                         Stock Value
                       </p>
+
                       <p className="mt-1 font-semibold text-[#5F6F5C]">
                         $
                         {viewValue.toLocaleString(undefined, {
@@ -412,10 +498,13 @@ function InventoryPage() {
                       </p>
                     </div>
 
+                    {/* LAST UPDATED */}
+
                     <div>
                       <p className="text-xs text-[var(--text-secondary)]">
                         Last Updated
                       </p>
+
                       <p className="mt-1 font-medium text-[var(--heading)]">
                         {viewDress.updatedAt
                           ? new Date(viewDress.updatedAt).toLocaleString()
@@ -459,7 +548,9 @@ function InventoryPage() {
                             className="border-b border-[var(--border)] text-[var(--heading)]"
                           >
                             <td className="px-3 py-3">
-                              {new Date(record.date).toLocaleDateString()}
+                              {record.date
+                                ? new Date(record.date).toLocaleDateString()
+                                : "—"}
                             </td>
 
                             <td className="px-3 py-3">{record.dressId}</td>
@@ -490,6 +581,8 @@ function InventoryPage() {
                   </div>
                 )}
               </div>
+
+              {/* CLOSE BUTTON */}
 
               <div className="flex justify-end">
                 <button
