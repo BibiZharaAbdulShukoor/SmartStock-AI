@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { ArrowLeft, Save, Shirt, Package, Tag } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Save, Shirt, Package, Tag, Check } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { CATEGORIES, COLORS, SIZES } from "../../utils/dressUtils";
+import { COLORS, SIZES } from "../../utils/dressUtils";
+import initialDresses from "../../data/initialDresses";
+import categoriesData from "../../data/categoriesData";
 
 const DRESS_NAMES = [
   "Royal Evening Gown",
@@ -16,16 +18,68 @@ const DRESS_NAMES = [
   "Classic A-Line Dress",
 ];
 
+const STORAGE_KEY = "smartstock_dresses";
+const CATEGORIES_KEY = "smartstock_categories";
+
+/* =========================================
+   GET CATEGORY NAMES
+========================================= */
+
+const getCategoryNames = () => {
+  try {
+    const saved = localStorage.getItem(CATEGORIES_KEY);
+
+    const categories = saved !== null ? JSON.parse(saved) : categoriesData;
+
+    if (!Array.isArray(categories)) {
+      return [];
+    }
+
+    return [
+      ...new Set(
+        categories
+          .filter((category) => category.status !== "Inactive")
+          .map((category) => category.name?.trim())
+          .filter(Boolean),
+      ),
+    ];
+  } catch (error) {
+    console.error("Unable to load categories:", error);
+
+    return categoriesData
+      .filter((category) => category.status !== "Inactive")
+      .map((category) => category.name?.trim())
+      .filter(Boolean);
+  }
+};
+
+/* =========================================
+   EMPTY FORM
+========================================= */
+
 const emptyForm = {
   name: "",
-  category: "Evening Dress",
+  category: "",
   size: "M",
+  sizes: ["M"],
   color: "Beige",
+  colors: ["Beige"],
   price: "",
-  quantity: "",
+  quantity: 0,
   sku: "",
   description: "",
+  variants: [
+    {
+      color: "Beige",
+      size: "M",
+      quantity: 0,
+    },
+  ],
 };
+
+/* =========================================
+   STYLES
+========================================= */
 
 const panel =
   "rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]";
@@ -41,34 +95,354 @@ const buttonPrimary =
 const buttonSecondary =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-sm font-semibold text-[var(--heading)] transition hover:bg-[var(--light-beige)]";
 
+/* =========================================
+   GET EXISTING DRESSES
+========================================= */
+
+const getExistingDresses = () => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    const storedDresses = saved ? JSON.parse(saved) : [];
+
+    const allDresses = [
+      ...initialDresses,
+      ...(Array.isArray(storedDresses) ? storedDresses : []),
+    ];
+
+    const uniqueDresses = new Map();
+
+    allDresses.forEach((dress) => {
+      if (dress?.id) {
+        uniqueDresses.set(String(dress.id), dress);
+      }
+    });
+
+    return Array.from(uniqueDresses.values());
+  } catch (error) {
+    console.error("Unable to read existing dresses:", error);
+    return initialDresses;
+  }
+};
+
+/* =========================================
+   GENERATE SKU
+========================================= */
+
+const generateDressSku = () => {
+  const dresses = getExistingDresses();
+
+  let highestNumber = 0;
+
+  dresses.forEach((dress) => {
+    const match = String(dress.sku || "").match(/^DRS-(\d+)$/i);
+
+    if (match) {
+      highestNumber = Math.max(highestNumber, Number(match[1]));
+    }
+  });
+
+  return `DRS-${String(highestNumber + 1).padStart(3, "0")}`;
+};
+
+/* =========================================
+   NORMALIZE VARIANTS
+========================================= */
+
+const createVariants = (colors, sizes, oldVariants = [], oldQuantity = 0) => {
+  const validColors = [...new Set(colors)];
+  const validSizes = [...new Set(sizes)];
+
+  const existingMap = new Map();
+
+  oldVariants.forEach((variant) => {
+    const key = `${variant.color}__${variant.size}`;
+
+    existingMap.set(key, Math.max(0, Number(variant.quantity) || 0));
+  });
+
+  const hasOldVariants = oldVariants.length > 0;
+
+  let legacyQuantityAssigned = false;
+
+  return validColors.flatMap((color) =>
+    validSizes.map((size) => {
+      const key = `${color}__${size}`;
+
+      let quantity = existingMap.get(key) ?? 0;
+
+      if (
+        !hasOldVariants &&
+        !legacyQuantityAssigned &&
+        Number(oldQuantity) > 0
+      ) {
+        quantity = Number(oldQuantity);
+        legacyQuantityAssigned = true;
+      }
+
+      return {
+        color,
+        size,
+        quantity,
+      };
+    }),
+  );
+};
+
+/* =========================================
+   INITIAL FORM
+========================================= */
+
+const getInitialForm = (initialValues, availableCategories = []) => {
+  const sizes = Array.isArray(initialValues?.sizes)
+    ? [...new Set(initialValues.sizes)]
+    : initialValues?.size
+      ? [initialValues.size]
+      : ["M"];
+
+  const colors = Array.isArray(initialValues?.colors)
+    ? [...new Set(initialValues.colors)]
+    : initialValues?.color
+      ? [initialValues.color]
+      : ["Beige"];
+
+  const oldVariants = Array.isArray(initialValues?.variants)
+    ? initialValues.variants
+    : [];
+
+  const variants = createVariants(
+    colors,
+    sizes,
+    oldVariants,
+    initialValues?.quantity ?? 0,
+  );
+
+  const totalQuantity = variants.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+
+  const category =
+    initialValues?.category &&
+    availableCategories.includes(initialValues.category)
+      ? initialValues.category
+      : availableCategories[0] || "";
+
+  return {
+    ...emptyForm,
+    ...initialValues,
+
+    category,
+
+    sizes,
+    size: sizes[0] || "",
+
+    colors,
+    color: colors[0] || "",
+
+    variants,
+    quantity: totalQuantity,
+
+    price: initialValues?.price ?? "",
+    sku: initialValues?.sku || "",
+  };
+};
+
+/* =========================================
+   MAIN COMPONENT
+========================================= */
+
 export default function DressForm({
   initialValues,
   onSave,
   submitLabel = "Save Dress",
   backPath = "/admin/dresses",
 }) {
-  const [form, setForm] = useState(() => ({
-    ...emptyForm,
-    ...initialValues,
-    price: initialValues?.price ?? "",
-    quantity: initialValues?.quantity ?? "",
-  }));
+  const [categories, setCategories] = useState(getCategoryNames);
+
+  const [form, setForm] = useState(() =>
+    getInitialForm(initialValues, getCategoryNames()),
+  );
 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const navigate = useNavigate();
 
+  /* =========================================
+     UPDATE CATEGORY LIST
+  ========================================= */
+
+  useEffect(() => {
+    const updateCategories = () => {
+      setCategories(getCategoryNames());
+    };
+
+    window.addEventListener("storage", updateCategories);
+    window.addEventListener("focus", updateCategories);
+    window.addEventListener("smartstock:data-updated", updateCategories);
+
+    return () => {
+      window.removeEventListener("storage", updateCategories);
+      window.removeEventListener("focus", updateCategories);
+      window.removeEventListener("smartstock:data-updated", updateCategories);
+    };
+  }, []);
+
+  /* =========================================
+     KEEP SELECTED CATEGORY VALID
+  ========================================= */
+
+  useEffect(() => {
+    setForm((current) => {
+      if (categories.includes(current.category)) {
+        return current;
+      }
+
+      return {
+        ...current,
+        category: categories[0] || "",
+      };
+    });
+  }, [categories]);
+
+  /* =========================================
+     UPDATE TOTAL QUANTITY
+  ========================================= */
+
+  const updateVariants = (colors, sizes, currentVariants) => {
+    const variants = createVariants(colors, sizes, currentVariants);
+
+    const quantity = variants.reduce((total, item) => total + item.quantity, 0);
+
+    return {
+      variants,
+      quantity,
+    };
+  };
+
+  /* =========================================
+     NORMAL INPUT CHANGES
+  ========================================= */
+
   const change = (event) => {
     const { name, value } = event.target;
 
     setError("");
 
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
+    setForm((current) => {
+      const updated = {
+        ...current,
+        [name]: value,
+      };
+
+      if (name === "name" && !initialValues?.sku) {
+        updated.sku = value.trim() ? generateDressSku() : "";
+      }
+
+      return updated;
+    });
   };
+
+  /* =========================================
+     TOGGLE SIZE
+  ========================================= */
+
+  const toggleSize = (size) => {
+    setError("");
+
+    setForm((current) => {
+      const exists = current.sizes.includes(size);
+
+      const sizes = exists
+        ? current.sizes.filter((item) => item !== size)
+        : [...current.sizes, size];
+
+      const result = updateVariants(current.colors, sizes, current.variants);
+
+      return {
+        ...current,
+        sizes,
+        size: sizes[0] || "",
+        ...result,
+      };
+    });
+  };
+
+  /* =========================================
+     TOGGLE COLOR
+  ========================================= */
+
+  const toggleColor = (color) => {
+    setError("");
+
+    setForm((current) => {
+      const exists = current.colors.includes(color);
+
+      const colors = exists
+        ? current.colors.filter((item) => item !== color)
+        : [...current.colors, color];
+
+      const result = updateVariants(colors, current.sizes, current.variants);
+
+      return {
+        ...current,
+        colors,
+        color: colors[0] || "",
+        ...result,
+      };
+    });
+  };
+
+  /* =========================================
+     UPDATE VARIANT QUANTITY
+  ========================================= */
+
+  const changeVariantQuantity = (color, size, value) => {
+    setError("");
+
+    if (value !== "" && !/^\d+$/.test(value)) {
+      return;
+    }
+
+    setForm((current) => {
+      const variants = current.variants.map((variant) => {
+        if (variant.color === color && variant.size === size) {
+          return {
+            ...variant,
+            quantity: value === "" ? 0 : Number(value),
+          };
+        }
+
+        return variant;
+      });
+
+      const quantity = variants.reduce(
+        (total, item) => total + item.quantity,
+        0,
+      );
+
+      return {
+        ...current,
+        variants,
+        quantity,
+      };
+    });
+  };
+
+  /* =========================================
+     STOCK STATUS
+  ========================================= */
+
+  const getStockStatus = (quantity) => {
+    if (quantity === 0) return "Out of Stock";
+    if (quantity <= 5) return "Low Stock";
+    return "In Stock";
+  };
+
+  /* =========================================
+     SUBMIT FORM
+  ========================================= */
 
   const submit = async (event) => {
     event.preventDefault();
@@ -77,7 +451,6 @@ export default function DressForm({
 
     const name = form.name.trim();
     const price = Number(form.price);
-    const quantity = Number(form.quantity);
 
     if (!name) {
       setError("Please enter the dress name.");
@@ -89,24 +462,66 @@ export default function DressForm({
       return;
     }
 
-    if (form.quantity === "" || !Number.isInteger(quantity) || quantity < 0) {
-      setError("Quantity must be a whole number and cannot be negative.");
+    if (!form.category || !categories.includes(form.category)) {
+      setError("Please select a valid dress category.");
       return;
     }
 
-    if (!form.category || !form.size || !form.color) {
-      setError("Please complete the dress category, size and color.");
+    if (!form.sizes.length) {
+      setError("Please select at least one dress size.");
       return;
     }
 
-    const sku = form.sku.trim() || `DRS-${Date.now().toString().slice(-6)}`;
+    if (!form.colors.length) {
+      setError("Please select at least one dress color.");
+      return;
+    }
+
+    if (!form.variants.length) {
+      setError("Please add at least one inventory variant.");
+      return;
+    }
+
+    const invalidVariant = form.variants.some(
+      (item) =>
+        !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 0,
+    );
+
+    if (invalidVariant) {
+      setError("Every variant quantity must be a valid non-negative number.");
+      return;
+    }
+
+    const sku = initialValues?.sku || generateDressSku();
+
+    const sizes = [...new Set(form.sizes)];
+    const colors = [...new Set(form.colors)];
+
+    const variants = form.variants.map((item) => ({
+      color: item.color,
+      size: item.size,
+      quantity: Number(item.quantity),
+    }));
+
+    const quantity = variants.reduce((total, item) => total + item.quantity, 0);
 
     const values = {
       ...form,
+
       name,
       sku,
-      price,
+
+      sizes,
+      colors,
+
+      size: sizes[0] || "",
+      color: colors[0] || "",
+
+      variants,
       quantity,
+
+      price,
+      description: form.description.trim(),
     };
 
     setError("");
@@ -117,18 +532,24 @@ export default function DressForm({
       navigate(backPath);
     } catch (err) {
       console.error("Dress save error:", err);
+
       setError(err.message || "Unable to save dress. Please try again.");
     } finally {
       setSaving(false);
     }
   };
 
+  /* =========================================
+     RENDER
+  ========================================= */
+
   return (
     <form
       onSubmit={submit}
       className={`${panel} mx-auto max-w-5xl p-5 transition-colors duration-300 sm:p-7 lg:p-8`}
     >
-      {/* Header */}
+      {/* HEADER */}
+
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
@@ -150,7 +571,8 @@ export default function DressForm({
         </Link>
       </div>
 
-      {/* Error */}
+      {/* ERROR */}
+
       {error && (
         <div
           role="alert"
@@ -160,7 +582,8 @@ export default function DressForm({
         </div>
       )}
 
-      {/* Basic Information */}
+      {/* BASIC INFORMATION */}
+
       <div className="mb-7">
         <h3 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
           <Shirt size={18} className="text-[var(--primary)]" />
@@ -195,15 +618,13 @@ export default function DressForm({
             <input
               name="sku"
               value={form.sku}
-              onChange={change}
-              placeholder="Auto-generated if left empty"
-              maxLength={40}
-              className={fieldClass}
+              readOnly
+              placeholder="Automatically generated"
+              className={`${fieldClass} cursor-not-allowed opacity-80`}
             />
-            <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">
-              A unique product code for inventory tracking.
-            </span>
           </label>
+
+          {/* DYNAMIC CATEGORY DROPDOWN */}
 
           <label className={labelClass}>
             Category *
@@ -213,42 +634,15 @@ export default function DressForm({
               onChange={change}
               className={fieldClass}
               required
+              disabled={categories.length === 0}
             >
-              {CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
+              <option value="">
+                {categories.length > 0
+                  ? "Select a category"
+                  : "No active categories available"}
+              </option>
 
-          <label className={labelClass}>
-            Size *
-            <select
-              name="size"
-              value={form.size}
-              onChange={change}
-              className={fieldClass}
-              required
-            >
-              {SIZES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className={labelClass}>
-            Color *
-            <select
-              name="color"
-              value={form.color}
-              onChange={change}
-              className={fieldClass}
-              required
-            >
-              {COLORS.map((item) => (
+              {categories.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
@@ -258,69 +652,257 @@ export default function DressForm({
         </div>
       </div>
 
-      {/* Pricing and Stock */}
-      <div className="border-t border-[var(--border)] pt-6">
-        <h3 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
-          <Package size={18} className="text-[var(--primary)]" />
-          Pricing & Inventory
+      {/* SIZES */}
+
+      <div className="mb-7 border-t border-[var(--border)] pt-6">
+        <h3 className="font-semibold text-[var(--heading)]">
+          Available Sizes *
         </h3>
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <label className={labelClass}>
-            Selling Price ($) *
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              name="price"
-              value={form.price}
-              onChange={change}
-              placeholder="e.g. 180"
-              className={fieldClass}
-              required
-            />
-          </label>
+        <p className="mt-1 mb-4 text-xs text-[var(--text-secondary)]">
+          Select all available sizes.
+        </p>
 
-          <label className={labelClass}>
-            Available Quantity *
-            <input
-              type="number"
-              min="0"
-              step="1"
-              name="quantity"
-              value={form.quantity}
-              onChange={change}
-              placeholder="e.g. 10"
-              className={fieldClass}
-              required
-            />
-          </label>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+          {SIZES.map((size) => {
+            const selected = form.sizes.includes(size);
+
+            return (
+              <button
+                key={size}
+                type="button"
+                onClick={() => toggleSize(size)}
+                aria-pressed={selected}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                  selected
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
+                    : "border-[var(--border)] bg-[var(--background)] text-[var(--heading)] hover:border-[var(--primary)]"
+                }`}
+              >
+                {selected && <Check size={15} />}
+                {size}
+              </button>
+            );
+          })}
         </div>
 
-        {form.quantity !== "" &&
-          Number.isInteger(Number(form.quantity)) &&
-          Number(form.quantity) >= 0 && (
-            <div className="mt-4 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
-              <Tag size={20} className="text-[var(--primary)]" />
-
-              <div>
-                <p className="text-sm font-semibold text-[var(--heading)]">
-                  Stock Status
-                </p>
-
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {Number(form.quantity) === 0
-                    ? "Out of Stock"
-                    : Number(form.quantity) <= 5
-                      ? "Low Stock"
-                      : "In Stock"}
-                </p>
-              </div>
-            </div>
-          )}
+        <p className="mt-3 text-xs text-[var(--text-secondary)]">
+          Selected sizes: {form.sizes.join(", ") || "None"}
+        </p>
       </div>
 
-      {/* Description */}
+      {/* COLORS */}
+
+      <div className="mb-7 border-t border-[var(--border)] pt-6">
+        <h3 className="font-semibold text-[var(--heading)]">
+          Available Colors *
+        </h3>
+
+        <p className="mt-1 mb-4 text-xs text-[var(--text-secondary)]">
+          Select all available colors.
+        </p>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {COLORS.map((color) => {
+            const selected = form.colors.includes(color);
+
+            return (
+              <button
+                key={color}
+                type="button"
+                onClick={() => toggleColor(color)}
+                aria-pressed={selected}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                  selected
+                    ? "border-[var(--primary)] bg-[var(--light-beige)] text-[var(--primary)]"
+                    : "border-[var(--border)] bg-[var(--background)] text-[var(--heading)] hover:border-[var(--primary)]"
+                }`}
+              >
+                <span>{color}</span>
+
+                {selected && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--primary)] text-white">
+                    <Check size={13} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="mt-3 text-xs text-[var(--text-secondary)]">
+          Selected colors: {form.colors.join(", ") || "None"}
+        </p>
+      </div>
+
+      {/* VARIANT INVENTORY */}
+
+      <div className="border-t border-[var(--border)] pt-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 font-semibold text-[var(--heading)]">
+              <Package size={19} className="text-[var(--primary)]" />
+              Color & Size Inventory
+            </h3>
+
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Enter the available quantity for every color and size.
+            </p>
+          </div>
+
+          <span className="rounded-xl bg-[var(--light-beige)] px-4 py-2 text-sm font-semibold text-[var(--primary)]">
+            {form.variants.length} Variants
+          </span>
+        </div>
+
+        {form.variants.length > 0 ? (
+          <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[500px] text-left">
+                <thead className="bg-[var(--light-beige)]">
+                  <tr>
+                    <th className="px-5 py-4 text-xs font-semibold text-[var(--heading)]">
+                      Color
+                    </th>
+
+                    <th className="px-5 py-4 text-xs font-semibold text-[var(--heading)]">
+                      Size
+                    </th>
+
+                    <th className="px-5 py-4 text-xs font-semibold text-[var(--heading)]">
+                      Available Quantity
+                    </th>
+
+                    <th className="px-5 py-4 text-xs font-semibold text-[var(--heading)]">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {form.variants.map((variant) => (
+                    <tr
+                      key={`${variant.color}-${variant.size}`}
+                      className="border-t border-[var(--border)]"
+                    >
+                      <td className="px-5 py-4">
+                        <span className="font-semibold text-sm text-[var(--heading)]">
+                          {variant.color}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span className="rounded-lg bg-[var(--light-beige)] px-3 py-1.5 text-sm font-semibold text-[var(--primary)]">
+                          {variant.size}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="numeric"
+                          value={variant.quantity}
+                          onChange={(e) =>
+                            changeVariantQuantity(
+                              variant.color,
+                              variant.size,
+                              e.target.value,
+                            )
+                          }
+                          className="w-28 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-semibold text-[var(--heading)] outline-none focus:border-[var(--primary)]"
+                          aria-label={`${variant.color} ${variant.size} quantity`}
+                        />
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
+                            variant.quantity === 0
+                              ? "bg-red-100 text-red-700"
+                              : variant.quantity <= 5
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {getStockStatus(variant.quantity)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-[var(--border)] p-8 text-center">
+            <p className="text-sm text-[var(--text-secondary)]">
+              Select at least one color and one size to create inventory
+              variants.
+            </p>
+          </div>
+        )}
+
+        {/* TOTAL QUANTITY */}
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5">
+            <p className="text-xs text-[var(--text-secondary)]">
+              Total Available Quantity
+            </p>
+
+            <p className="mt-2 text-3xl font-bold text-[var(--primary)]">
+              {form.quantity}
+            </p>
+
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Total stock across all variants
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5">
+            <p className="text-xs text-[var(--text-secondary)]">
+              Overall Stock Status
+            </p>
+
+            <p className="mt-2 text-xl font-bold text-[var(--heading)]">
+              {getStockStatus(form.quantity)}
+            </p>
+
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Automatically calculated from total inventory
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* PRICING */}
+
+      <div className="mt-7 border-t border-[var(--border)] pt-6">
+        <h3 className="mb-4 flex items-center gap-2 font-semibold text-[var(--heading)]">
+          <Tag size={18} className="text-[var(--primary)]" />
+          Pricing
+        </h3>
+
+        <label className={`${labelClass} block max-w-md`}>
+          Selling Price ($) *
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            name="price"
+            value={form.price}
+            onChange={change}
+            placeholder="e.g. 180"
+            className={fieldClass}
+            required
+          />
+        </label>
+      </div>
+
+      {/* DESCRIPTION */}
+
       <div className="mt-7 border-t border-[var(--border)] pt-6">
         <label className={labelClass}>
           Description
@@ -331,12 +913,13 @@ export default function DressForm({
             rows={4}
             maxLength={1000}
             placeholder="Write a short description about this dress..."
-            className={fieldClass + " resize-none"}
+            className={`${fieldClass} resize-none`}
           />
         </label>
       </div>
 
-      {/* Actions */}
+      {/* ACTIONS */}
+
       <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-[var(--border)] pt-5">
         <button
           type="button"
@@ -346,7 +929,11 @@ export default function DressForm({
           Cancel
         </button>
 
-        <button type="submit" disabled={saving} className={buttonPrimary}>
+        <button
+          type="submit"
+          disabled={saving || categories.length === 0}
+          className={buttonPrimary}
+        >
           <Save size={17} />
           {saving ? "Saving..." : submitLabel}
         </button>
@@ -354,4 +941,3 @@ export default function DressForm({
     </form>
   );
 }
-

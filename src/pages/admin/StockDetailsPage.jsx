@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+
 import {
   ArrowLeft,
   PackageSearch,
@@ -21,6 +22,16 @@ import {
   getDressStockHistory,
   bulkUpdateDressQuantities,
 } from "../../services/storage/dressStorage";
+
+// =====================================
+// FORMAT PRICE
+// =====================================
+
+const formatPrice = (amount) =>
+  Number(amount || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 // =====================================
 // DRESS INITIALS
@@ -58,17 +69,67 @@ const getDressColor = (name = "") => {
 };
 
 // =====================================
-// FORMAT PRICE
+// NORMALIZE OPTIONS
 // =====================================
 
-const formatPrice = (amount) =>
-  Number(amount || 0).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+const normalizeOptions = (options, fallback = "") => {
+  const values = Array.isArray(options)
+    ? options
+    : options !== undefined && options !== null && options !== ""
+      ? [options]
+      : fallback
+        ? [fallback]
+        : [];
+
+  return [
+    ...new Set(
+      values
+        .map((item) => {
+          if (typeof item === "string" || typeof item === "number") {
+            return String(item).trim();
+          }
+
+          if (item && typeof item === "object") {
+            return String(
+              item.name ??
+                item.label ??
+                item.value ??
+                item.size ??
+                item.color ??
+                item.title ??
+                "",
+            ).trim();
+          }
+
+          return "";
+        })
+        .filter(Boolean),
+    ),
+  ];
+};
 
 // =====================================
-// STOCK STATUS COLORS
+// GET ALL SIZES
+// =====================================
+
+const getDressSizes = (dress) =>
+  normalizeOptions(
+    dress.sizes ?? dress.sizeOptions ?? dress.availableSizes,
+    dress.size,
+  );
+
+// =====================================
+// GET ALL COLORS
+// =====================================
+
+const getDressColors = (dress) =>
+  normalizeOptions(
+    dress.colors ?? dress.colorOptions ?? dress.availableColors,
+    dress.color,
+  );
+
+// =====================================
+// STOCK STATUS
 // =====================================
 
 const getStatusStyle = (status) => {
@@ -94,8 +155,8 @@ const exportStockDetails = (dresses, getStockStatus) => {
     "Dress Name",
     "SKU",
     "Category",
-    "Size",
-    "Color",
+    "Sizes",
+    "Colors",
     "Price",
     "Quantity",
     "Stock Status",
@@ -110,8 +171,8 @@ const exportStockDetails = (dresses, getStockStatus) => {
       dress.name,
       dress.sku,
       dress.category,
-      dress.size,
-      dress.color,
+      getDressSizes(dress).join(", "),
+      getDressColors(dress).join(", "),
       price.toFixed(2),
       quantity,
       getStockStatus(quantity),
@@ -144,194 +205,35 @@ const exportStockDetails = (dresses, getStockStatus) => {
 };
 
 // =====================================
-// DRESS DETAILS MODAL
+// OPTION BADGES
 // =====================================
 
-function DressDetailsModal({ dress, onClose, onEdit, getStockStatus }) {
-  if (!dress) return null;
-
-  const quantity = Number(dress.quantity ?? 0);
-  const stockValue = Number(dress.price ?? 0) * quantity;
-  const status = getStockStatus(quantity);
-  const history = getDressStockHistory(dress.id);
-
+function OptionBadges({ label, values, type = "size" }) {
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4 sm:px-6">
-          <div>
-            <h2 className="text-lg font-bold text-[var(--heading)]">
-              Dress Details
-            </h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Complete information about this dress.
-            </p>
-          </div>
+    <div className="min-w-0">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+        {label}
+      </p>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:bg-[var(--background)] hover:text-[var(--heading)]"
-          >
-            <X size={19} />
-          </button>
-        </div>
-
-        <div className="max-h-[75vh] space-y-6 overflow-y-auto p-5 sm:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row">
-            <div
-              className={`flex h-28 w-28 shrink-0 items-center justify-center self-center rounded-xl text-3xl font-bold text-white shadow-md ${getDressColor(
-                dress.name,
-              )}`}
+      <div className="flex flex-wrap gap-2">
+        {values.length > 0 ? (
+          values.map((value, index) => (
+            <span
+              key={`${type}-${index}`}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                type === "color"
+                  ? "bg-[var(--light-beige)] text-[var(--heading)]"
+                  : "border border-[var(--border)] bg-[var(--background)] text-[var(--heading)]"
+              }`}
             >
-              {getDressInitials(dress.name)}
-            </div>
-
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <h3 className="break-words text-xl font-bold text-[var(--heading)]">
-                {dress.name}
-              </h3>
-
-              <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                SKU: {dress.sku || "N/A"}
-              </p>
-
-              <span
-                className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
-                  status,
-                )}`}
-              >
-                <span className="h-2 w-2 rounded-full bg-current" />
-                {String(status).replaceAll("-", " ")}
-              </span>
-            </div>
-
-            <div className="shrink-0">
-              <button
-                type="button"
-                onClick={onEdit}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] sm:w-auto"
-              >
-                <Pencil size={15} />
-                Edit Dress
-              </button>
-            </div>
-          </div>
-
-          <div className="border-t border-[var(--border)]" />
-
-          <div>
-            <h3 className="mb-4 text-sm font-bold text-[var(--heading)]">
-              General Information
-            </h3>
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <DetailItem label="Category" value={dress.category} />
-              <DetailItem label="Size" value={dress.size} />
-              <DetailItem label="Color" value={dress.color} />
-              <DetailItem
-                label="Price"
-                value={`$${formatPrice(dress.price)}`}
-              />
-              <DetailItem label="Stock Quantity" value={quantity} />
-              <DetailItem
-                label="Stock Value"
-                value={`$${formatPrice(stockValue)}`}
-              />
-              <DetailItem
-                label="Stock Status"
-                value={String(status).replaceAll("-", " ")}
-              />
-              <DetailItem
-                label="Last Updated"
-                value={
-                  dress.updatedAt
-                    ? new Date(dress.updatedAt).toLocaleString()
-                    : "Not updated yet"
-                }
-              />
-            </div>
-          </div>
-
-          <div className="border-t border-[var(--border)] pt-5">
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[var(--heading)]">
-                Stock Movement History
-              </h3>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                History of stock quantity changes.
-              </p>
-            </div>
-
-            {history.length === 0 ? (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-6 text-center">
-                <PackageSearch
-                  size={30}
-                  className="mx-auto mb-2 text-[var(--text-secondary)]"
-                />
-                <p className="text-sm text-[var(--text-secondary)]">
-                  No stock movements have been recorded yet.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-                <table className="w-full min-w-[550px] text-left text-sm">
-                  <thead className="bg-[var(--background)] text-xs text-[var(--text-secondary)]">
-                    <tr>
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Movement</th>
-                      <th className="px-4 py-3">Previous</th>
-                      <th className="px-4 py-3">Changed</th>
-                      <th className="px-4 py-3">New Quantity</th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {history.map((record) => (
-                      <tr key={record.id}>
-                        <td className="whitespace-nowrap px-4 py-3 text-[var(--heading)]">
-                          {record.date
-                            ? new Date(record.date).toLocaleDateString()
-                            : "—"}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--heading)]">
-                          {record.movementType}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--heading)]">
-                          {record.previousQuantity}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-[var(--heading)]">
-                          {record.changedQuantity > 0
-                            ? `+${record.changedQuantity}`
-                            : record.changedQuantity}
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-[var(--heading)]">
-                          {record.newQuantity}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex justify-end border-t border-[var(--border)] px-5 py-4 sm:px-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-5 py-2.5 text-sm font-medium text-[var(--heading)] transition hover:bg-[var(--border)]"
-          >
-            Close
-          </button>
-        </div>
+              {value}
+            </span>
+          ))
+        ) : (
+          <span className="text-sm text-[var(--text-secondary)]">
+            Not specified
+          </span>
+        )}
       </div>
     </div>
   );
@@ -345,9 +247,182 @@ function DetailItem({ label, value }) {
   return (
     <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
       <p className="text-xs text-[var(--text-secondary)]">{label}</p>
+
       <p className="mt-1 break-words text-sm font-semibold capitalize text-[var(--heading)]">
-        {value || "N/A"}
+        {value !== undefined && value !== null && value !== "" ? value : "N/A"}
       </p>
+    </div>
+  );
+}
+
+// =====================================
+// STOCK HISTORY TABLE
+// =====================================
+
+function StockHistoryTable({ history }) {
+  if (!history || history.length === 0) {
+    return (
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-6 text-center">
+        <PackageSearch
+          size={30}
+          className="mx-auto mb-2 text-[var(--text-secondary)]"
+        />
+
+        <p className="text-sm text-[var(--text-secondary)]">
+          No stock movements have been recorded yet.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+      <table className="w-full min-w-[600px] text-left text-sm">
+        <thead className="bg-[var(--background)] text-xs text-[var(--text-secondary)]">
+          <tr>
+            <th className="px-4 py-3">Date</th>
+            <th className="px-4 py-3">Movement</th>
+            <th className="px-4 py-3">Previous</th>
+            <th className="px-4 py-3">Changed</th>
+            <th className="px-4 py-3">New Quantity</th>
+            <th className="px-4 py-3">Note</th>
+          </tr>
+        </thead>
+
+        <tbody className="divide-y divide-[var(--border)]">
+          {history.map((record) => (
+            <tr key={record.id}>
+              <td className="whitespace-nowrap px-4 py-3 text-[var(--heading)]">
+                {record.date ? new Date(record.date).toLocaleDateString() : "—"}
+              </td>
+
+              <td className="px-4 py-3 text-[var(--heading)]">
+                {record.movementType || "—"}
+              </td>
+
+              <td className="px-4 py-3 text-[var(--heading)]">
+                {record.previousQuantity ?? 0}
+              </td>
+
+              <td className="px-4 py-3 font-medium text-[var(--heading)]">
+                {Number(record.changedQuantity) > 0
+                  ? `+${record.changedQuantity}`
+                  : (record.changedQuantity ?? 0)}
+              </td>
+
+              <td className="px-4 py-3 font-semibold text-[var(--heading)]">
+                {record.newQuantity ?? 0}
+              </td>
+
+              <td className="max-w-40 truncate px-4 py-3 text-[var(--text-secondary)]">
+                {record.note || "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// =====================================
+// DRESS INFORMATION
+// =====================================
+
+function DressInformation({ dress, getStockStatus }) {
+  const quantity = Number(dress.quantity ?? 0);
+  const price = Number(dress.price ?? 0);
+  const stockValue = price * quantity;
+
+  const sizes = getDressSizes(dress);
+  const colors = getDressColors(dress);
+
+  const status = getStockStatus(quantity);
+
+  return (
+    <div className="space-y-6">
+      {/* DRESS HEADER */}
+
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div
+          className={`flex h-24 w-24 shrink-0 items-center justify-center self-center rounded-xl text-2xl font-bold text-white shadow-md sm:self-start ${getDressColor(
+            dress.name,
+          )}`}
+        >
+          {getDressInitials(dress.name)}
+        </div>
+
+        <div className="min-w-0 flex-1 text-center sm:text-left">
+          <h2 className="break-words text-xl font-bold text-[var(--heading)]">
+            {dress.name}
+          </h2>
+
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            SKU: {dress.sku || "N/A"}
+          </p>
+
+          <span
+            className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
+              status,
+            )}`}
+          >
+            <span className="h-2 w-2 rounded-full bg-current" />
+            {String(status).replaceAll("-", " ")}
+          </span>
+        </div>
+      </div>
+
+      {/* GENERAL INFORMATION */}
+
+      <section className="space-y-4">
+        <h3 className="text-sm font-bold text-[var(--heading)]">
+          General Information
+        </h3>
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <DetailItem label="Dress Name" value={dress.name} />
+          <DetailItem label="SKU" value={dress.sku} />
+          <DetailItem label="Category" value={dress.category} />
+          <DetailItem label="Price" value={`$${formatPrice(price)}`} />
+          <DetailItem label="Stock Quantity" value={quantity} />
+          <DetailItem
+            label="Stock Status"
+            value={String(status).replaceAll("-", " ")}
+          />
+          <DetailItem
+            label="Stock Value"
+            value={`$${formatPrice(stockValue)}`}
+          />
+          <DetailItem
+            label="Last Updated"
+            value={
+              dress.updatedAt
+                ? new Date(dress.updatedAt).toLocaleString()
+                : "Not updated yet"
+            }
+          />
+        </div>
+      </section>
+
+      {/* ALL SIZES */}
+
+      <section className="border-t border-[var(--border)] pt-5">
+        <OptionBadges
+          label={`Available Sizes (${sizes.length})`}
+          values={sizes}
+          type="size"
+        />
+      </section>
+
+      {/* ALL COLORS */}
+
+      <section className="border-t border-[var(--border)] pt-5">
+        <OptionBadges
+          label={`Available Colors (${colors.length})`}
+          values={colors}
+          type="color"
+        />
+      </section>
     </div>
   );
 }
@@ -379,7 +454,6 @@ export default function StockDetailsPage() {
     filteredDresses,
     getStockStatus,
     refreshInventory,
-    resetFilters,
   } = useInventory();
 
   // =====================================
@@ -401,6 +475,10 @@ export default function StockDetailsPage() {
 
     return filteredDresses.filter((dress) => Number(dress.quantity ?? 0) <= 5);
   }, [filteredDresses, showLowOnly]);
+
+  // =====================================
+  // SELECTED DRESS
+  // =====================================
 
   const dress = dresses.find((item) => String(item.id) === String(id));
 
@@ -434,6 +512,7 @@ export default function StockDetailsPage() {
       window.alert(`${result.updatedCount} dress(es) updated successfully.`);
     } catch (error) {
       console.error("Bulk stock update failed:", error);
+
       window.alert(error.message || "Unable to update selected dresses.");
     }
   };
@@ -450,12 +529,15 @@ export default function StockDetailsPage() {
             size={44}
             className="mb-4 text-[var(--text-secondary)]"
           />
+
           <h2 className="text-lg font-semibold text-[var(--heading)]">
             Dress Not Found
           </h2>
+
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             The requested dress could not be found.
           </p>
+
           <button
             type="button"
             onClick={() => navigate("/admin/inventory/stock-details")}
@@ -467,19 +549,20 @@ export default function StockDetailsPage() {
       );
     }
 
-    const quantity = Number(dress.quantity ?? 0);
     const history = getDressStockHistory(dress.id);
-    const status = getStockStatus(quantity);
 
     return (
       <div className="w-full space-y-6">
+        {/* HEADER */}
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[var(--heading)]">
               Stock Details
             </h1>
+
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Dress information and stock movement history.
+              Complete dress information and stock movement history.
             </p>
           </div>
 
@@ -493,139 +576,50 @@ export default function StockDetailsPage() {
           </button>
         </div>
 
+        {/* DRESS INFORMATION */}
+
         <section className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[160px_minmax(0,1fr)]">
-            <div className="flex items-start justify-center">
-              <div
-                className={`flex h-24 w-24 items-center justify-center rounded-xl text-2xl font-bold text-white shadow-md ${getDressColor(
-                  dress.name,
-                )}`}
-              >
-                {getDressInitials(dress.name)}
-              </div>
-            </div>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[var(--heading)]">
+              Dress Information
+            </h2>
 
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="break-words text-xl font-bold text-[var(--heading)]">
-                    {dress.name}
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                    SKU: {dress.sku || "N/A"}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(`/admin/dresses/${dress.id}/edit`)}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--heading)]"
-                >
-                  Edit Dress
-                </button>
-              </div>
-
-              <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 xl:grid-cols-4">
-                <DetailItem label="Category" value={dress.category} />
-                <DetailItem label="Size" value={dress.size} />
-                <DetailItem label="Color" value={dress.color} />
-                <DetailItem label="Stock Quantity" value={quantity} />
-                <DetailItem
-                  label="Stock Status"
-                  value={String(status).replaceAll("-", " ")}
-                />
-                <DetailItem
-                  label="Stock Value"
-                  value={`$${formatPrice(Number(dress.price || 0) * quantity)}`}
-                />
-                <DetailItem
-                  label="Last Updated"
-                  value={
-                    dress.updatedAt
-                      ? new Date(dress.updatedAt).toLocaleString()
-                      : "Not updated yet"
-                  }
-                />
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/dresses/${dress.id}/edit`)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+            >
+              <Pencil size={15} />
+              Edit Dress
+            </button>
           </div>
+
+          <DressInformation dress={dress} getStockStatus={getStockStatus} />
         </section>
+
+        {/* STOCK HISTORY */}
 
         <section className="w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="border-b border-[var(--border)] p-5">
             <h2 className="text-base font-semibold text-[var(--heading)]">
               Stock Movement History
             </h2>
+
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
               History of all stock quantity changes for this dress.
             </p>
           </div>
 
-          {history.length === 0 ? (
-            <div className="p-8 text-center">
-              <PackageSearch
-                size={34}
-                className="mx-auto mb-3 text-[var(--text-secondary)]"
-              />
-              <p className="text-sm text-[var(--text-secondary)]">
-                No stock movements have been recorded for this dress yet.
-              </p>
-            </div>
-          ) : (
-            <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left text-sm">
-                <thead className="bg-[var(--background)] text-xs text-[var(--text-secondary)]">
-                  <tr>
-                    <th className="px-4 py-4">Date</th>
-                    <th className="px-4 py-4">Movement</th>
-                    <th className="px-4 py-4">Previous</th>
-                    <th className="px-4 py-4">Changed</th>
-                    <th className="px-4 py-4">New Quantity</th>
-                    <th className="px-4 py-4">Note</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-[var(--border)]">
-                  {history.map((record) => (
-                    <tr
-                      key={record.id}
-                      className="transition hover:bg-[var(--background)]"
-                    >
-                      <td className="whitespace-nowrap px-4 py-4 text-[var(--heading)]">
-                        {record.date
-                          ? new Date(record.date).toLocaleDateString()
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-4 text-[var(--heading)]">
-                        {record.movementType}
-                      </td>
-                      <td className="px-4 py-4 text-[var(--heading)]">
-                        {record.previousQuantity}
-                      </td>
-                      <td className="px-4 py-4 text-[var(--heading)]">
-                        {record.changedQuantity > 0
-                          ? `+${record.changedQuantity}`
-                          : record.changedQuantity}
-                      </td>
-                      <td className="px-4 py-4 font-semibold text-[var(--heading)]">
-                        {record.newQuantity}
-                      </td>
-                      <td className="max-w-40 truncate px-4 py-4 text-[var(--text-secondary)]">
-                        {record.note || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <div className="p-5">
+            <StockHistoryTable history={history} />
+          </div>
         </section>
       </div>
     );
   }
 
   // =====================================
-  // STOCK DETAILS TABLE
+  // STOCK DETAILS TABLE PAGE
   // =====================================
 
   return (
@@ -637,6 +631,7 @@ export default function StockDetailsPage() {
           <h1 className="text-2xl font-bold text-[var(--heading)]">
             Stock Details
           </h1>
+
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             Manage and monitor your dress inventory.
           </p>
@@ -659,6 +654,7 @@ export default function StockDetailsPage() {
           <h2 className="text-base font-semibold text-[var(--heading)]">
             Quick Actions
           </h2>
+
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Manage your inventory with these shortcuts.
           </p>
@@ -724,7 +720,7 @@ export default function StockDetailsPage() {
         </div>
       </section>
 
-      {/* LOW STOCK FILTER NOTICE */}
+      {/* LOW STOCK NOTICE */}
 
       {showLowOnly && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--champagne)] bg-[var(--light-beige)] px-4 py-3">
@@ -757,7 +753,9 @@ export default function StockDetailsPage() {
           setFilters={setFilters}
           sortBy={sortBy}
           setSortBy={setSortBy}
-          onView={(selectedDress) => setSelectedDress(selectedDress)}
+          onView={(selectedDress) =>
+            navigate(`/admin/inventory/stock-details/${selectedDress.id}`)
+          }
           onUpdate={(selectedDress) =>
             navigate(`/admin/dresses/${selectedDress.id}/edit`)
           }
@@ -765,17 +763,6 @@ export default function StockDetailsPage() {
           selectedIds={selectedDressIds}
         />
       </div>
-
-      {/* DRESS DETAILS MODAL */}
-
-      {selectedDress && (
-        <DressDetailsModal
-          dress={selectedDress}
-          onClose={() => setSelectedDress(null)}
-          onEdit={() => navigate(`/admin/dresses/${selectedDress.id}/edit`)}
-          getStockStatus={getStockStatus}
-        />
-      )}
 
       {/* BULK STOCK UPDATE MODAL */}
 

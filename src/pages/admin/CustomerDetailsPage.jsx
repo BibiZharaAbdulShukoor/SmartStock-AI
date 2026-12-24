@@ -192,8 +192,11 @@ export default function CustomerDetailsPage() {
 
         return {
           id: `${order.id}-${index}`,
+
           itemId: item.id || null,
+
           orderStorageId: order.id,
+
           orderId: order.orderNumber || order.id,
 
           dressId: item.dressId || order.dressId || dress?.id || null,
@@ -229,6 +232,7 @@ export default function CustomerDetailsPage() {
           status: order.orderStatus || order.status || "Completed",
 
           paymentStatus: order.paymentStatus || "—",
+
           paymentMethod: order.paymentMethod || "—",
         };
       });
@@ -264,7 +268,9 @@ export default function CustomerDetailsPage() {
 
     return customer.purchases
       .filter((purchase) => {
-        const key = String(purchase.orderId || purchase.id || "");
+        const key = String(
+          purchase.orderStorageId || purchase.orderId || purchase.id || "",
+        );
 
         return !key || !linkedOrderKeys.has(key);
       })
@@ -273,7 +279,9 @@ export default function CustomerDetailsPage() {
 
         return {
           id: `legacy-${index}`,
+
           itemId: null,
+
           orderStorageId: null,
 
           orderId: purchase.orderId || purchase.id || `PUR-${index + 1}`,
@@ -309,6 +317,7 @@ export default function CustomerDetailsPage() {
           status: purchase.status || "Completed",
 
           paymentStatus: "—",
+
           paymentMethod: "—",
         };
       });
@@ -361,10 +370,21 @@ export default function CustomerDetailsPage() {
       return;
     }
 
-    navigate(`/admin/customers/${customer.id}/edit`, {
+    // Send order ID and item ID through URL.
+    // This prevents losing edit information during navigation.
+    const params = new URLSearchParams();
+
+    params.set("orderId", String(purchase.orderStorageId));
+
+    if (purchase.itemId) {
+      params.set("itemId", String(purchase.itemId));
+    }
+
+    navigate(`/admin/customers/${customer.id}/edit?${params.toString()}`, {
       state: {
         editOrderId: purchase.orderStorageId,
-        editPurchaseItemId: purchase.itemId,
+        editPurchaseItemId: purchase.itemId || null,
+        editMode: "purchase",
       },
     });
   };
@@ -656,8 +676,6 @@ export default function CustomerDetailsPage() {
                         {purchase.category} · {purchase.color} · {purchase.size}
                       </p>
                     </td>
-
-                    {/* CLICKABLE SKU ID */}
 
                     <td className="px-5 py-4">
                       {purchase.dressId ? (

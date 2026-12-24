@@ -12,6 +12,7 @@ import {
   Settings,
   LogOut,
   X,
+  Shirt,
 } from "lucide-react";
 
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
@@ -21,6 +22,11 @@ const links = [
     to: "/staff/dashboard",
     label: "Dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    to: "/staff/dresses-catalog",
+    label: "Dresses Catalog",
+    icon: Shirt,
   },
   {
     to: "/staff/tasks",
@@ -69,10 +75,9 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
       )}
 
       {/* Sidebar */}
-
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-y-auto overscroll-contain border-r transition-transform duration-300
-  ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         style={{
           backgroundColor:
             "color-mix(in srgb, var(--surface) 72%, transparent)",
@@ -150,6 +155,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           {/* My Profile */}
           <NavLink
             to="/staff/profile"
+            end
             onClick={onClose}
             style={({ isActive }) => ({
               background: isActive ? "var(--gold-gradient)" : "transparent",
@@ -183,6 +189,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           {/* Settings */}
           <NavLink
             to="/staff/settings"
+            end
             onClick={onClose}
             style={({ isActive }) => ({
               background: isActive ? "var(--gold-gradient)" : "transparent",

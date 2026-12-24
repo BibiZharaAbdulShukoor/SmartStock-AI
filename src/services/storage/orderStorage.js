@@ -2,7 +2,14 @@
   SmartStock AI - Order Storage
 
   Handles order data using LocalStorage.
-  Orders remain saved after refreshing the page.
+  Supports:
+  - Create orders
+  - Update orders
+  - Cancel orders
+  - Archive orders
+  - Restore orders
+  - Permanently delete orders
+  - Order history
 */
 
 const ORDERS_STORAGE_KEY = "smartstock_orders";
@@ -59,11 +66,16 @@ export const addOrder = (orderData) => {
       id: generateOrderId(),
       createdAt: now,
       updatedAt: now,
+      isArchived: false,
+      archivedAt: null,
+
       orderHistory: [
         ...(orderData.orderHistory || []),
         createHistoryEntry("Order Created", "New order registered."),
       ],
+
       returnRequests: orderData.returnRequests || [],
+
       tracking: orderData.tracking || {
         trackingNumber: "",
         shippingMethod: "",
@@ -134,7 +146,11 @@ export const addOrderHistory = (orderId, action, note = "") => {
 export const cancelOrder = (orderId, reason = "") => {
   const order = getOrderById(orderId);
 
-  if (!order || ["Cancelled", "Returned"].includes(order.orderStatus)) {
+  if (
+    !order ||
+    order.isArchived ||
+    ["Cancelled", "Returned"].includes(order.orderStatus)
+  ) {
     return false;
   }
 
@@ -142,6 +158,7 @@ export const cancelOrder = (orderId, reason = "") => {
     orderStatus: "Cancelled",
     cancellationReason: reason,
     cancelledAt: new Date().toISOString(),
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry("Order Cancelled", reason),
@@ -149,14 +166,61 @@ export const cancelOrder = (orderId, reason = "") => {
   });
 };
 
+// Archive an order
+export const archiveOrder = (orderId) => {
+  const order = getOrderById(orderId);
+
+  if (!order || order.isArchived) return false;
+
+  if (order.orderStatus !== "Cancelled") {
+    return false;
+  }
+
+  return updateOrder(orderId, {
+    isArchived: true,
+    archivedAt: new Date().toISOString(),
+
+    orderHistory: [
+      ...(order.orderHistory || []),
+      createHistoryEntry("Order Archived", "Order moved to archived orders."),
+    ],
+  });
+};
+
+// Restore an archived order
+export const restoreOrder = (orderId) => {
+  const order = getOrderById(orderId);
+
+  if (!order || !order.isArchived) return false;
+
+  return updateOrder(orderId, {
+    isArchived: false,
+    archivedAt: null,
+
+    orderHistory: [
+      ...(order.orderHistory || []),
+      createHistoryEntry("Order Restored", "Order restored to active orders."),
+    ],
+  });
+};
+
+// Get archived orders
+export const getArchivedOrders = () =>
+  getOrders().filter((order) => order.isArchived === true);
+
+// Get active orders
+export const getActiveOrders = () =>
+  getOrders().filter((order) => !order.isArchived);
+
 // Update order status
 export const updateOrderStatus = (orderId, status, note = "") => {
   const order = getOrderById(orderId);
 
-  if (!order) return false;
+  if (!order || order.isArchived) return false;
 
   return updateOrder(orderId, {
     orderStatus: status,
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry(`Status changed to ${status}`, note),
@@ -168,10 +232,11 @@ export const updateOrderStatus = (orderId, status, note = "") => {
 export const updatePayment = (orderId, paymentData) => {
   const order = getOrderById(orderId);
 
-  if (!order) return false;
+  if (!order || order.isArchived) return false;
 
   return updateOrder(orderId, {
     ...paymentData,
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry(
@@ -186,13 +251,14 @@ export const updatePayment = (orderId, paymentData) => {
 export const updateTracking = (orderId, trackingData) => {
   const order = getOrderById(orderId);
 
-  if (!order) return false;
+  if (!order || order.isArchived) return false;
 
   return updateOrder(orderId, {
     tracking: {
       ...(order.tracking || {}),
       ...trackingData,
     },
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry("Shipping Updated", "Tracking information updated."),
@@ -204,7 +270,11 @@ export const updateTracking = (orderId, trackingData) => {
 export const addReturnRequest = (orderId, returnData) => {
   const order = getOrderById(orderId);
 
-  if (!order || ["Cancelled", "Returned"].includes(order.orderStatus)) {
+  if (
+    !order ||
+    order.isArchived ||
+    ["Cancelled", "Returned"].includes(order.orderStatus)
+  ) {
     return false;
   }
 
@@ -217,6 +287,7 @@ export const addReturnRequest = (orderId, returnData) => {
 
   return updateOrder(orderId, {
     returnRequests: [...(order.returnRequests || []), request],
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry("Return Requested", returnData.reason || ""),
@@ -233,7 +304,7 @@ export const updateReturnRequest = (
 ) => {
   const order = getOrderById(orderId);
 
-  if (!order) return false;
+  if (!order || order.isArchived) return false;
 
   const requestExists = (order.returnRequests || []).some(
     (request) => request.id === returnId,
@@ -254,6 +325,7 @@ export const updateReturnRequest = (
 
   const updatedOrderData = {
     returnRequests: updatedRequests,
+
     orderHistory: [
       ...(order.orderHistory || []),
       createHistoryEntry(`Return ${status}`, `Refund: ${refundAmount}`),
@@ -274,11 +346,12 @@ export const bulkUpdateOrders = (orderIds, updatedData) => {
     const selectedIds = new Set(orderIds);
 
     const updatedOrders = getOrders().map((order) =>
-      selectedIds.has(order.id)
+      selectedIds.has(order.id) && !order.isArchived
         ? {
             ...order,
             ...updatedData,
             updatedAt: new Date().toISOString(),
+
             orderHistory: [
               ...(order.orderHistory || []),
               createHistoryEntry(
@@ -293,17 +366,21 @@ export const bulkUpdateOrders = (orderIds, updatedData) => {
     return saveOrders(updatedOrders);
   } catch (error) {
     console.error("Error updating selected orders:", error);
+
     return false;
   }
 };
 
-// Delete an order (use only when permanent deletion is intended)
+// Permanently delete an order
 export const deleteOrder = (orderId) => {
   try {
     const orders = getOrders();
+
     const updatedOrders = orders.filter((order) => order.id !== orderId);
 
-    if (updatedOrders.length === orders.length) return false;
+    if (updatedOrders.length === orders.length) {
+      return false;
+    }
 
     return saveOrders(updatedOrders);
   } catch (error) {

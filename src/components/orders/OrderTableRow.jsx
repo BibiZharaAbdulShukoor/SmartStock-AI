@@ -1,4 +1,4 @@
-﻿import { Eye, Pencil, XCircle } from "lucide-react";
+﻿import { Eye, Pencil, XCircle, Archive, RotateCcw, Trash2 } from "lucide-react";
 
 const OrderTableRow = ({
   order,
@@ -7,23 +7,32 @@ const OrderTableRow = ({
   onView,
   onEdit,
   onCancel,
+  onArchive,
+  onRestore,
+  onDelete,
+  isArchivedView = false,
 }) => {
   const firstItem = order.items?.[0];
 
+  // Currency
   const formatCurrency = (amount) =>
     `$${Number(amount || 0).toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
 
+  // Date
   const formatDate = (date) => {
     if (!date) return "—";
+
     const parsedDate = new Date(date);
+
     return Number.isNaN(parsedDate.getTime())
       ? "—"
       : parsedDate.toLocaleDateString();
   };
 
+  // Order status styles
   const statusStyles = {
     Completed: "bg-[var(--light-beige)] text-[var(--primary)]",
     Delivered: "bg-[var(--light-beige)] text-[var(--primary)]",
@@ -35,6 +44,7 @@ const OrderTableRow = ({
     Returned: "bg-orange-50 text-orange-700",
   };
 
+  // Payment styles
   const paymentStyles = {
     Paid: "bg-[var(--light-beige)] text-[var(--primary)]",
     Pending: "bg-amber-50 text-amber-700",
@@ -45,8 +55,14 @@ const OrderTableRow = ({
 
   const isCancelled = ["Cancelled", "Returned"].includes(order.orderStatus);
 
+  const canArchive = isCancelled && !order.isArchived;
+
+  const buttonClass =
+    "rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition";
+
   return (
     <tr className="align-middle transition-colors hover:bg-[var(--background)]">
+      {/* Checkbox */}
       <td className="whitespace-nowrap px-5 py-5">
         <input
           type="checkbox"
@@ -57,25 +73,30 @@ const OrderTableRow = ({
         />
       </td>
 
+      {/* Order Number */}
       <td className="whitespace-nowrap px-5 py-5">
         <span className="font-semibold text-[var(--primary)]">
           {order.orderNumber || order.id}
         </span>
       </td>
 
+      {/* Customer */}
       <td className="px-5 py-5">
         <p className="max-w-[210px] truncate font-semibold text-[var(--heading)]">
           {order.customerName || "Unknown Customer"}
         </p>
+
         <p className="mt-1 max-w-[210px] truncate text-xs text-[var(--text-secondary)]">
           {order.customerEmail || "—"}
         </p>
       </td>
 
+      {/* Dress */}
       <td className="px-5 py-5">
         <p className="max-w-[180px] truncate font-medium text-[var(--heading)]">
           {firstItem?.dressName || "—"}
         </p>
+
         {order.items?.length > 1 && (
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             +{order.items.length - 1} more item(s)
@@ -83,14 +104,17 @@ const OrderTableRow = ({
         )}
       </td>
 
+      {/* Order Date */}
       <td className="whitespace-nowrap px-5 py-5 text-[var(--text-secondary)]">
         {formatDate(order.orderDate || order.createdAt)}
       </td>
 
+      {/* Total */}
       <td className="whitespace-nowrap px-5 py-5 font-semibold text-[var(--heading)]">
         {formatCurrency(order.total)}
       </td>
 
+      {/* Order Status */}
       <td className="whitespace-nowrap px-5 py-5">
         <span
           className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
@@ -102,6 +126,7 @@ const OrderTableRow = ({
         </span>
       </td>
 
+      {/* Payment */}
       <td className="whitespace-nowrap px-5 py-5">
         <span
           className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
@@ -113,35 +138,81 @@ const OrderTableRow = ({
         </span>
       </td>
 
+      {/* Actions */}
       <td className="whitespace-nowrap px-5 py-5">
         <div className="flex items-center justify-center gap-2">
+          {/* View */}
           <button
             type="button"
             title="View Order"
             onClick={() => onView?.(order)}
-            className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)] hover:text-[var(--primary)]"
+            className={`${buttonClass} hover:bg-[var(--light-beige)] hover:text-[var(--primary)]`}
           >
             <Eye size={16} />
           </button>
 
-          <button
-            type="button"
-            title="Edit Order"
-            onClick={() => onEdit?.(order)}
-            className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:bg-[var(--light-beige)] hover:text-[var(--primary)]"
-          >
-            <Pencil size={16} />
-          </button>
+          {isArchivedView ? (
+            <>
+              {/* Restore */}
+              <button
+                type="button"
+                title="Restore Order"
+                onClick={() => onRestore?.(order)}
+                className={`${buttonClass} hover:border-green-200 hover:bg-green-50 hover:text-green-700`}
+              >
+                <RotateCcw size={16} />
+              </button>
 
-          <button
-            type="button"
-            title="Cancel Order"
-            disabled={isCancelled}
-            onClick={() => onCancel?.(order)}
-            className="rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <XCircle size={16} />
-          </button>
+              {/* Permanent Delete */}
+              <button
+                type="button"
+                title="Permanently Delete Order"
+                onClick={() => onDelete?.(order)}
+                className={`${buttonClass} hover:border-red-200 hover:bg-red-50 hover:text-red-600`}
+              >
+                <Trash2 size={16} />
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Edit */}
+              <button
+                type="button"
+                title="Edit Order"
+                onClick={() => onEdit?.(order)}
+                className={`${buttonClass} hover:bg-[var(--light-beige)] hover:text-[var(--primary)]`}
+              >
+                <Pencil size={16} />
+              </button>
+
+              {/* Cancel */}
+              <button
+                type="button"
+                title={
+                  isCancelled
+                    ? "Order already cancelled or returned"
+                    : "Cancel Order"
+                }
+                disabled={isCancelled}
+                onClick={() => onCancel?.(order)}
+                className={`${buttonClass} hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30`}
+              >
+                <XCircle size={16} />
+              </button>
+
+              {/* Archive */}
+              {canArchive && (
+                <button
+                  type="button"
+                  title="Archive Order"
+                  onClick={() => onArchive?.(order)}
+                  className={`${buttonClass} hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700`}
+                >
+                  <Archive size={16} />
+                </button>
+              )}
+            </>
+          )}
         </div>
       </td>
     </tr>

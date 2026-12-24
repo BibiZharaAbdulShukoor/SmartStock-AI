@@ -24,7 +24,7 @@ import ReturnsPage from "../pages/admin/ReturnsPage";
 
 // Dress Management
 import DressManagement from "../pages/admin/DressManagement";
-import DressesCatalogPage from "../pages/admin/DressesCatalogPage";
+
 import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
@@ -61,12 +61,6 @@ import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
 // AI Assistant
 import AIAssistantPage from "../pages/admin/AIAssistantPage";
 
-// Staff Management (Admin)
-import StaffPage from "../pages/admin/StaffPage";
-import StaffDetailsPage from "../pages/admin/StaffDetailsPage";
-import PermissionsPage from "../pages/admin/PermissionsPage";
-import StaffActivityPage from "../pages/admin/StaffActivityPage";
-
 // Notifications
 import NotificationsPage from "../pages/admin/NotificationsPage";
 import NotificationSettingsPage from "../pages/admin/NotificationSettingsPage";
@@ -92,7 +86,6 @@ function AppRoutes() {
 
         {/* Dress Management */}
         <Route path="dresses" element={<DressManagement />} />
-        <Route path="dresses-catalog" element={<DressesCatalogPage />} />
         <Route path="dresses/add" element={<AddDress />} />
         <Route path="dresses/:id/edit" element={<EditDress />} />
         <Route path="dresses/:id" element={<DressDetails />} />
@@ -139,12 +132,6 @@ function AppRoutes() {
         <Route path="reports/top-selling" element={<TopSellingPage />} />
         <Route path="reports/activities" element={<AllActivitiesPage />} />
 
-        {/* Staff Management (Admin) */}
-        <Route path="staff" element={<StaffPage />} />
-        <Route path="staff/permissions" element={<PermissionsPage />} />
-        <Route path="staff/activity" element={<StaffActivityPage />} />
-        <Route path="staff/:id" element={<StaffDetailsPage />} />
-
         {/* AI Assistant */}
         <Route path="ai-assistant" element={<AIAssistantPage />} />
 
@@ -172,4 +159,3 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
-

@@ -14,6 +14,8 @@ import {
   updateOrder as updateOrderInStorage,
   deleteOrder as deleteOrderFromStorage,
   cancelOrder as cancelOrderInStorage,
+  archiveOrder as archiveOrderInStorage,
+  restoreOrder as restoreOrderInStorage,
   updateOrderStatus as updateOrderStatusInStorage,
   updatePayment as updatePaymentInStorage,
   updateTracking as updateTrackingInStorage,
@@ -72,11 +74,6 @@ const sampleDressMapping = {
 
 /*
   Migrate old sample orders.
-
-  Only sample orders ORD-1001 to ORD-1006
-  are modified.
-
-  Real customer orders remain unchanged.
 */
 
 const migrateSampleOrders = (orders) => {
@@ -128,10 +125,6 @@ const migrateSampleOrders = (orders) => {
 
 /*
   Initialize orders.
-
-  1. Load existing orders.
-  2. Migrate old sample orders if necessary.
-  3. Insert initial sample orders only when storage is empty.
 */
 
 const initializeOrders = () => {
@@ -170,12 +163,10 @@ const useOrders = () => {
     };
 
     window.addEventListener("storage", handleStorageChange);
-
     window.addEventListener(ORDERS_EVENT, refreshOrders);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
-
       window.removeEventListener(ORDERS_EVENT, refreshOrders);
     };
   }, [refreshOrders]);
@@ -212,6 +203,34 @@ const useOrders = () => {
   const cancelOrder = useCallback(
     (orderId, reason = "") => {
       const success = cancelOrderInStorage(orderId, reason);
+
+      if (success) {
+        notifyOrdersUpdated();
+      }
+
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
+
+  // Archive a cancelled order
+  const archiveOrder = useCallback(
+    (orderId) => {
+      const success = archiveOrderInStorage(orderId);
+
+      if (success) {
+        notifyOrdersUpdated();
+      }
+
+      return success;
+    },
+    [notifyOrdersUpdated],
+  );
+
+  // Restore an archived order
+  const restoreOrder = useCallback(
+    (orderId) => {
+      const success = restoreOrderInStorage(orderId);
 
       if (success) {
         notifyOrdersUpdated();
@@ -339,42 +358,56 @@ const useOrders = () => {
     [notifyOrdersUpdated],
   );
 
+  // Separate active and archived orders
+  const activeOrders = orders.filter((order) => !order.isArchived);
+
+  const archivedOrders = orders.filter((order) => order.isArchived === true);
+
   // Calculate order statistics
   const statistics = {
-    totalOrders: orders.length,
+    totalOrders: activeOrders.length,
+
+    archivedOrders: archivedOrders.length,
 
     totalRevenue: orders
       .filter((order) => order.paymentStatus === "Paid")
       .reduce((sum, order) => sum + Number(order.total || 0), 0),
 
-    pendingOrders: orders.filter((order) => order.orderStatus === "Pending")
-      .length,
+    pendingOrders: activeOrders.filter(
+      (order) => order.orderStatus === "Pending",
+    ).length,
 
-    completedOrders: orders.filter((order) =>
+    completedOrders: activeOrders.filter((order) =>
       ["Completed", "Delivered"].includes(order.orderStatus),
     ).length,
 
-    cancelledOrders: orders.filter((order) => order.orderStatus === "Cancelled")
-      .length,
+    cancelledOrders: activeOrders.filter(
+      (order) => order.orderStatus === "Cancelled",
+    ).length,
 
-    processingOrders: orders.filter(
+    processingOrders: activeOrders.filter(
       (order) => order.orderStatus === "Processing",
     ).length,
 
-    shippedOrders: orders.filter((order) => order.orderStatus === "Shipped")
-      .length,
+    shippedOrders: activeOrders.filter(
+      (order) => order.orderStatus === "Shipped",
+    ).length,
 
-    returnedOrders: orders.filter((order) => order.orderStatus === "Returned")
-      .length,
+    returnedOrders: activeOrders.filter(
+      (order) => order.orderStatus === "Returned",
+    ).length,
 
-    unpaidOrders: orders.filter((order) =>
+    unpaidOrders: activeOrders.filter((order) =>
       ["Pending", "Partial", "Failed"].includes(order.paymentStatus),
     ).length,
   };
 
   return {
     orders,
+    activeOrders,
+    archivedOrders,
     statistics,
+
     refreshOrders,
 
     createOrder,
@@ -382,6 +415,9 @@ const useOrders = () => {
     removeOrder,
 
     cancelOrder,
+    archiveOrder,
+    restoreOrder,
+
     changeOrderStatus,
     changePayment,
     changeTracking,

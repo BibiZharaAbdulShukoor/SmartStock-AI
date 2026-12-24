@@ -1,11 +1,5 @@
-﻿import {
-  Eye,
-  Pencil,
-  XCircle,
-  ChevronUp,
-  ChevronDown,
-  ShoppingBag,
-} from "lucide-react";
+﻿import { ChevronUp, ChevronDown, ShoppingBag } from "lucide-react";
+
 import OrderTableRow from "./OrderTableRow";
 
 const OrderTable = ({
@@ -16,9 +10,13 @@ const OrderTable = ({
   onView,
   onEdit,
   onCancel,
+  onArchive,
+  onRestore,
+  onDelete,
   onSort,
   sortField,
   sortDirection,
+  isArchivedView = false,
   rowComponent: RowComponent = OrderTableRow,
 }) => {
   const allSelected =
@@ -32,6 +30,7 @@ const OrderTable = ({
       className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold transition hover:text-[var(--primary)]"
     >
       {children}
+
       {sortField === field &&
         (sortDirection === "asc" ? (
           <ChevronUp size={14} />
@@ -43,25 +42,39 @@ const OrderTable = ({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      {/* Header */}
       <div className="border-b border-[var(--border)] px-5 py-4">
-        <h3 className="font-semibold text-[var(--heading)]">All Orders</h3>
+        <h3 className="font-semibold text-[var(--heading)]">
+          {isArchivedView ? "Archived Orders" : "All Orders"}
+        </h3>
+
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Manage customer purchase orders.
+          {isArchivedView
+            ? "View and restore archived customer orders."
+            : "Manage customer purchase orders."}
         </p>
       </div>
 
+      {/* Empty State */}
       {orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
           <ShoppingBag
             size={36}
             className="mb-3 text-[var(--text-secondary)]"
           />
-          <p className="font-semibold text-[var(--heading)]">No orders found</p>
+
+          <p className="font-semibold text-[var(--heading)]">
+            {isArchivedView ? "No archived orders" : "No orders found"}
+          </p>
+
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Try changing your search or filters.
+            {isArchivedView
+              ? "Archived orders will appear here."
+              : "Try changing your search or filters."}
           </p>
         </div>
       ) : (
+        /* Table */
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
             <thead className="bg-[var(--background)] text-xs uppercase tracking-wide text-[var(--text-secondary)]">
@@ -75,22 +88,30 @@ const OrderTable = ({
                     className="h-4 w-4 cursor-pointer accent-[var(--primary)]"
                   />
                 </th>
+
                 <th className="w-36 px-5 py-5">
                   <SortButton field="orderNumber">Order #</SortButton>
                 </th>
+
                 <th className="w-60 px-5 py-5">
                   <SortButton field="customerName">Customer</SortButton>
                 </th>
+
                 <th className="w-52 px-5 py-5">Dress</th>
+
                 <th className="w-40 px-5 py-5">
                   <SortButton field="orderDate">Order Date</SortButton>
                 </th>
+
                 <th className="w-40 px-5 py-5">
                   <SortButton field="total">Total Amount</SortButton>
                 </th>
+
                 <th className="w-40 px-5 py-5">Order Status</th>
+
                 <th className="w-36 px-5 py-5">Payment</th>
-                <th className="w-36 px-5 py-5 text-center">Actions</th>
+
+                <th className="w-48 px-5 py-5 text-center">Actions</th>
               </tr>
             </thead>
 
@@ -104,17 +125,18 @@ const OrderTable = ({
                   onView={onView}
                   onEdit={onEdit}
                   onCancel={onCancel}
+                  onArchive={onArchive}
+                  onRestore={onRestore}
+                  onDelete={onDelete}
+                  isArchivedView={isArchivedView}
                 />
               ))}
             </tbody>
           </table>
         </div>
       )}
-
-
     </div>
   );
 };
 
 export default OrderTable;
-
