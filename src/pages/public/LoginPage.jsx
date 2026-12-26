@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 import bridalImage from "../../assets/images/bridal-login.png";
 
@@ -15,7 +15,16 @@ import {
   Pencil,
 } from "lucide-react";
 
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(password);
+  const buffer = await crypto.subtle.digest("SHA-256", data);
+
+  return Array.from(new Uint8Array(buffer))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
 export default function LoginPage() {
+  const navigate = useNavigate();
   // Form States
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -63,70 +72,15 @@ export default function LoginPage() {
   // Validate Email Address
   const validateEmail = (value) => {
     const emailValue = value.trim();
-
-    // Reject empty values and HTML tags
-    if (!emailValue || /<[^>]*>/.test(emailValue)) {
-      return false;
-    }
-
-    // Email must contain only one @
-    const parts = emailValue.split("@");
-
-    if (parts.length !== 2) {
-      return false;
-    }
-
-    const [username, domain] = parts;
-
-    // Username validation
-    const usernameRegex = /^[A-Z][A-Za-z0-9._+-]{2,}$/;
-
-    if (!usernameRegex.test(username)) {
-      return false;
-    }
-
-    // Reject usernames containing only numbers
-    if (/^\d+$/.test(username)) {
-      return false;
-    }
-
-    // Reject common test and fake usernames
-    const blockedNames = [
-      "test",
-      "admin",
-      "user",
-      "example",
-      "demo",
-      "fake",
-      "unknown",
-    ];
-
-    if (blockedNames.includes(username.toLowerCase())) {
-      return false;
-    }
-
-    // Domain validation
-    const domainRegex =
-      /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z]{2,})+$/;
-
-    if (!domainRegex.test(domain)) {
-      return false;
-    }
-
-    return true;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailValue);
   };
-
   // Handle Login Form Submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setMessage({
-      type: "",
-      text: "",
-    });
+    setMessage({ type: "", text: "" });
 
-    // Check Required Fields
-    if (!email.trim() || !password.trim()) {
+    if (!email.trim() || !password) {
       setMessage({
         type: "error",
         text: "Please fill in all required fields.",
@@ -134,7 +88,6 @@ export default function LoginPage() {
       return;
     }
 
-    // Validate Email Format
     if (!validateEmail(email)) {
       setMessage({
         type: "error",
@@ -146,71 +99,122 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Get Registered Users
       const savedUsers = JSON.parse(
-        localStorage.getItem("smartstock_users") || "[]",
+        localStorage.getItem("smartstock_users") || "[]"
       );
 
       if (!Array.isArray(savedUsers)) {
         throw new Error("Invalid user data.");
       }
 
-      // Find User by Email and Password
-      const user = savedUsers.find(
+      const normalizedEmail = email.trim().toLowerCase();
+
+      const userIndex = savedUsers.findIndex(
         (item) =>
-          item.email?.toLowerCase() === email.trim().toLowerCase() &&
-          item.password === password,
+          item.email?.trim().toLowerCase() === normalizedEmail
       );
 
-      // Check User Credentials
-      if (!user) {
+      if (userIndex === -1) {
         setMessage({
           type: "error",
           text: "Incorrect email or password.",
         });
-
-        setLoading(false);
         return;
       }
 
-      // Save User Information Without Password
+      const user = savedUsers[userIndex];
+      const passwordHash = await hashPassword(password);
+
+      const passwordMatches =
+        user.passwordHash === passwordHash ||
+        user.password === password;
+
+      if (!passwordMatches) {
+        setMessage({
+          type: "error",
+          text: "Incorrect email or password.",
+        });
+        return;
+      }
+
+      const accountStatus = String(user.status || "Active").toLowerCase();
+
+      if (accountStatus !== "active") {
+        setMessage({
+          type: "error",
+          text: "Your account is not active. Please contact your administrator.",
+        });
+        return;
+      }
+
+      const role = String(user.role || "").toLowerCase();
+
+      if (!["admin", "manager", "staff"].includes(role)) {
+        setMessage({
+          type: "error",
+          text: "Your account role is not configured correctly. Please contact your administrator.",
+        });
+        return;
+      }
+
+      // Migrate legacy plaintext password after successful login.
+      if (user.password === password) {
+        const updatedUsers = [...savedUsers];
+
+        updatedUsers[userIndex] = {
+          ...user,
+          passwordHash,
+        };
+
+        delete updatedUsers[userIndex].password;
+
+        localStorage.setItem(
+          "smartstock_users",
+          JSON.stringify(updatedUsers)
+        );
+      }
+
       const currentUser = {
         id: user.id,
-        name: user.name,
+        name: user.fullName || user.name || "",
+        fullName: user.fullName || user.name || "",
         email: user.email,
+        role,
       };
 
-      // Remember Me Functionality
       if (rememberMe) {
         localStorage.setItem(
           "smartstock_current_user",
-          JSON.stringify(currentUser),
+          JSON.stringify(currentUser)
         );
-
         sessionStorage.removeItem("smartstock_current_user");
       } else {
         sessionStorage.setItem(
           "smartstock_current_user",
-          JSON.stringify(currentUser),
+          JSON.stringify(currentUser)
         );
-
         localStorage.removeItem("smartstock_current_user");
       }
 
-      // Display Success Message
       setMessage({
         type: "success",
         text: "Login successful! Welcome to SmartStock AI.",
       });
+
+      navigate(
+        role === "staff" ? "/staff/dashboard" : "/admin/dashboard",
+        { replace: true }
+      );
     } catch (error) {
-      // Handle Unexpected Errors
+      console.error("Login error:", error);
+
       setMessage({
         type: "error",
         text: "Something went wrong. Please try again.",
       });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
@@ -491,7 +495,7 @@ export default function LoginPage() {
                 letterSpacing: "0.4px",
               }}
             >
-              © 2026 SmartStock AI. All rights reserved.
+              Â© 2026 SmartStock AI. All rights reserved.
             </p>
           </div>
         </section>
@@ -548,3 +552,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

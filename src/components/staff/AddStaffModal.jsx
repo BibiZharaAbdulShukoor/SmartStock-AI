@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { X, UserPlus, Upload } from "lucide-react";
 
 const initialForm = {
@@ -10,6 +10,8 @@ const initialForm = {
   joinDate: "",
   status: "Active",
   image: "",
+  password: "",
+  confirmPassword: "",
 };
 
 const inputClass =
@@ -18,6 +20,8 @@ const inputClass =
 export default function AddStaffModal({ open, onClose, onSave }) {
   const [form, setForm] = useState(initialForm);
   const [preview, setPreview] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   if (!open) return null;
 
@@ -34,28 +38,59 @@ export default function AddStaffModal({ open, onClose, onSave }) {
     const file = event.target.files?.[0];
 
     if (file) {
-      const imageUrl = URL.createObjectURL(file);
-      setPreview(imageUrl);
-      setForm((previous) => ({
-        ...previous,
-        image: imageUrl,
-      }));
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const imageUrl = reader.result;
+
+        setPreview(imageUrl);
+        setForm((previous) => ({
+          ...previous,
+          image: imageUrl,
+        }));
+      };
+
+      reader.readAsDataURL(file);
     }
   };
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
+    setError("");
 
-    onSave({
-      ...form,
-      id: Date.now(),
-      image:
-        form.image ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name)}&background=ead8bd&color=604326`,
-    });
+    if (form.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
 
-    setForm(initialForm);
-    setPreview("");
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const result = await onSave({
+        ...form,
+        id: Date.now(),
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        image:
+          form.image ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name)}&background=ead8bd&color=604326`,
+      });
+
+      if (result === false) return;
+
+      setForm(initialForm);
+      setPreview("");
+      setError("");
+    } catch (err) {
+      setError(err.message || "Could not create staff account.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -173,9 +208,8 @@ export default function AddStaffModal({ open, onClose, onSave }) {
               onChange={update}
               className={inputClass}
             >
-              <option>Staff</option>
-              <option>Manager</option>
-              <option>Admin</option>
+              <option value="Staff">Staff</option>
+              <option value="Manager">Manager</option>
             </select>
           </div>
 
@@ -229,17 +263,52 @@ export default function AddStaffModal({ open, onClose, onSave }) {
             </select>
           </div>
 
-          <p className="sm:col-span-2 rounded-xl bg-[var(--light-beige)] p-3 text-xs leading-5 text-[var(--text-secondary)]">
-            Account credentials and invitations will be handled securely when
-            authentication is connected. Do not enter or store an initial
-            password in this UI form.
-          </p>
+          <div>
+            <label className="text-xs font-semibold text-[var(--heading)]">
+              Password *
+            </label>
+            <input
+              required
+              type="password"
+              name="password"
+              minLength={8}
+              autoComplete="new-password"
+              value={form.password}
+              onChange={update}
+              placeholder="At least 8 characters"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-[var(--heading)]">
+              Confirm Password *
+            </label>
+            <input
+              required
+              type="password"
+              name="confirmPassword"
+              minLength={8}
+              autoComplete="new-password"
+              value={form.confirmPassword}
+              onChange={update}
+              placeholder="Confirm password"
+              className={inputClass}
+            />
+          </div>
+
+          {error && (
+            <p className="sm:col-span-2 rounded-xl bg-red-50 p-3 text-xs text-red-700">
+              {error}
+            </p>
+          )}
         </div>
 
         <div className="flex justify-end gap-2 border-t border-[var(--border)] px-5 py-4">
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm text-[var(--heading)] hover:bg-[var(--light-beige)]"
           >
             Cancel
@@ -247,9 +316,10 @@ export default function AddStaffModal({ open, onClose, onSave }) {
 
           <button
             type="submit"
-            className="rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+            disabled={saving}
+            className="rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save Staff
+            {saving ? "Creating Account..." : "Save Staff"}
           </button>
         </div>
       </form>

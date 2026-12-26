@@ -1,202 +1,25 @@
-
-import { useEffect, useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  UserRound,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  UserPlus,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
 
-import bgImage from "../../assets/images/reset.png";
+import logo from "../../assets/images/SmartStock-AI-Logo.png";
+import bridalImage from "../../assets/images/bridal-login.png";
 
-const BASE_W = 1930;
-const BASE_H = 1200;
-
-const paths = {
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
-    </>
-  ),
-  mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  eyeOff: (
-    <>
-      <path d="M3 3l18 18" />
-      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" />
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    </>
-  ),
-  crown: <path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" />,
-  briefcase: (
-    <>
-      <rect x="3" y="7" width="18" height="13" rx="2" />
-      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
-    </>
-  ),
-  pencil: (
-    <>
-      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-      <path d="M13.5 6.5l4 4" />
-    </>
-  ),
-  userPlus: (
-    <>
-      <circle cx="9" cy="8" r="4" />
-      <path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6" />
-    </>
-  ),
-  chevron: <path d="m9 6 6 6-6 6" />,
-};
-
-function Icon({ name, size = 20 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {paths[name]}
-    </svg>
-  );
-}
-
-/* ---------- Reusable field ---------- */
-function Field({
-  label,
-  icon,
-  type = "text",
-  placeholder,
-  value,
-  onChange,
-  name,
-  error,
-}) {
-  const [visible, setVisible] = useState(false);
-  const isPassword = type === "password";
-
-  return (
-    <label className="block">
-      <span className="mb-[8px] block text-[26px] font-semibold leading-[34px] text-[var(--heading)]">
-        {label}
-      </span>
-
-      <span
-        className={`flex h-[80px] items-center gap-[16px] rounded-full border-[1.5px] bg-[var(--surface)] px-[32px] focus-within:ring-4 ${
-          error
-            ? "border-[#b3261e] focus-within:ring-[#b3261e]/20"
-            : "border-[var(--border)] focus-within:border-[var(--primary)] focus-within:ring-[var(--primary)]/20"
-        }`}
-      >
-        <span className="flex text-[var(--text-secondary)]">
-          <Icon name={icon} size={28} />
-        </span>
-
-        <input
-          name={name}
-          type={isPassword && visible ? "text" : type}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          required
-          aria-invalid={Boolean(error)}
-          className="min-w-0 flex-1 bg-transparent text-[28px] text-[var(--heading)] outline-none placeholder:text-[var(--text-secondary)]"
-        />
-
-        {isPassword && (
-          <button
-            type="button"
-            onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "Hide password" : "Show password"}
-            className="flex cursor-pointer p-1 text-[var(--primary)]"
-          >
-            <Icon name={visible ? "eye" : "eyeOff"} size={30} />
-          </button>
-        )}
-      </span>
-
-      {error && (
-        <p className="mt-[6px] text-[21px] leading-[28px] text-[#b3261e]">
-          {error}
-        </p>
-      )}
-    </label>
-  );
-}
-
-/* ---------- Validation ---------- */
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
-
-function validateForm(values, isSignup) {
-  const errors = {};
-
-  if (isSignup && !values.fullName.trim()) {
-    errors.fullName = "Full name is required.";
-  }
-
-  if (!values.email.trim()) {
-    errors.email = "Email address is required.";
-  } else if (!EMAIL_REGEX.test(values.email.trim())) {
-    errors.email =
-      "Please enter a valid email address, for example name@example.com.";
-  }
-
-  if (!values.password) {
-    errors.password = "Password is required.";
-  } else if (isSignup) {
-    const missing = [];
-
-    if (values.password.length < MIN_PASSWORD_LENGTH) {
-      missing.push(`at least ${MIN_PASSWORD_LENGTH} characters`);
-    }
-    if (!/[a-z]/.test(values.password)) missing.push("a lowercase letter");
-    if (!/[A-Z]/.test(values.password)) missing.push("an uppercase letter");
-    if (!/[0-9]/.test(values.password)) missing.push("a number");
-    if (!/[^A-Za-z0-9]/.test(values.password)) {
-      missing.push("a special character (for example ! @ # $ %)");
-    }
-
-    if (missing.length > 0) {
-      errors.password = `Password must contain ${missing.join(", ")}.`;
-    }
-  }
-
-  if (isSignup) {
-    if (!values.confirm) {
-      errors.confirm = "Please confirm your password.";
-    } else if (values.password !== values.confirm) {
-      errors.confirm = "Passwords do not match.";
-    }
-  }
-
-  return errors;
-}
-
-/* ---------- Local storage ---------- */
 const STORAGE_KEY = "smartstock_users";
 
 function getUsers() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const users = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(users) ? users : [];
   } catch {
     return [];
   }
@@ -211,16 +34,132 @@ async function hashPassword(password) {
   const buffer = await crypto.subtle.digest("SHA-256", data);
 
   return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
 
-/* ---------- Main page ---------- */
+function validateForm(form) {
+  const errors = {};
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!form.fullName.trim()) {
+    errors.fullName = "Full name is required.";
+  }
+
+  if (!form.email.trim()) {
+    errors.email = "Email address is required.";
+  } else if (!emailRegex.test(form.email.trim())) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!form.password) {
+    errors.password = "Password is required.";
+  } else {
+    const requirements = [];
+
+    if (form.password.length < 8) requirements.push("at least 8 characters");
+    if (!/[a-z]/.test(form.password)) requirements.push("a lowercase letter");
+    if (!/[A-Z]/.test(form.password)) requirements.push("an uppercase letter");
+    if (!/[0-9]/.test(form.password)) requirements.push("a number");
+    if (!/[^A-Za-z0-9]/.test(form.password)) requirements.push("a special character");
+
+    if (requirements.length) {
+      errors.password = `Password must contain ${requirements.join(", ")}.`;
+    }
+  }
+
+  if (!form.confirm) {
+    errors.confirm = "Please confirm your password.";
+  } else if (form.password !== form.confirm) {
+    errors.confirm = "Passwords do not match.";
+  }
+
+  return errors;
+}
+
+function FormField({
+  label,
+  name,
+  type = "text",
+  placeholder,
+  value,
+  onChange,
+  error,
+  icon: Icon,
+}) {
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === "password";
+
+  return (
+    <div className="w-full min-w-0">
+      <label
+        htmlFor={name}
+        className="mb-1 block text-[12px] font-semibold text-[var(--heading)]"
+      >
+        {label}
+      </label>
+
+      <div className="relative w-full">
+        <Icon
+          size={20}
+          strokeWidth={1.7}
+          className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+        />
+
+        <input
+          id={name}
+          name={name}
+          type={isPassword ? (showPassword ? "text" : "password") : type}
+          autoComplete={
+            name === "password"
+              ? "new-password"
+              : name === "confirm"
+                ? "new-password"
+                : name
+          }
+          dir="ltr"
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          required
+          aria-invalid={Boolean(error)}
+          className={`h-[46px] w-full rounded-[15px] border bg-transparent pl-[58px] pr-[42px] text-left text-[13px] text-[var(--heading)] outline-none transition-all duration-300 placeholder:text-[var(--text-secondary)] ${
+            error
+              ? "border-red-500"
+              : "border-[var(--border)] focus:border-[var(--primary)] focus:shadow-[0_0_0_2px_rgba(95,111,92,0.10)]"
+          }`}
+        />
+
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((current) => !current)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition hover:text-[var(--primary-hover)]"
+          >
+            {showPassword ? (
+              <EyeOff size={20} strokeWidth={1.7} />
+            ) : (
+              <Eye size={20} strokeWidth={1.7} />
+            )}
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <p className="mt-1 text-[10px] leading-4 text-red-600" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SignUpPage() {
-  const [mode, setMode] = useState("signup");
-  const [role, setRole] = useState("admin");
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState("");
+  const [generalError, setGeneralError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -229,72 +168,59 @@ export default function SignUpPage() {
     confirm: "",
   });
 
-  /* ---------- Responsive scaling ---------- */
-  const [scale, setScale] = useState(1);
+  const handleChange = (event) => {
+    const { name, value } = event.target;
 
-  useEffect(() => {
-    const update = () =>
-      setScale(
-        Math.min(
-          (window.innerWidth - 32) / BASE_W,
-          (window.innerHeight - 32) / BASE_H,
-          1.4
-        )
-      );
-
-    update();
-
-    window.addEventListener("resize", update);
-
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  const isSignup = mode === "signup";
-
-  /* ---------- Switch mode ---------- */
-  const switchMode = (newMode) => {
-    setMode(newMode);
-    setErrors({});
+    setForm((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: "" }));
     setSuccess("");
+    setGeneralError("");
   };
 
-  /* ---------- Handle input ---------- */
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-    setForm({ ...form, [name]: value });
-    setErrors((prev) => ({ ...prev, [name]: "" }));
     setSuccess("");
-  };
+    setGeneralError("");
 
-  /* ---------- Submit form ---------- */
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSuccess("");
-
-    const validationErrors = validateForm(form, isSignup);
+    const validationErrors = validateForm(form);
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    const users = getUsers();
-    const email = form.email.trim().toLowerCase();
-    const passwordHash = await hashPassword(form.password);
+    setLoading(true);
 
-    if (isSignup) {
-      if (users.some((user) => user.email === email)) {
+    try {
+      const users = getUsers();
+
+      if (users.length > 0) {
+        setGeneralError(
+          "Registration is closed. Please contact your administrator to create an account."
+        );
+        return;
+      }
+
+      const email = form.email.trim().toLowerCase();
+
+      const emailExists = users.some(
+        (user) => user.email?.trim().toLowerCase() === email
+      );
+
+      if (emailExists) {
         setErrors({
           email: "An account with this email already exists.",
         });
         return;
       }
 
+      const passwordHash = await hashPassword(form.password);
+
       users.push({
         id: Date.now(),
         fullName: form.fullName.trim(),
         email,
         passwordHash,
-        role,
+        role: "admin",
         createdAt: new Date().toISOString(),
       });
 
@@ -308,281 +234,202 @@ export default function SignUpPage() {
         password: "",
         confirm: "",
       });
-    } else {
-      const user = users.find(
-        (u) => u.email === email && u.passwordHash === passwordHash
+
+      setErrors({});
+    } catch (error) {
+      console.error("Registration error:", error);
+      setGeneralError(
+        "Something went wrong while creating your account. Please try again."
       );
-
-      if (!user) {
-        setErrors({
-          password: "Incorrect email or password.",
-        });
-        return;
-      }
-
-      setSuccess(`Welcome back, ${user.fullName}!`);
+    } finally {
+      setLoading(false);
     }
   };
 
-  /* ---------- Button styles ---------- */
-  const tabBase =
-    "flex cursor-pointer items-center justify-center gap-[12px] rounded-full py-[16px] text-[26px] font-semibold transition-colors duration-300";
-
-  const roleBase =
-    "flex h-[80px] cursor-pointer items-center justify-center gap-[18px] rounded-[26px] border-[1.5px] text-left transition-colors duration-300";
-
   return (
-    <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-[var(--background)] font-['Poppins',sans-serif] text-[var(--heading)] transition-colors duration-300">
+    <main className="flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-[var(--background)] px-3 py-4 sm:px-5 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:px-6 lg:py-3">
+      <div className="mx-auto grid min-h-[620px] w-full max-w-[1050px] grid-cols-1 overflow-hidden rounded-[24px] bg-[var(--surface)] shadow-[0_8px_30px_rgba(75,45,25,0.14)] sm:rounded-[30px] lg:h-[min(700px,calc(100dvh-24px))] lg:min-h-0 lg:grid-cols-2 lg:rounded-[36px]">
 
-      {/* Scaled card container */}
-      <div
-        style={{
-          width: BASE_W * scale,
-          height: BASE_H * scale,
-        }}
-      >
-        <div
-          className="theme-transition flex overflow-hidden rounded-[64px] bg-[var(--surface)] shadow-[var(--shadow)]"
-          style={{
-            width: BASE_W,
-            height: BASE_H,
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-          }}
-        >
-
-          {/* ---------- LEFT: Background image ---------- */}
-          <div
-            className="shrink-0 bg-center bg-no-repeat"
-            style={{
-              width: 780,
-              backgroundImage: `url(${bgImage})`,
-              backgroundSize: "100% 100%",
-            }}
+        {/* LEFT PANEL - IMAGE */}
+        <section className="relative order-1 min-h-[150px] overflow-hidden lg:order-1 lg:min-h-0">
+          <img
+            src={bridalImage}
+            alt="Elegant bridal fashion"
+            className="absolute inset-0 h-full w-full object-cover object-[center_15%]"
           />
 
-          {/* ---------- RIGHT: Form ---------- */}
-          <div className="flex flex-1 flex-col justify-center gap-[18px] overflow-y-auto px-[88px] py-[40px]">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#292521]/65 via-transparent to-transparent" />
 
-            {/* Heading */}
-            <div className="flex items-center gap-[24px]">
-              <span className="flex h-[80px] w-[80px] shrink-0 items-center justify-center rounded-full bg-[var(--light-beige)] text-[var(--primary)]">
-                <Icon name="userPlus" size={40} />
-              </span>
+          <div className="absolute right-[5%] top-[4%] z-10">
+            <img
+              src={logo}
+              alt="SmartStock AI Logo"
+              className="h-auto max-h-[70px] w-[clamp(150px,15vw,220px)] object-contain"
+            />
+          </div>
 
-              <div>
-                <h2 className="font-['Playfair_Display',serif] text-[54px] font-semibold leading-[60px] text-[var(--heading)]">
-                  {isSignup ? "Create Account" : "Welcome Back"}
-                </h2>
+          <div className="absolute bottom-[8%] left-[7%] right-[7%] z-10">
+            <div className="mb-3 flex items-center gap-2 text-sm text-white/90">
+              <Sparkles size={17} />
+              <span>Luxury Bridal &amp; Evening Wear</span>
+            </div>
 
-                <p className="text-[24px] text-[var(--text-secondary)]">
-                  {isSignup
-                    ? "Join us and enjoy the best experience in bridal fashion"
-                    : "Log in to manage your bridal stock"}
-                </p>
+            <h2 className="font-serif text-2xl italic tracking-wide text-[var(--champagne)] sm:text-3xl xl:text-4xl">
+              Elegance Meets Intelligence
+            </h2>
+
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px w-12 bg-[var(--champagne)]" />
+              <div className="h-1.5 w-1.5 rounded-full bg-[var(--champagne)]" />
+              <div className="h-px w-12 bg-[var(--champagne)]" />
+            </div>
+
+            <p className="max-w-md text-xs leading-6 tracking-wide text-white/90 sm:text-sm">
+              A smarter way to manage your
+              <br />
+              bridal and evening wear collection.
+            </p>
+          </div>
+        </section>
+
+        {/* RIGHT PANEL - SIGN UP FORM */}
+        <section className="order-2 flex min-h-full flex-col bg-[var(--surface)] px-5 py-6 sm:px-8 lg:order-2 lg:min-h-0 lg:overflow-hidden lg:px-9 lg:pt-5 lg:pb-2 xl:px-11">
+          <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center gap-2 pt-1 lg:min-h-0">
+
+            {/* Logo and Heading */}
+            <div className="flex w-full flex-col items-center text-center">
+              <img
+                src={logo}
+                alt="SmartStock AI Logo"
+                className="mb-1 h-[58px] w-[155px] shrink-0 object-contain"
+              />
+
+              <h1 className="font-serif text-[27px] font-medium leading-tight tracking-wide text-[var(--heading)] sm:text-[30px]">
+                Create Account
+              </h1>
+
+              <p className="mt-1 text-xs tracking-wide text-[var(--text-secondary)]">
+                Join SmartStock AI and manage your boutique
+              </p>
+            </div>
+
+            {/* Login and Sign Up Tabs */}
+            <div className="grid w-full grid-cols-2 gap-3">
+              <Link
+                to="/login"
+                className="flex h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--primary)] hover:bg-[var(--light-beige)]"
+              >
+                <UserRound size={18} strokeWidth={1.8} />
+                Login
+              </Link>
+
+              <div
+                aria-current="page"
+                className="flex h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-sm font-semibold text-white shadow-[0_4px_12px_rgba(95,111,92,0.22)]"
+              >
+                <UserPlus size={18} strokeWidth={1.8} />
+                Sign Up
               </div>
             </div>
 
-            {/* ---------- Tabs ---------- */}
-            <div
-              className="grid grid-cols-2 gap-[8px] rounded-full border border-[var(--border)] bg-[var(--surface)] p-[6px]"
-              role="tablist"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isSignup}
-                onClick={() => switchMode("login")}
-                className={`${tabBase} ${
-                  !isSignup
-                    ? "bg-[var(--primary)] text-white"
-                    : "text-[var(--heading)] hover:bg-[var(--light-beige)]"
-                }`}
-              >
-                <Icon name="user" size={26} />
-                Login
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isSignup}
-                onClick={() => switchMode("signup")}
-                className={`${tabBase} ${
-                  isSignup
-                    ? "bg-[var(--primary)] text-white"
-                    : "text-[var(--heading)] hover:bg-[var(--light-beige)]"
-                }`}
-              >
-                <Icon name="pencil" size={26} />
-                Sign Up
-              </button>
-            </div>
-
-            {/* ---------- Form ---------- */}
             <form
               onSubmit={handleSubmit}
-              noValidate
-              className="flex flex-col gap-[18px]"
+              className="flex w-full flex-col gap-2.5"
             >
-              {isSignup && (
-                <Field
-                  label="Full Name"
-                  icon="user"
-                  name="fullName"
-                  placeholder="Enter your full name"
-                  value={form.fullName}
-                  onChange={handleChange}
-                  error={errors.fullName}
-                />
-              )}
+              <FormField
+                label="Full Name"
+                name="fullName"
+                placeholder="Full Name"
+                value={form.fullName}
+                onChange={handleChange}
+                error={errors.fullName}
+                icon={UserRound}
+              />
 
-              <Field
+              <FormField
                 label="Email Address"
-                icon="mail"
-                type="email"
                 name="email"
-                placeholder="Enter your email address"
+                type="email"
+                placeholder="Email Address"
                 value={form.email}
                 onChange={handleChange}
                 error={errors.email}
+                icon={Mail}
               />
 
-              {isSignup ? (
-                <div className="grid grid-cols-2 items-start gap-[24px]">
-                  <Field
-                    label="Password"
-                    icon="lock"
-                    type="password"
-                    name="password"
-                    placeholder="Create a password"
-                    value={form.password}
-                    onChange={handleChange}
-                    error={errors.password}
-                  />
-
-                  <Field
-                    label="Confirm Password"
-                    icon="lock"
-                    type="password"
-                    name="confirm"
-                    placeholder="Confirm your password"
-                    value={form.confirm}
-                    onChange={handleChange}
-                    error={errors.confirm}
-                  />
-                </div>
-              ) : (
-                <Field
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
                   label="Password"
-                  icon="lock"
-                  type="password"
                   name="password"
-                  placeholder="Enter your password"
+                  type="password"
+                  placeholder="Password"
                   value={form.password}
                   onChange={handleChange}
                   error={errors.password}
+                  icon={Lock}
                 />
-              )}
 
-              {/* ---------- Role selection ---------- */}
-              {isSignup && (
-                <div role="group" aria-label="Select your role">
-                  <p className="mb-[8px] text-[26px] font-semibold leading-[34px] text-[var(--heading)]">
-                    Select Your Role
-                  </p>
+                <FormField
+                  label="Confirm Password"
+                  name="confirm"
+                  type="password"
+                  placeholder="Confirm"
+                  value={form.confirm}
+                  onChange={handleChange}
+                  error={errors.confirm}
+                  icon={Lock}
+                />
+              </div>
 
-                  <div className="grid grid-cols-2 gap-[24px]">
 
-                    {/* Admin */}
-                    <button
-                      type="button"
-                      onClick={() => setRole("admin")}
-                      className={`${roleBase} ${
-                        role === "admin"
-                          ? "border-[var(--primary)] bg-[var(--light-beige)] text-[var(--primary)]"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--primary)]"
-                      }`}
-                    >
-                      <Icon name="crown" size={40} />
-
-                      <span>
-                        <strong className="block text-[26px] font-medium leading-[30px] text-[var(--heading)]">
-                          Admin
-                        </strong>
-
-                        <small className="text-[20px] text-[var(--text-secondary)]">
-                          (Full Access)
-                        </small>
-                      </span>
-                    </button>
-
-                    {/* Staff */}
-                    <button
-                      type="button"
-                      onClick={() => setRole("staff")}
-                      className={`${roleBase} ${
-                        role === "staff"
-                          ? "border-[var(--primary)] bg-[var(--light-beige)] text-[var(--primary)]"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--primary)]"
-                      }`}
-                    >
-                      <Icon name="briefcase" size={40} />
-
-                      <span>
-                        <strong className="block text-[26px] font-medium leading-[30px] text-[var(--heading)]">
-                          Staff
-                        </strong>
-
-                        <small className="text-[20px] text-[var(--text-secondary)]">
-                          (Limited Access)
-                        </small>
-                      </span>
-                    </button>
-                  </div>
+              {success && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-[var(--primary)]/30 bg-[var(--light-beige)] p-2 text-xs text-[var(--primary)]"
+                >
+                  <p className="font-medium">{success}</p>
+                  <Link
+                    to="/login"
+                    className="mt-1 inline-flex items-center gap-1 font-semibold underline"
+                  >
+                    Go to Login <ArrowRight size={14} />
+                  </Link>
                 </div>
               )}
 
-              {/* ---------- Success message ---------- */}
-              {success && (
-                <p
-                  role="status"
-                  className="rounded-[26px] border border-[var(--primary)]/30 bg-[var(--light-beige)] px-[28px] py-[18px] text-[24px] text-[var(--primary)]"
-                >
-                  {success}
+              {generalError && (
+                <p role="alert" className="text-xs text-red-600">
+                  {generalError}
                 </p>
               )}
 
-              {/* ---------- Submit button ---------- */}
               <button
                 type="submit"
-                className="primary-button flex h-[88px] w-full cursor-pointer items-center justify-center gap-[14px] rounded-full text-[32px] font-semibold"
+                disabled={loading || getUsers().length > 0}
+                className="group flex h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[var(--primary)] text-[13px] font-semibold tracking-wide text-white shadow-[0_5px_15px_rgba(95,111,92,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--primary-hover)] hover:shadow-[0_8px_20px_rgba(95,111,92,0.3)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Icon name="userPlus" size={34} />
+                <span>{loading ? "Creating Account..." : "Create Account"}</span>
 
-                {isSignup ? "Create Account" : "Login"}
+                {!loading && (
+                  <ArrowRight
+                    size={18}
+                    className="transition-transform duration-300 group-hover:translate-x-1"
+                  />
+                )}
               </button>
             </form>
 
-            {/* ---------- Switch Login / Signup ---------- */}
-            <p className="border-t border-[var(--border)] pt-[18px] text-center text-[26px] text-[var(--heading)]">
-              {isSignup
-                ? "Already have an account?"
-                : "Don't have an account?"}{" "}
 
-              <button
-                type="button"
-                onClick={() => switchMode(isSignup ? "login" : "signup")}
-                className="inline-flex cursor-pointer items-center gap-[2px] font-semibold text-[var(--primary)] hover:text-[var(--primary-hover)]"
-              >
-                {isSignup ? "Login Now" : "Sign Up Now"}
+          </div>
 
-                <Icon name="chevron" size={24} />
-              </button>
+          <div className="mt-auto shrink-0 pb-1 pt-6 text-center">
+            <p className="text-[10px] tracking-wide text-[var(--text-secondary)]">
+              Â© 2026 SmartStock AI. All rights reserved.
             </p>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
+
