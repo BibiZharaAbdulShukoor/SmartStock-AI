@@ -15,6 +15,9 @@ import {
   X,
 } from "lucide-react";
 
+import { signOut } from "firebase/auth";
+import { auth } from "../../firebase/firebase";
+
 import NotificationDropdown from "./NotificationDropdown";
 import ThemeSwitcher from "../ThemeSwitcher";
 
@@ -92,7 +95,35 @@ function Navbar({ onMenuClick }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchData, setSearchData] = useState(getSearchData);
 
-  // Refresh search data when local storage changes
+  // =====================================
+  // LOGOUT
+  // =====================================
+
+  const handleLogout = async () => {
+    try {
+      // Logout from Firebase Authentication
+      await signOut(auth);
+
+      // Clear saved user session
+      localStorage.removeItem("smartstock_current_user");
+      sessionStorage.removeItem("smartstock_current_user");
+
+      // Close dropdown
+      setProfileOpen(false);
+
+      // Navigate to login page
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout error:", error);
+
+      alert("Logout failed. Please try again.");
+    }
+  };
+
+  // =====================================
+  // REFRESH SEARCH DATA
+  // =====================================
+
   useEffect(() => {
     const updateSearchData = () => {
       setSearchData(getSearchData());
@@ -509,7 +540,7 @@ function Navbar({ onMenuClick }) {
                   {/* Logout */}
                   <button
                     type="button"
-                    onClick={() => setProfileOpen(false)}
+                    onClick={handleLogout}
                     className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 hover:pl-4"
                     style={{ color: "#D94B4B" }}
                     onMouseEnter={(e) => {

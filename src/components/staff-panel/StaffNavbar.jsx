@@ -3,27 +3,53 @@ import { Bell, Menu, Search, ChevronDown, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { getNotifications, getStaffProfile } from "../../services/staffService";
+
 import ThemeSwitcher from "../ThemeSwitcher";
 
 export default function StaffNavbar({ onMenu }) {
-  const [profile, setProfile] = useState(getStaffProfile());
+  const [profile, setProfile] = useState(() => getStaffProfile());
 
   const [unread, setUnread] = useState(
-    getNotifications().filter((n) => !n.read).length,
+    () => getNotifications().filter((n) => !n.read).length,
   );
 
   const [searchTerm, setSearchTerm] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
+  // =====================================
+  // SYNC PROFILE AND NOTIFICATIONS
+  // =====================================
   useEffect(() => {
     const sync = () => {
-      setProfile(getStaffProfile());
+      const staffProfile = getStaffProfile();
+
+      // Update name immediately
+      setProfile({
+        ...staffProfile,
+        name: staffProfile.fullName || staffProfile.name || "Staff",
+      });
+
+      // Update unread notifications
       setUnread(getNotifications().filter((n) => !n.read).length);
     };
 
+    // Initial sync
+    sync();
+
+    // Listen for staff data updates
     window.addEventListener("smartstock-staff-updated", sync);
 
-    return () => window.removeEventListener("smartstock-staff-updated", sync);
+    // Listen for profile name updates
+    window.addEventListener("smartstock-user-updated", sync);
+
+    // Listen for browser storage updates
+    window.addEventListener("storage", sync);
+
+    return () => {
+      window.removeEventListener("smartstock-staff-updated", sync);
+      window.removeEventListener("smartstock-user-updated", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   return (
