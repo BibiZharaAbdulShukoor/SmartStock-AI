@@ -17,37 +17,17 @@ function readCurrentUser() {
 
     if (!rawUser) return null;
 
-    const sessionUser = JSON.parse(rawUser);
-    const users = JSON.parse(
-      localStorage.getItem("smartstock_users") || "[]"
-    );
+    const currentUser = JSON.parse(rawUser);
 
-    if (!Array.isArray(users)) return null;
+    if (!currentUser.id || !currentUser.role) return null;
 
-    const account = users.find((user) => {
-      const sameId =
-        user.id != null &&
-        sessionUser.id != null &&
-        String(user.id) === String(sessionUser.id);
-
-      const sameEmail =
-        user.email?.toLowerCase() ===
-        sessionUser.email?.toLowerCase();
-
-      return sameId || sameEmail;
-    });
-
-    if (!account) return null;
-
-    const status = String(account.status || "Active").toLowerCase();
-
-    if (status !== "active") return null;
+    if (String(currentUser.status).toLowerCase() !== "active") {
+      return null;
+    }
 
     return {
-      ...sessionUser,
-      id: account.id,
-      email: account.email,
-      role: String(account.role || sessionUser.role || "").toLowerCase(),
+      ...currentUser,
+      role: String(currentUser.role).toLowerCase(),
     };
   } catch {
     return null;
@@ -67,9 +47,7 @@ function ProtectedRoute({ allowedRoles }) {
 
   const role = currentUser.role;
 
-  const roleHome = role === "staff"
-    ? "/staff/dashboard"
-    : "/admin/dashboard";
+  const roleHome = role === "staff" ? "/staff/dashboard" : "/admin/dashboard";
 
   if (allowedRoles && !allowedRoles.includes(role)) {
     return <Navigate to={roleHome} replace />;
@@ -78,8 +56,7 @@ function ProtectedRoute({ allowedRoles }) {
   if (role === "manager") {
     const allowedPath = MANAGER_ALLOWED_PATHS.some(
       (path) =>
-        location.pathname === path ||
-        location.pathname.startsWith(`${path}/`)
+        location.pathname === path || location.pathname.startsWith(`${path}/`),
     );
 
     if (!allowedPath) {

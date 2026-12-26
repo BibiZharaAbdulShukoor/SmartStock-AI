@@ -3,7 +3,6 @@
 // Public Pages
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
-import SignUpPage from "../pages/public/SignUpPage";
 import ResetPasswordPage from "../pages/public/ResetPasswordPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
@@ -24,7 +23,6 @@ import ReturnsPage from "../pages/admin/ReturnsPage";
 
 // Dress Management
 import DressManagement from "../pages/admin/DressManagement";
-
 import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
@@ -75,80 +73,88 @@ function AppRoutes() {
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignUpPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Admin Routes - Admin and Manager */}
-      <Route element={<ProtectedRoute allowedRoles={["admin", "manager"]} /> }>
+      <Route element={<ProtectedRoute allowedRoles={["admin", "manager"]} />}>
         <Route path="/admin" element={<AdminLayout />}>
-        {/* Dashboard */}
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<AdminDashboard />} />
+          {/* Dashboard */}
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
 
-        {/* Dress Management */}
-        <Route path="dresses" element={<DressManagement />} />
-        <Route path="dresses/add" element={<AddDress />} />
-        <Route path="dresses/:id/edit" element={<EditDress />} />
-        <Route path="dresses/:id" element={<DressDetails />} />
+          {/* Dress Management */}
+          <Route path="dresses" element={<DressManagement />} />
+          <Route path="dresses/add" element={<AddDress />} />
+          <Route path="dresses/:id/edit" element={<EditDress />} />
+          <Route path="dresses/:id" element={<DressDetails />} />
 
-        {/* Inventory Management */}
-        <Route path="inventory" element={<InventoryPage />} />
-        <Route path="inventory/stock-details" element={<StockDetailsPage />} />
-        <Route
-          path="inventory/stock-details/:id"
-          element={<StockDetailsPage />}
-        />
+          {/* Inventory Management */}
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route
+            path="inventory/stock-details"
+            element={<StockDetailsPage />}
+          />
+          <Route
+            path="inventory/stock-details/:id"
+            element={<StockDetailsPage />}
+          />
 
-        {/* Categories Management */}
-        <Route path="categories" element={<CategoriesPage />} />
-        <Route path="categories/list" element={<CategoryListPage />} />
+          {/* Categories Management */}
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="categories/list" element={<CategoryListPage />} />
 
-        {/* Reservations & Rentals */}
-        <Route path="rentals" element={<RentalsPage />} />
-        <Route path="rentals/new" element={<NewReservation />} />
-        <Route path="rentals/calendar" element={<RentalCalendarPage />} />
-        <Route path="rentals/:id/edit" element={<EditRental />} />
-        <Route path="rentals/:id" element={<RentalDetailsPage />} />
+          {/* Reservations & Rentals */}
+          <Route path="rentals" element={<RentalsPage />} />
+          <Route path="rentals/new" element={<NewReservation />} />
+          <Route path="rentals/calendar" element={<RentalCalendarPage />} />
+          <Route path="rentals/:id/edit" element={<EditRental />} />
+          <Route path="rentals/:id" element={<RentalDetailsPage />} />
 
-        {/* Customer Management */}
-        <Route path="customers" element={<CustomersPage />} />
-        <Route path="customers/analytics" element={<CustomerAnalyticsPage />} />
-        <Route path="customers/add" element={<AddCustomerPage />} />
-        <Route path="customers/list" element={<AllCustomersPage />} />
-        <Route path="customers/archived" element={<ArchivedCustomersPage />} />
-        <Route path="customers/:id/edit" element={<EditCustomerPage />} />
-        <Route path="customers/:id" element={<CustomerDetailsPage />} />
+          {/* Customer Management */}
+          <Route path="customers" element={<CustomersPage />} />
+          <Route
+            path="customers/analytics"
+            element={<CustomerAnalyticsPage />}
+          />
+          <Route path="customers/add" element={<AddCustomerPage />} />
+          <Route path="customers/list" element={<AllCustomersPage />} />
+          <Route
+            path="customers/archived"
+            element={<ArchivedCustomersPage />}
+          />
+          <Route path="customers/:id/edit" element={<EditCustomerPage />} />
+          <Route path="customers/:id" element={<CustomerDetailsPage />} />
 
-        {/* Orders Management */}
-        <Route path="orders" element={<OrdersPage />} />
-        <Route path="orders/all" element={<AllOrdersPage />} />
-        <Route path="orders/new" element={<NewOrderPage />} />
-        <Route path="orders/returns" element={<ReturnsPage />} />
-        <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
-        <Route path="orders/:id/edit" element={<EditOrderPage />} />
-        <Route path="orders/:id" element={<OrderDetailsPage />} />
+          {/* Orders Management */}
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/all" element={<AllOrdersPage />} />
+          <Route path="orders/new" element={<NewOrderPage />} />
+          <Route path="orders/returns" element={<ReturnsPage />} />
+          <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
+          <Route path="orders/:id/edit" element={<EditOrderPage />} />
+          <Route path="orders/:id" element={<OrderDetailsPage />} />
 
-        {/* Reports & Analytics */}
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="reports/top-selling" element={<TopSellingPage />} />
-        <Route path="reports/activities" element={<AllActivitiesPage />} />
+          {/* Reports & Analytics */}
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="reports/top-selling" element={<TopSellingPage />} />
+          <Route path="reports/activities" element={<AllActivitiesPage />} />
 
-        {/* AI Assistant */}
-        <Route path="ai-assistant" element={<AIAssistantPage />} />
+          {/* AI Assistant */}
+          <Route path="ai-assistant" element={<AIAssistantPage />} />
 
-        {/* Notifications */}
-        <Route path="notifications" element={<NotificationsPage />} />
-        <Route
-          path="notifications/settings"
-          element={<NotificationSettingsPage />}
-        />
+          {/* Notifications */}
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route
+            path="notifications/settings"
+            element={<NotificationSettingsPage />}
+          />
 
-        {/* Settings */}
-        <Route
-          path="settings"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
+          {/* Settings */}
+          <Route
+            path="settings"
+            element={<Navigate to="/admin/dashboard" replace />}
+          />
         </Route>
       </Route>
 
@@ -162,4 +168,3 @@ function AppRoutes() {
 }
 
 export default AppRoutes;
-

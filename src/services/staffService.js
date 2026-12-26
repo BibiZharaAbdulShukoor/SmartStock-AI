@@ -226,34 +226,15 @@ export function getStaffProfile() {
 
     if (!rawUser) return savedProfile;
 
-    const sessionUser = JSON.parse(rawUser);
-    const users = JSON.parse(
-      localStorage.getItem("smartstock_users") || "[]"
-    );
-
-    const account = Array.isArray(users)
-      ? users.find((user) => {
-          const sameId =
-            user.id != null &&
-            sessionUser.id != null &&
-            String(user.id) === String(sessionUser.id);
-
-          const sameEmail =
-            user.email?.toLowerCase() ===
-            sessionUser.email?.toLowerCase();
-
-          return sameId || sameEmail;
-        })
-      : null;
-
-    const currentUser = account || sessionUser;
+    const currentUser = JSON.parse(rawUser);
     const role = String(currentUser.role || "").toLowerCase();
 
     return {
       ...savedProfile,
-      id: currentUser.id || savedProfile.id,
+      id: currentUser.uid || currentUser.id || savedProfile.id,
       name:
         currentUser.fullName ||
+        currentUser.displayName ||
         currentUser.name ||
         savedProfile.name,
       email: currentUser.email || savedProfile.email,
@@ -263,14 +244,11 @@ export function getStaffProfile() {
           : role === "staff"
             ? "Staff"
             : savedProfile.role,
-      avatar:
-        currentUser.image ||
-        currentUser.avatar ||
-        savedProfile.avatar,
-      department:
-        currentUser.department || savedProfile.department,
+      avatar: currentUser.image || currentUser.avatar || savedProfile.avatar,
+      department: currentUser.department || savedProfile.department,
     };
-  } catch {
+  } catch (error) {
+    console.error("Error loading staff profile:", error);
     return savedProfile;
   }
 }
@@ -388,4 +366,3 @@ export function getSummary() {
 export function resetStaffDemoData() {
   write(structuredClone(seedData));
 }
-

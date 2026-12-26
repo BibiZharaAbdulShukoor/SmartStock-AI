@@ -1,4 +1,13 @@
 ﻿import { useState } from "react";
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../../firebase/firebase";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 import bridalImage from "../../assets/images/bridal-login.png";
@@ -15,16 +24,9 @@ import {
   Pencil,
 } from "lucide-react";
 
-async function hashPassword(password) {
-  const data = new TextEncoder().encode(password);
-  const buffer = await crypto.subtle.digest("SHA-256", data);
-
-  return Array.from(new Uint8Array(buffer))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
 export default function LoginPage() {
   const navigate = useNavigate();
+
   // Form States
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,18 +71,15 @@ export default function LoginPage() {
     transition: "all 0.3s ease",
   };
 
-  // Validate Email Address
-  const validateEmail = (value) => {
-    const emailValue = value.trim();
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailValue);
-  };
-  // Handle Login Form Submission
+  const validateEmail = (value) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setMessage({ type: "", text: "" });
 
-    if (!email.trim() || !password) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
       setMessage({
         type: "error",
         text: "Please fill in all required fields.",
@@ -88,7 +87,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (!validateEmail(email)) {
+    if (!validateEmail(normalizedEmail)) {
       setMessage({
         type: "error",
         text: "Please enter a valid email address.",
@@ -99,118 +98,101 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const savedUsers = JSON.parse(
-        localStorage.getItem("smartstock_users") || "[]"
+      await setPersistence(
+        auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence,
       );
 
-      if (!Array.isArray(savedUsers)) {
-        throw new Error("Invalid user data.");
-      }
-
-      const normalizedEmail = email.trim().toLowerCase();
-
-      const userIndex = savedUsers.findIndex(
-        (item) =>
-          item.email?.trim().toLowerCase() === normalizedEmail
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        normalizedEmail,
+        password,
       );
 
-      if (userIndex === -1) {
+      // Role and account status are read from Firestore, never from form input.
+      const userRef = doc(db, "users", credential.user.uid);
+      const userSnapshot = await getDoc(userRef);
+
+      if (!userSnapshot.exists()) {
+        await signOut(auth);
         setMessage({
           type: "error",
-          text: "Incorrect email or password.",
+          text: "Your account profile was not found. Please contact the administrator.",
         });
         return;
       }
 
-      const user = savedUsers[userIndex];
-      const passwordHash = await hashPassword(password);
+      const profile = userSnapshot.data();
+      const role = profile.role;
 
-      const passwordMatches =
-        user.passwordHash === passwordHash ||
-        user.password === password;
-
-      if (!passwordMatches) {
+      if (profile.status !== "active") {
+        await signOut(auth);
         setMessage({
           type: "error",
-          text: "Incorrect email or password.",
+          text: "Your account is not active. Please contact the administrator.",
         });
         return;
       }
 
-      const accountStatus = String(user.status || "Active").toLowerCase();
+      const normalizedRole = String(role || "").toLowerCase();
 
-      if (accountStatus !== "active") {
+      if (!["admin", "manager", "staff"].includes(normalizedRole)) {
+        await signOut(auth);
+
         setMessage({
           type: "error",
-          text: "Your account is not active. Please contact your administrator.",
+          text: "Your account role is not valid.",
         });
+
         return;
-      }
-
-      const role = String(user.role || "").toLowerCase();
-
-      if (!["admin", "manager", "staff"].includes(role)) {
-        setMessage({
-          type: "error",
-          text: "Your account role is not configured correctly. Please contact your administrator.",
-        });
-        return;
-      }
-
-      // Migrate legacy plaintext password after successful login.
-      if (user.password === password) {
-        const updatedUsers = [...savedUsers];
-
-        updatedUsers[userIndex] = {
-          ...user,
-          passwordHash,
-        };
-
-        delete updatedUsers[userIndex].password;
-
-        localStorage.setItem(
-          "smartstock_users",
-          JSON.stringify(updatedUsers)
-        );
       }
 
       const currentUser = {
-        id: user.id,
-        name: user.fullName || user.name || "",
-        fullName: user.fullName || user.name || "",
-        email: user.email,
-        role,
+        id: credential.user.uid,
+        name: profile.fullName || profile.name || "SmartStock User",
+        fullName: profile.fullName || profile.name || "SmartStock User",
+        email: credential.user.email,
+        role: normalizedRole,
+        status: String(profile.status || "").toLowerCase(),
       };
 
+      // Save user for ProtectedRoute
+      const userData = JSON.stringify(currentUser);
+
       if (rememberMe) {
-        localStorage.setItem(
-          "smartstock_current_user",
-          JSON.stringify(currentUser)
-        );
+        localStorage.setItem("smartstock_current_user", userData);
         sessionStorage.removeItem("smartstock_current_user");
       } else {
-        sessionStorage.setItem(
-          "smartstock_current_user",
-          JSON.stringify(currentUser)
-        );
+        sessionStorage.setItem("smartstock_current_user", userData);
         localStorage.removeItem("smartstock_current_user");
       }
 
       setMessage({
         type: "success",
-        text: "Login successful! Welcome to SmartStock AI.",
+        text: `Login successful! Welcome, ${currentUser.name}.`,
       });
 
-      navigate(
-        role === "staff" ? "/staff/dashboard" : "/admin/dashboard",
-        { replace: true }
-      );
+      window.setTimeout(() => {
+        if (normalizedRole === "staff") {
+          navigate("/staff/dashboard", { replace: true });
+        } else {
+          navigate("/admin/dashboard", { replace: true });
+        }
+      }, 500);
     } catch (error) {
-      console.error("Login error:", error);
-
+      console.error("Firebase login error:", error);
+      const errorMessages = {
+        "auth/invalid-credential": "Incorrect email or password.",
+        "auth/user-not-found": "No account exists with this email.",
+        "auth/wrong-password": "Incorrect email or password.",
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/too-many-requests": "Too many attempts. Please try again later.",
+        "auth/network-request-failed":
+          "Network error. Check your internet connection.",
+      };
       setMessage({
         type: "error",
-        text: "Something went wrong. Please try again.",
+        text: errorMessages[error.code] || "Login failed. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -495,7 +477,7 @@ export default function LoginPage() {
                 letterSpacing: "0.4px",
               }}
             >
-              Â© 2026 SmartStock AI. All rights reserved.
+              © 2026 SmartStock AI. All rights reserved.
             </p>
           </div>
         </section>
@@ -552,4 +534,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
