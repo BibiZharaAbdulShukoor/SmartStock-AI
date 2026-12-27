@@ -1,5 +1,5 @@
-﻿import { useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
@@ -80,10 +80,20 @@ import { StaffPanelRoutes, AdminStaffRoutes } from "./StaffRoute";
 // REDIRECT LOGGED-IN USERS FROM LOGIN
 // =====================================
 function LoginRedirect() {
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const isStaffLogout =
+    new URLSearchParams(location.search).get("logout") === "staff";
+
+  const [loading, setLoading] = useState(!isStaffLogout);
   const [redirectPath, setRedirectPath] = useState(null);
 
   useEffect(() => {
+    if (isStaffLogout) {
+      setLoading(false);
+      setRedirectPath(null);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!user) {
         setRedirectPath(null);
@@ -127,7 +137,7 @@ function LoginRedirect() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isStaffLogout]);
 
   if (loading) {
     return (

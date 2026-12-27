@@ -1,4 +1,4 @@
-﻿const STORAGE_KEY = "smartstock_staff_data_v1";
+const STORAGE_KEY = "smartstock_staff_data_v1";
 
 const seedData = {
   staff: {
@@ -305,20 +305,70 @@ export function updateOrder(id, status) {
   write(d);
   return d.orders;
 }
-export function getRentals() {
-  return read().rentals;
+function readSharedRentals() {
+  try {
+    const raw = localStorage.getItem("smartstock_rentals");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error("Error reading shared rentals:", error);
+    return [];
+  }
 }
-export function updateRental(id, status) {
+
+export function getRentals() {
+  const staff = getStaffProfile();
+  if (!staff?.id) return [];
+
+  const rentals = readSharedRentals();
+  const role = String(staff.role || "").toLowerCase();
+
+  if (role === "admin") return rentals;
+
+  return rentals.filter(
+    (rental) => String(rental.assignedStaffId || "") === String(staff.id)
+  );
+}
+
+export function updateRental(id, status, patch = {}) {
+  const staff = getStaffProfile();
+  if (!staff?.id) return [];
+
+  const rentals = readSharedRentals();
+  const index = rentals.findIndex(
+    (rental) => String(rental.id) === String(id)
+  );
+
+  if (index === -1) return [];
+
+  const rental = rentals[index];
+  const role = String(staff.role || "").toLowerCase();
+  const isAssigned =
+    String(rental.assignedStaffId || "") === String(staff.id);
+
+  if (role !== "admin" && !isAssigned) return getRentals();
+
+  rentals[index] = {
+    ...rental,
+    ...patch,
+    ...(status ? { status } : {}),
+  };
+
+  localStorage.setItem("smartstock_rentals", JSON.stringify(rentals));
+
   const d = read();
-  d.rentals = d.rentals.map((x) => (x.id === id ? { ...x, status } : x));
+  d.activity = Array.isArray(d.activity) ? d.activity : [];
   d.activity.unshift({
     id: `A-${Date.now()}`,
-    text: `Rental #${id} status changed to ${status}.`,
+    text: `Rental #${id} updated${status ? `: ${status}` : ""}.`,
     time: "Just now",
     type: "rental",
   });
+
   write(d);
-  return d.rentals;
+  window.dispatchEvent(new Event("smartstock:data-updated"));
+
+  return getRentals();
 }
 export function getCustomers() {
   return read().customers;
@@ -354,11 +404,13 @@ export function getPerformance() {
 }
 export function getSummary() {
   const d = read();
+  const rentals = getRentals();
+
   return {
     tasks: d.tasks.filter((x) => x.status !== "Completed").length,
     orders: d.orders.filter((x) => x.status !== "Delivered").length,
-    rentals: d.rentals.filter(
-      (x) => !["Returned", "Cancelled"].includes(x.status),
+    rentals: rentals.filter(
+      (x) => !["Returned", "Cancelled"].includes(x.status)
     ).length,
     completed: d.tasks.filter((x) => x.status === "Completed").length,
   };
