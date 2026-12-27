@@ -4,6 +4,7 @@ import ProtectedRoute from "./ProtectedRoute";
 
 import StaffLayout from "../components/staff-panel/StaffLayout";
 
+// Staff Panel Pages
 import StaffDashboard from "../pages/staff/StaffDashboard";
 import MyTasksPage from "../pages/staff/MyTasksPage";
 import MyOrdersPage from "../pages/staff/MyOrdersPage";
@@ -17,14 +18,19 @@ import DressesCatalogPage from "../pages/staff/DressesCatalogPage";
 import StaffOrderCalendarPage from "../pages/staff/StaffOrderCalendarPage";
 import StaffOrderReportsPage from "../pages/staff/StaffOrderReportsPage";
 
+// Admin Staff Management Pages
 import StaffPage from "../pages/admin/StaffPage";
 import StaffDetailsPage from "../pages/admin/StaffDetailsPage";
 import PermissionsPage from "../pages/admin/PermissionsPage";
 import StaffActivityPage from "../pages/admin/StaffActivityPage";
 
-export const StaffRoutes = (
+// ======================================
+// STAFF PANEL ROUTES
+// Staff role only - standalone StaffLayout
+// ======================================
+
+export const StaffPanelRoutes = (
   <>
-    {/* Staff Panel - Staff Role Only */}
     <Route element={<ProtectedRoute allowedRoles={["staff"]} />}>
       <Route path="/staff" element={<StaffLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
@@ -36,7 +42,9 @@ export const StaffRoutes = (
         <Route path="tasks" element={<MyTasksPage />} />
 
         <Route path="orders" element={<MyOrdersPage />} />
+
         <Route path="orders/calendar" element={<StaffOrderCalendarPage />} />
+
         <Route path="orders/reports" element={<StaffOrderReportsPage />} />
 
         <Route path="rentals" element={<MyRentalsPage />} />
@@ -52,16 +60,27 @@ export const StaffRoutes = (
         <Route path="settings" element={<StaffSettingsPage />} />
       </Route>
     </Route>
+  </>
+);
 
-    {/* Admin Staff Management - Admin Only */}
+// ======================================
+// ADMIN STAFF MANAGEMENT ROUTES
+// Admin role only - inside AdminLayout
+// ======================================
+
+export const AdminStaffRoutes = (
+  <>
     <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-      <Route path="/admin/staff" element={<StaffPage />} />
+      <Route path="staff" element={<StaffPage />} />
 
-      <Route path="/admin/staff/permissions" element={<PermissionsPage />} />
+      <Route path="staff/permissions" element={<PermissionsPage />} />
 
-      <Route path="/admin/staff/activity" element={<StaffActivityPage />} />
+      <Route path="staff/activity" element={<StaffActivityPage />} />
 
-      <Route path="/admin/staff/:id" element={<StaffDetailsPage />} />
+      <Route path="staff/:id" element={<StaffDetailsPage />} />
     </Route>
   </>
 );
+
+// Backward compatibility
+export const StaffRoutes = StaffPanelRoutes;

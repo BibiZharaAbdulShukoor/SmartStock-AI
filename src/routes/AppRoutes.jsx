@@ -1,18 +1,28 @@
-﻿import { Routes, Route, Navigate } from "react-router-dom";
+﻿import { useEffect, useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 
-// Public Pages
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+
+import { auth, db } from "../firebase/firebase";
+
+// ================= PUBLIC PAGES =================
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
 import ResetPasswordPage from "../pages/public/ResetPasswordPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
 
-// Admin Layout
+// ================= ADMIN LAYOUT =================
 import AdminLayout from "../Layouts/AdminLayout";
+import ProtectedRoute from "./ProtectedRoute";
 
-// Dashboard
+// ================= DASHBOARD =================
 import AdminDashboard from "../pages/admin/AdminDashboard";
 
-// Orders Management
+// ================= ADMIN PROFILE =================
+import AdminProfilePage from "../pages/admin/AdminProfilePage";
+
+// ================= ORDERS MANAGEMENT =================
 import OrdersPage from "../pages/admin/OrdersPage";
 import AllOrdersPage from "../pages/admin/AllOrdersPage";
 import NewOrderPage from "../pages/admin/NewOrderPage";
@@ -21,28 +31,28 @@ import EditOrderPage from "../pages/admin/EditOrderPage";
 import OrderTrackingPage from "../pages/admin/OrderTrackingPage";
 import ReturnsPage from "../pages/admin/ReturnsPage";
 
-// Dress Management
+// ================= DRESS MANAGEMENT =================
 import DressManagement from "../pages/admin/DressManagement";
 import AddDress from "../pages/admin/AddDress";
 import DressDetails from "../pages/admin/DressDetails";
 import EditDress from "../pages/admin/EditDress";
 
-// Inventory Management
+// ================= INVENTORY MANAGEMENT =================
 import InventoryPage from "../pages/admin/InventoryPage";
 import StockDetailsPage from "../pages/admin/StockDetailsPage";
 
-// Categories Management
+// ================= CATEGORIES MANAGEMENT =================
 import CategoriesPage from "../pages/admin/CategoriesPage";
 import CategoryListPage from "../pages/admin/CategoryListPage";
 
-// Reservations & Rentals
+// ================= RENTALS MANAGEMENT =================
 import RentalsPage from "../pages/admin/RentalsPage";
 import NewReservation from "../pages/admin/NewReservation";
 import RentalDetailsPage from "../pages/admin/RentalDetailsPage";
 import EditRental from "../pages/admin/EditRental";
 import RentalCalendarPage from "../pages/admin/RentalCalendarPage";
 
-// Customer Management
+// ================= CUSTOMER MANAGEMENT =================
 import CustomersPage from "../pages/admin/CustomersPage";
 import AllCustomersPage from "../pages/admin/AllCustomersPage";
 import ArchivedCustomersPage from "../pages/admin/ArchivedCustomersPage";
@@ -51,117 +61,234 @@ import AddCustomerPage from "../pages/admin/AddCustomerPage";
 import CustomerDetailsPage from "../pages/admin/CustomerDetailsPage";
 import EditCustomerPage from "../pages/admin/EditCustomerPage";
 
-// Reports & Analytics
+// ================= REPORTS =================
 import ReportsPage from "../pages/admin/ReportsPage";
 import TopSellingPage from "../pages/admin/TopSellingPage";
 import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
 
-// AI Assistant
+// ================= AI ASSISTANT =================
 import AIAssistantPage from "../pages/admin/AIAssistantPage";
 
-// Notifications
+// ================= NOTIFICATIONS =================
 import NotificationsPage from "../pages/admin/NotificationsPage";
 import NotificationSettingsPage from "../pages/admin/NotificationSettingsPage";
 
-// Staff Panel Routes
-import { StaffRoutes } from "./StaffRoute";
-import ProtectedRoute from "./ProtectedRoute";
+// ================= STAFF ROUTES =================
+import { StaffPanelRoutes, AdminStaffRoutes } from "./StaffRoute";
 
+// =====================================
+// REDIRECT LOGGED-IN USERS FROM LOGIN
+// =====================================
+function LoginRedirect() {
+  const [loading, setLoading] = useState(true);
+  const [redirectPath, setRedirectPath] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setRedirectPath(null);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const userRef = doc(db, "users", user.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!userSnap.exists()) {
+          setRedirectPath(null);
+          setLoading(false);
+          return;
+        }
+
+        const userData = userSnap.data();
+        const role = userData.role;
+        const status = userData.status;
+
+        if (status !== "active") {
+          setRedirectPath(null);
+          setLoading(false);
+          return;
+        }
+
+        if (role === "admin" || role === "manager") {
+          setRedirectPath("/admin/dashboard");
+        } else if (role === "staff") {
+          setRedirectPath("/staff/dashboard");
+        } else {
+          setRedirectPath(null);
+        }
+      } catch (error) {
+        console.error("Login redirect error:", error);
+        setRedirectPath(null);
+      }
+
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F3]">
+        <p className="text-[#5F6F5C] font-medium">Checking login...</p>
+      </div>
+    );
+  }
+
+  if (redirectPath) {
+    return <Navigate to={redirectPath} replace />;
+  }
+
+  return <LoginPage />;
+}
+
+// =====================================
+// APP ROUTES
+// =====================================
 function AppRoutes() {
   return (
     <Routes>
-      {/* Public Pages */}
+      {/* ================= PUBLIC ROUTES ================= */}
+
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
+
+      <Route path="/login" element={<LoginRedirect />} />
+
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-      {/* Admin Routes - Admin and Manager */}
+      {/* ================= ADMIN ROUTES ================= */}
+
       <Route element={<ProtectedRoute allowedRoles={["admin", "manager"]} />}>
         <Route path="/admin" element={<AdminLayout />}>
           {/* Dashboard */}
+
           <Route index element={<Navigate to="dashboard" replace />} />
+
           <Route path="dashboard" element={<AdminDashboard />} />
 
-          {/* Dress Management */}
+          {/* ================= ADMIN PROFILE ================= */}
+
+          <Route path="profile" element={<AdminProfilePage />} />
+
+          {/* ================= DRESS MANAGEMENT ================= */}
+
           <Route path="dresses" element={<DressManagement />} />
+
+          <Route path="dress-catalog" element={<DressManagement />} />
+
           <Route path="dresses/add" element={<AddDress />} />
+
           <Route path="dresses/:id/edit" element={<EditDress />} />
+
           <Route path="dresses/:id" element={<DressDetails />} />
 
-          {/* Inventory Management */}
+          {/* ================= INVENTORY ================= */}
+
           <Route path="inventory" element={<InventoryPage />} />
+
           <Route
             path="inventory/stock-details"
             element={<StockDetailsPage />}
           />
+
           <Route
             path="inventory/stock-details/:id"
             element={<StockDetailsPage />}
           />
 
-          {/* Categories Management */}
+          {/* ================= CATEGORIES ================= */}
+
           <Route path="categories" element={<CategoriesPage />} />
+
           <Route path="categories/list" element={<CategoryListPage />} />
 
-          {/* Reservations & Rentals */}
+          {/* ================= RENTALS ================= */}
+
           <Route path="rentals" element={<RentalsPage />} />
+
           <Route path="rentals/new" element={<NewReservation />} />
+
           <Route path="rentals/calendar" element={<RentalCalendarPage />} />
+
           <Route path="rentals/:id/edit" element={<EditRental />} />
+
           <Route path="rentals/:id" element={<RentalDetailsPage />} />
 
-          {/* Customer Management */}
+          {/* ================= CUSTOMERS ================= */}
+
           <Route path="customers" element={<CustomersPage />} />
+
           <Route
             path="customers/analytics"
             element={<CustomerAnalyticsPage />}
           />
+
           <Route path="customers/add" element={<AddCustomerPage />} />
+
           <Route path="customers/list" element={<AllCustomersPage />} />
+
           <Route
             path="customers/archived"
             element={<ArchivedCustomersPage />}
           />
+
           <Route path="customers/:id/edit" element={<EditCustomerPage />} />
+
           <Route path="customers/:id" element={<CustomerDetailsPage />} />
 
-          {/* Orders Management */}
+          {/* ================= ORDERS ================= */}
+
           <Route path="orders" element={<OrdersPage />} />
+
           <Route path="orders/all" element={<AllOrdersPage />} />
+
           <Route path="orders/new" element={<NewOrderPage />} />
+
           <Route path="orders/returns" element={<ReturnsPage />} />
+
           <Route path="orders/:id/tracking" element={<OrderTrackingPage />} />
+
           <Route path="orders/:id/edit" element={<EditOrderPage />} />
+
           <Route path="orders/:id" element={<OrderDetailsPage />} />
 
-          {/* Reports & Analytics */}
+          {/* ================= REPORTS ================= */}
+
           <Route path="reports" element={<ReportsPage />} />
+
           <Route path="reports/top-selling" element={<TopSellingPage />} />
+
           <Route path="reports/activities" element={<AllActivitiesPage />} />
 
-          {/* AI Assistant */}
+          {/* ================= AI ASSISTANT ================= */}
+
           <Route path="ai-assistant" element={<AIAssistantPage />} />
 
-          {/* Notifications */}
+          {/* ================= NOTIFICATIONS ================= */}
+
           <Route path="notifications" element={<NotificationsPage />} />
+
           <Route
             path="notifications/settings"
             element={<NotificationSettingsPage />}
           />
 
-          {/* Settings */}
-          <Route
-            path="settings"
-            element={<Navigate to="/admin/dashboard" replace />}
-          />
+          {/* ================= ADMIN STAFF MANAGEMENT ================= */}
+
+          {AdminStaffRoutes}
         </Route>
       </Route>
 
-      {/* Staff Panel */}
-      {StaffRoutes}
+      {/* ================= STAFF PANEL ================= */}
 
-      {/* Unknown Pages */}
+      {StaffPanelRoutes}
+
+      {/* ================= UNKNOWN ROUTES ================= */}
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
