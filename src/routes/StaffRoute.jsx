@@ -4,7 +4,6 @@ import ProtectedRoute from "./ProtectedRoute";
 
 import StaffLayout from "../components/staff-panel/StaffLayout";
 
-// Staff Panel Pages
 import StaffDashboard from "../pages/staff/StaffDashboard";
 import MyTasksPage from "../pages/staff/MyTasksPage";
 import MyOrdersPage from "../pages/staff/MyOrdersPage";
@@ -18,7 +17,6 @@ import DressesCatalogPage from "../pages/staff/DressesCatalogPage";
 import StaffOrderCalendarPage from "../pages/staff/StaffOrderCalendarPage";
 import StaffOrderReportsPage from "../pages/staff/StaffOrderReportsPage";
 
-// Admin Staff Management Pages
 import StaffPage from "../pages/admin/StaffPage";
 import StaffDetailsPage from "../pages/admin/StaffDetailsPage";
 import PermissionsPage from "../pages/admin/PermissionsPage";
