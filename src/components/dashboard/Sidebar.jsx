@@ -12,7 +12,6 @@ import {
   ChartNoAxesColumnIncreasing,
   Sparkles,
   UserCog,
-  Settings,
   Bell,
   X,
   ChevronDown,
@@ -21,7 +20,7 @@ import {
   List,
 } from "lucide-react";
 
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
@@ -35,9 +34,6 @@ const menuItems = [
     title: "Dresses",
     path: "/admin/dresses",
     icon: Shirt,
-    children: [
-      { title: "Dresses Catalog", path: "/admin/dresses-catalog", icon: PackageSearch },
-    ],
   },
   {
     title: "Inventory",
@@ -68,7 +64,11 @@ const menuItems = [
     path: "/admin/customers",
     icon: Users,
     children: [
-      { title: "All Customers", path: "/admin/customers/list", icon: UserRound },
+      {
+        title: "All Customers",
+        path: "/admin/customers/list",
+        icon: UserRound,
+      },
     ],
   },
   {
@@ -100,11 +100,6 @@ const menuItems = [
     title: "Notifications",
     path: "/admin/notifications",
     icon: Bell,
-  },
-  {
-    title: "Settings",
-    path: "/admin/settings",
-    icon: Settings,
   },
 ];
 
@@ -138,7 +133,7 @@ function Sidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-y-auto overscroll-contain border-r backdrop-blur-xl transition-transform duration-300
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-hidden overscroll-contain border-r backdrop-blur-xl transition-transform duration-300
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         style={{
           backgroundColor:
@@ -149,13 +144,20 @@ function Sidebar({ isOpen, onClose }) {
           boxShadow: "var(--shadow)",
         }}
       >
-        {/* Logo */}
+        {/* Fixed Logo - Click to Landing Page */}
         <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
-          <img
-            src={logo}
-            alt="SmartStock AI"
-            className="w-[175px] object-contain"
-          />
+          <Link
+            to="/"
+            onClick={onClose}
+            aria-label="Go to Landing Page"
+            className="flex items-center justify-center"
+          >
+            <img
+              src={logo}
+              alt="SmartStock AI"
+              className="w-[175px] cursor-pointer object-contain"
+            />
+          </Link>
 
           <button
             type="button"
@@ -168,8 +170,8 @@ function Sidebar({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Menu */}
-        <div className="box-border w-full shrink-0 px-3 py-3">
+        {/* Scrollable Menu - Logo stays fixed */}
+        <div className="box-border w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
           <nav className="flex flex-col gap-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
@@ -182,18 +184,18 @@ function Sidebar({ isOpen, onClose }) {
                     ? dressesOpen
                     : item.title === "Inventory"
                       ? inventoryOpen
-                    : item.title === "Categories"
-                      ? categoriesOpen
-                      : customersOpen;
+                      : item.title === "Categories"
+                        ? categoriesOpen
+                        : customersOpen;
 
                 const setOpen =
                   item.title === "Dresses"
                     ? setDressesOpen
                     : item.title === "Inventory"
                       ? setInventoryOpen
-                    : item.title === "Categories"
-                      ? setCategoriesOpen
-                      : setCustomersOpen;
+                      : item.title === "Categories"
+                        ? setCategoriesOpen
+                        : setCustomersOpen;
 
                 return (
                   <div key={item.path}>
@@ -250,6 +252,7 @@ function Sidebar({ isOpen, onClose }) {
                               className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-200"
                             >
                               <ChildIcon size={17} />
+
                               <span>{child.title}</span>
                             </NavLink>
                           );
@@ -291,7 +294,7 @@ function Sidebar({ isOpen, onClose }) {
                       e.currentTarget.style.color = "var(--heading)";
                     }
                   }}
-                  className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] box-border shrink-0 items-center gap-4 rounded-xl px-4 transition-all duration-200"
+                  className="mx-2 box-border flex min-h-[46px] w-[calc(100%-16px)] shrink-0 items-center gap-4 rounded-xl px-4 transition-all duration-200"
                 >
                   <Icon size={22} strokeWidth={1.7} className="shrink-0" />
 
@@ -307,14 +310,3 @@ function Sidebar({ isOpen, onClose }) {
 }
 
 export default Sidebar;
-
-
-
-
-
-
-
-
-
-
-

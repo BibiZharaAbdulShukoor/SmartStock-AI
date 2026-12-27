@@ -6,7 +6,6 @@ import {
   Menu,
   ChevronDown,
   User,
-  Settings,
   LogOut,
   Package,
   Users,
@@ -31,6 +30,40 @@ const getStorageData = (key) => {
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
+  }
+};
+
+// =====================================
+// GET CURRENT USER PROFILE
+// =====================================
+
+const getCurrentUser = () => {
+  try {
+    const user =
+      JSON.parse(
+        localStorage.getItem("smartstock_current_user") ||
+          sessionStorage.getItem("smartstock_current_user") ||
+          "{}",
+      ) || {};
+
+    const firebaseUser = auth.currentUser;
+
+    return {
+      name: user.fullName || user.name || firebaseUser?.displayName || "Admin",
+
+      email: user.email || firebaseUser?.email || "",
+
+      photoURL: user.photoURL || user.photoUrl || firebaseUser?.photoURL || "",
+
+      role: user.role || "admin",
+    };
+  } catch {
+    return {
+      name: auth.currentUser?.displayName || "Admin",
+      email: auth.currentUser?.email || "",
+      photoURL: auth.currentUser?.photoURL || "",
+      role: "admin",
+    };
   }
 };
 
@@ -95,23 +128,41 @@ function Navbar({ onMenuClick }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchData, setSearchData] = useState(getSearchData);
 
+  const [currentUser, setCurrentUser] = useState(getCurrentUser);
+
+  // =====================================
+  // REFRESH USER PROFILE
+  // =====================================
+
+  useEffect(() => {
+    const updateUser = () => {
+      setCurrentUser(getCurrentUser());
+    };
+
+    window.addEventListener("storage", updateUser);
+    window.addEventListener("smartstock-staff-updated", updateUser);
+    window.addEventListener("smartstock-user-updated", updateUser);
+
+    return () => {
+      window.removeEventListener("storage", updateUser);
+      window.removeEventListener("smartstock-staff-updated", updateUser);
+      window.removeEventListener("smartstock-user-updated", updateUser);
+    };
+  }, []);
+
   // =====================================
   // LOGOUT
   // =====================================
 
   const handleLogout = async () => {
     try {
-      // Logout from Firebase Authentication
       await signOut(auth);
 
-      // Clear saved user session
       localStorage.removeItem("smartstock_current_user");
       sessionStorage.removeItem("smartstock_current_user");
 
-      // Close dropdown
       setProfileOpen(false);
 
-      // Navigate to login page
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout error:", error);
@@ -185,6 +236,8 @@ function Navbar({ onMenuClick }) {
     backgroundColor: "var(--light-beige)",
     color: "var(--primary)",
   };
+
+  const userInitial = currentUser.name?.trim()?.charAt(0)?.toUpperCase() || "A";
 
   return (
     <header
@@ -392,25 +445,37 @@ function Navbar({ onMenuClick }) {
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = "transparent";
               }}
+              aria-label="Open profile menu"
             >
               {/* Avatar */}
               <div
-                className="flex h-[35px] w-[35px] items-center justify-center rounded-full border text-sm font-bold"
+                className="flex h-[35px] w-[35px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
                 style={{
                   backgroundColor: "var(--light-beige)",
                   borderColor: "var(--border)",
                   color: "var(--primary)",
                 }}
               >
-                A
+                {currentUser.photoURL ? (
+                  <img
+                    src={currentUser.photoURL}
+                    alt={currentUser.name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  userInitial
+                )}
               </div>
 
               {/* Admin Name */}
               <span
-                className="hidden text-[12px] font-medium sm:block"
+                className="hidden max-w-[120px] truncate text-[12px] font-medium sm:block"
                 style={{ color: "var(--heading)" }}
               >
-                Admin
+                {currentUser.name}
               </span>
 
               <ChevronDown
@@ -443,39 +508,52 @@ function Navbar({ onMenuClick }) {
                 >
                   <div className="flex items-center gap-3 p-3">
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-base font-bold"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border text-base font-bold"
                       style={{
                         backgroundColor: "var(--soft-gold)",
                         borderColor: "var(--champagne)",
                         color: "var(--primary)",
                       }}
                     >
-                      A
+                      {currentUser.photoURL ? (
+                        <img
+                          src={currentUser.photoURL}
+                          alt={currentUser.name}
+                          className="h-full w-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        userInitial
+                      )}
                     </div>
 
                     <div className="min-w-0">
                       <p
-                        className="text-[14px] font-semibold"
+                        className="truncate text-[14px] font-semibold"
                         style={{ color: "var(--heading)" }}
                       >
-                        Admin User
+                        {currentUser.name}
                       </p>
 
                       <p
                         className="mt-1 truncate text-[11px]"
                         style={{ color: "var(--text-secondary)" }}
                       >
-                        admin@smartstock.com
+                        {currentUser.email || "No email available"}
                       </p>
 
                       <span
-                        className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium capitalize"
                         style={{
                           backgroundColor: "var(--soft-gold)",
                           color: "var(--primary)",
                         }}
                       >
-                        Administrator
+                        {currentUser.role === "admin"
+                          ? "Administrator"
+                          : currentUser.role}
                       </span>
                     </div>
                   </div>
@@ -483,8 +561,9 @@ function Navbar({ onMenuClick }) {
 
                 {/* Dropdown Links */}
                 <div className="space-y-1 p-1">
+                  {/* My Profile */}
                   <Link
-                    to="/admin/settings"
+                    to="/admin/profile"
                     onClick={() => setProfileOpen(false)}
                     className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 hover:pl-4"
                     style={menuItemStyle}
@@ -505,30 +584,6 @@ function Navbar({ onMenuClick }) {
                       <User size={17} />
                     </span>
                     My Profile
-                  </Link>
-
-                  <Link
-                    to="/admin/settings"
-                    onClick={() => setProfileOpen(false)}
-                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 hover:pl-4"
-                    style={menuItemStyle}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--light-beige)";
-                      e.currentTarget.style.color = "var(--primary)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                      e.currentTarget.style.color = "var(--text-secondary)";
-                    }}
-                  >
-                    <span
-                      className="flex h-8 w-8 items-center justify-center rounded-lg"
-                      style={iconBoxStyle}
-                    >
-                      <Settings size={17} />
-                    </span>
-                    Settings
                   </Link>
 
                   {/* Divider */}

@@ -10,7 +10,6 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../../firebase/firebase";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
-import bridalImage from "../../assets/images/bridal-login.png";
 
 import {
   Eye,
@@ -18,10 +17,11 @@ import {
   Mail,
   Lock,
   ArrowRight,
+  ArrowLeft,
   AlertCircle,
   CheckCircle2,
-  UserRound,
-  Pencil,
+  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -30,7 +30,7 @@ export default function LoginPage() {
   // Form States
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
   // Message and Loading States
@@ -54,16 +54,17 @@ export default function LoginPage() {
     transform: "translateY(-50%)",
     color: "var(--text-secondary)",
     pointerEvents: "none",
+    transition: "color 0.3s ease",
   };
 
   const inputStyle = {
     width: "100%",
-    height: "50px",
+    height: "52px",
     paddingLeft: "58px",
     paddingRight: "20px",
     border: "1px solid var(--border)",
     borderRadius: "15px",
-    background: "transparent",
+    background: "var(--background)",
     color: "var(--heading)",
     fontSize: "14px",
     textAlign: "left",
@@ -79,6 +80,7 @@ export default function LoginPage() {
     setMessage({ type: "", text: "" });
 
     const normalizedEmail = email.trim().toLowerCase();
+
     if (!normalizedEmail || !password) {
       setMessage({
         type: "error",
@@ -181,6 +183,7 @@ export default function LoginPage() {
       }, 500);
     } catch (error) {
       console.error("Firebase login error:", error);
+
       const errorMessages = {
         "auth/invalid-credential": "Incorrect email or password.",
         "auth/user-not-found": "No account exists with this email.",
@@ -190,6 +193,7 @@ export default function LoginPage() {
         "auth/network-request-failed":
           "Network error. Check your internet connection.",
       };
+
       setMessage({
         type: "error",
         text: errorMessages[error.code] || "Login failed. Please try again.",
@@ -200,336 +204,358 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-dvh w-full items-center justify-center overflow-x-hidden overflow-y-auto bg-[var(--background)] px-3 py-4 sm:px-5 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:px-6 lg:py-3">
-      {/* Main Login Card */}
-      <div className="mx-auto grid min-h-[620px] w-full max-w-[1050px] grid-cols-1 overflow-hidden rounded-[24px] bg-[var(--surface)] shadow-[0_8px_30px_rgba(75,45,25,0.14)] sm:rounded-[30px] lg:h-[min(700px,calc(100dvh-24px))] lg:min-h-0 lg:grid-cols-2 lg:rounded-[36px]">
-        {/* LEFT PANEL - LOGIN FORM */}
-        <section className="flex min-h-full flex-col bg-[var(--surface)] px-5 py-6 sm:px-8 lg:min-h-0 lg:overflow-hidden lg:px-9 lg:py-6 xl:px-11">
-          {/* FORM CONTENT */}
-          <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center gap-2.5 lg:translate-x-10">
-            {/* Logo and Welcome Section */}
-            <div className="flex w-full flex-col items-center text-center">
+    <main className="login-page relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[var(--background)] px-4 py-8 sm:px-6">
+      {/* ================= LUXURY ANIMATIONS ================= */}
+
+      <style>{`
+        @keyframes loginFadeUp {
+          from {
+            opacity: 0;
+            transform: translateY(35px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes loginFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes loginFloat {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-10px);
+          }
+        }
+
+        @keyframes loginFloatSlow {
+          0%, 100% {
+            transform: translateY(0) rotate(0deg);
+          }
+          50% {
+            transform: translateY(-15px) rotate(5deg);
+          }
+        }
+
+        @keyframes loginPulse {
+          0%, 100% {
+            opacity: 0.3;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 0.6;
+            transform: scale(1.12);
+          }
+        }
+
+        @keyframes loginShine {
+          0% {
+            transform: translateX(-150%) rotate(25deg);
+          }
+          100% {
+            transform: translateX(250%) rotate(25deg);
+          }
+        }
+
+        @keyframes loginGlow {
+          0%, 100% {
+            box-shadow: 0 10px 40px rgba(95,111,92,0.06);
+          }
+          50% {
+            box-shadow: 0 15px 55px rgba(95,111,92,0.15);
+          }
+        }
+
+        .login-card-animation {
+          animation: loginFadeUp 0.9s ease-out both,
+                     loginGlow 5s ease-in-out 1s infinite;
+        }
+
+        .login-logo-animation {
+          animation: loginFloat 5s ease-in-out infinite;
+        }
+
+        .login-decoration {
+          animation: loginPulse 7s ease-in-out infinite;
+        }
+
+        .login-decoration-slow {
+          animation: loginFloatSlow 8s ease-in-out infinite;
+        }
+
+        .login-form-animation {
+          animation: loginFadeUp 0.8s ease-out 0.3s both;
+        }
+
+        .login-shine {
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+        }
+
+        .login-shine::after {
+          content: "";
+          position: absolute;
+          top: -50%;
+          left: 0;
+          width: 35%;
+          height: 200%;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255,255,255,0.2),
+            transparent
+          );
+          transform: translateX(-150%) rotate(25deg);
+          pointer-events: none;
+        }
+
+        .login-shine:hover::after {
+          animation: loginShine 0.9s ease;
+        }
+
+        .login-input {
+          transition: all 0.3s ease !important;
+        }
+
+        .login-input:focus {
+          border-color: var(--primary) !important;
+          box-shadow: 0 0 0 4px color-mix(
+            in srgb,
+            var(--primary) 13%,
+            transparent
+          ) !important;
+          background: var(--surface) !important;
+        }
+
+        .login-input:focus + .login-input-decoration {
+          color: var(--primary);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .login-page *,
+          .login-page *::before,
+          .login-page *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
+      {/* ================= BACKGROUND DECORATIONS ================= */}
+
+      <div className="pointer-events-none absolute -right-40 -top-40 h-[450px] w-[450px] rounded-full bg-[var(--light-beige)] opacity-50 blur-3xl login-decoration" />
+
+      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[450px] w-[450px] rounded-full bg-[var(--soft-gold)] opacity-30 blur-3xl login-decoration-slow" />
+
+      <div className="pointer-events-none absolute left-[10%] top-[20%] hidden h-3 w-3 rounded-full bg-[var(--champagne)] opacity-50 sm:block login-decoration" />
+
+      <div className="pointer-events-none absolute bottom-[20%] right-[12%] hidden h-2 w-2 rounded-full bg-[var(--primary)] opacity-40 sm:block login-decoration-slow" />
+
+      {/* ================= MAIN LOGIN CARD ================= */}
+
+      <div className="login-card-animation relative mx-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-[30px] border border-[var(--border)] bg-[var(--surface)] px-5 py-8 shadow-[var(--shadow)] sm:px-10 sm:py-10 lg:rounded-[36px] lg:px-12 lg:py-11">
+        {/* Decorative Top Line */}
+
+        <div className="absolute left-1/2 top-0 h-[3px] w-24 -translate-x-1/2 rounded-full bg-[var(--champagne)]" />
+
+        {/* Back to Landing Page Button */}
+
+        <div className="mb-5 flex w-full justify-start">
+          <Link
+            to="/"
+            className="group inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-[12px] font-medium text-[var(--text-secondary)] transition-all duration-300 hover:-translate-x-1 hover:border-[var(--primary)] hover:bg-[var(--light-beige)] hover:text-[var(--primary-hover)]"
+          >
+            <ArrowLeft
+              size={16}
+              className="transition-transform duration-300 group-hover:-translate-x-1"
+            />
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
+        {/* ================= FORM CONTENT ================= */}
+
+        <div className="mx-auto flex w-full max-w-[400px] flex-col items-center gap-7">
+          {/* Logo and Welcome Section */}
+
+          <div className="flex w-full flex-col items-center text-center">
+            <div className="login-logo-animation relative">
+              <div className="absolute inset-0 rounded-full bg-[var(--light-beige)] opacity-50 blur-2xl" />
+
               <img
                 src={logo}
                 alt="SmartStock AI Logo"
-                className="mb-1 h-[70px] w-[170px] object-contain"
+                className="relative mb-4 h-[85px] w-[190px] object-contain"
               />
-
-              <h1 className="font-serif text-[29px] font-medium leading-tight tracking-wide text-[var(--heading)] sm:text-[33px]">
-                Welcome Back!
-              </h1>
-
-              <p className="mt-1 text-sm tracking-wide text-[var(--text-secondary)]">
-                Please Login to access your account
-              </p>
             </div>
 
-            {/* Login and Sign Up Tabs */}
-            <div className="grid w-full grid-cols-2 gap-3">
+            <div className="mb-3 flex items-center gap-3">
+              <div className="h-px w-8 bg-[var(--champagne)]" />
+
+              <span className="text-[10px] font-semibold uppercase tracking-[3px] text-[var(--primary)]">
+                SmartStock AI
+              </span>
+
+              <div className="h-px w-8 bg-[var(--champagne)]" />
+            </div>
+
+            <h1 className="font-serif text-[32px] font-medium leading-tight tracking-wide text-[var(--heading)] sm:text-[36px]">
+              Welcome Back!
+            </h1>
+
+            <p className="mt-2 text-sm tracking-wide text-[var(--text-secondary)]">
+              Please Login to access your account
+            </p>
+
+            <div className="mt-5 flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2">
+              <ShieldCheck size={14} className="text-[var(--champagne)]" />
+
+              <span className="text-[10px] tracking-wide text-[var(--text-secondary)]">
+                Secure Business Access
+              </span>
+
+              <Sparkles size={13} className="text-[var(--champagne)]" />
+            </div>
+          </div>
+
+          {/* ================= LOGIN FORM ================= */}
+
+          <form
+            onSubmit={handleSubmit}
+            className="login-form-animation flex w-full flex-col gap-4"
+          >
+            {/* Email Input */}
+
+            <div style={inputWrapperStyle}>
+              <Mail size={21} strokeWidth={1.7} style={inputIconStyle} />
+
+              <input
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email Address"
+                style={inputStyle}
+                className="login-input"
+              />
+            </div>
+
+            {/* Password Input */}
+
+            <div style={inputWrapperStyle}>
+              <Lock size={21} strokeWidth={1.7} style={inputIconStyle} />
+
+              <input
+                type={showPassword ? "text" : "password"}
+                dir="ltr"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                style={{
+                  ...inputStyle,
+                  paddingRight: "55px",
+                }}
+                className="login-input"
+              />
+
+              {/* Show / Hide Password */}
+
               <button
                 type="button"
-                className="flex h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-sm font-semibold text-white shadow-[0_4px_12px_rgba(197,150,61,0.22)]"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition duration-300 hover:scale-110 hover:text-[var(--primary-hover)]"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                <UserRound size={18} strokeWidth={1.8} />
-                Login
+                {showPassword ? (
+                  <EyeOff size={21} strokeWidth={1.7} />
+                ) : (
+                  <Eye size={21} strokeWidth={1.7} />
+                )}
               </button>
+            </div>
+
+            {/* Remember Me and Forgot Password */}
+
+            <div className="flex w-full items-center justify-between gap-3 pt-1">
+              <label className="flex cursor-pointer items-center gap-2 transition-colors duration-300 hover:text-[var(--primary)]">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-[16px] w-[16px] cursor-pointer accent-[var(--primary)]"
+                />
+
+                <span className="text-[13px] text-[var(--text-secondary)]">
+                  Remember Me
+                </span>
+              </label>
 
               <Link
-                to="/signup"
-                className="flex h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--primary)] hover:bg-[var(--light-beige)]"
+                to="/forgot-password"
+                className="text-[13px] font-medium text-[var(--primary)] transition-all duration-300 hover:translate-x-1 hover:text-[var(--primary-hover)]"
               >
-                <Pencil size={18} strokeWidth={1.8} />
-                Sign Up
+                Forgot Password?
               </Link>
             </div>
 
-            {/* Mobile Bridal Image Banner */}
-            <div className="relative mb-1 h-[105px] w-full overflow-hidden rounded-[14px] sm:h-[125px] lg:hidden">
-              <img
-                src="/images/bridal-login.jpg"
-                alt="Elegant bridal fashion"
-                className="h-full w-full object-cover object-[center_20%]"
-              />
+            {/* Validation Messages */}
 
-              <div className="absolute inset-0 bg-gradient-to-r from-[#292521]/65 via-transparent to-transparent" />
-
-              <div className="absolute bottom-3 left-4 right-4">
-                <h2 className="font-serif text-xl italic text-[var(--champagne)] sm:text-2xl">
-                  Elegance Meets Intelligence
-                </h2>
-
-                <p className="mt-1 text-[11px] text-white/90 sm:text-xs">
-                  A smarter way to manage your bridal collection.
-                </p>
-              </div>
-            </div>
-
-            {/* LOGIN FORM */}
-            <form
-              onSubmit={handleSubmit}
-              className="flex w-full flex-col gap-2.5"
-            >
-              {/* Email Input */}
-              <div style={inputWrapperStyle}>
-                <Mail size={22} strokeWidth={1.7} style={inputIconStyle} />
-
-                <input
-                  type="text"
-                  inputMode="email"
-                  autoComplete="email"
-                  dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email Address"
-                  style={inputStyle}
-                  onFocus={(e) => {
-                    e.target.style.borderColor = "var(--primary)";
-                    e.target.style.boxShadow =
-                      "0 0 0 2px rgba(197, 150, 61, 0.1)";
-                  }}
-                  onBlur={(e) => {
-                    e.target.style.borderColor = "var(--border)";
-                    e.target.style.boxShadow = "none";
-                  }}
-                />
-              </div>
-
-              {/* Password Input */}
-              <div style={inputWrapperStyle}>
-                <Lock size={22} strokeWidth={1.7} style={inputIconStyle} />
-
-                <input
-                  type={showPassword ? "text" : "password"}
-                  dir="ltr"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  style={{
-                    ...inputStyle,
-                    paddingRight: "55px",
-                  }}
-                  onFocus={(e) => {
-                    e.target.style.borderColor = "var(--primary)";
-                    e.target.style.boxShadow =
-                      "0 0 0 2px rgba(197, 150, 61, 0.1)";
-                  }}
-                  onBlur={(e) => {
-                    e.target.style.borderColor = "var(--border)";
-                    e.target.style.boxShadow = "none";
-                  }}
-                />
-
-                {/* Show / Hide Password */}
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition hover:text-[var(--primary-hover)]"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? (
-                    <EyeOff size={22} strokeWidth={1.7} />
-                  ) : (
-                    <Eye size={22} strokeWidth={1.7} />
-                  )}
-                </button>
-              </div>
-
-              {/* Remember Me and Forgot Password */}
-              <div className="flex w-full items-center justify-between gap-3 pt-0.5">
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-[16px] w-[16px] cursor-pointer accent-[var(--primary)]"
-                  />
-
-                  <span className="text-[13px] text-[var(--text-secondary)]">
-                    Remember Me
-                  </span>
-                </label>
-
-                <Link
-                  to="/forgot-password"
-                  className="text-[13px] font-medium text-[var(--primary)] transition hover:text-[var(--primary-hover)]"
-                >
-                  Forgot Password?
-                </Link>
-              </div>
-
-              {/* Validation Messages */}
-              {message.text && (
-                <div
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${
+            {message.text && (
+              <div
+                className="flex animate-[loginFadeUp_0.4s_ease-out] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-xs text-[var(--heading)]"
+                style={{
+                  borderColor:
                     message.type === "success"
-                      ? "border-green-200 bg-green-50 text-green-700"
-                      : "border-red-200 bg-red-50 text-red-600"
-                  }`}
-                >
-                  {message.type === "success" ? (
-                    <CheckCircle2 size={17} />
-                  ) : (
-                    <AlertCircle size={17} />
-                  )}
-
-                  <span>{message.text}</span>
-                </div>
-              )}
-
-              {/* Login Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="group flex h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[var(--primary)] text-[13px] font-semibold tracking-wide text-white shadow-[0_5px_15px_rgba(197,150,61,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--primary-hover)] hover:shadow-[0_8px_20px_rgba(197,150,61,0.3)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+                      ? "color-mix(in srgb, #22c55e 40%, var(--border))"
+                      : "color-mix(in srgb, #ef4444 40%, var(--border))",
+                }}
               >
-                <span>{loading ? "Signing In..." : "Login"}</span>
-
-                {!loading && (
-                  <ArrowRight
-                    size={18}
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
+                {message.type === "success" ? (
+                  <CheckCircle2 size={17} className="shrink-0 text-green-500" />
+                ) : (
+                  <AlertCircle size={17} className="shrink-0 text-red-500" />
                 )}
-              </button>
-            </form>
 
-            {/* Social Login Divider */}
-            <div className="flex w-full items-center gap-3">
-              <div className="h-px flex-1 bg-[var(--border)]" />
+                <span>{message.text}</span>
+              </div>
+            )}
 
-              <span className="whitespace-nowrap text-xs tracking-wide text-[var(--text-secondary)]">
-                Or continue with
-              </span>
+            {/* Login Button */}
 
-              <div className="h-px flex-1 bg-[var(--border)]" />
-            </div>
-
-            {/* Social Login Buttons */}
-            <div className="grid w-full grid-cols-2 gap-3 sm:gap-4">
-              {/* Google Button */}
-              <button
-                type="button"
-                className="flex h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[13px] font-medium text-[var(--heading)] transition duration-300 hover:border-[var(--primary)] hover:bg-[var(--light-beige)]"
-              >
-                <svg
-                  viewBox="0 0 48 48"
-                  className="h-[18px] w-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
-                    transform="translate(0 4)"
-                  />
-
-                  <path
-                    fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.71 7.18l7.56 5.87c4.41-4.08 7.19-10.09 7.19-17.52Z"
-                  />
-
-                  <path
-                    fill="#FBBC05"
-                    d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z"
-                    transform="translate(0 1)"
-                  />
-
-                  <path
-                    fill="#34A853"
-                    d="M24 48c6.47 0 11.91-2.13 15.88-5.79l-7.56-5.87c-2.1 1.41-4.78 2.25-8.32 2.25-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
-                    transform="translate(0 -2)"
-                  />
-                </svg>
-                Google
-              </button>
-
-              {/* GitHub Button */}
-              <button
-                type="button"
-                className="flex h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[13px] font-medium text-[var(--heading)] transition duration-300 hover:border-[var(--primary)] hover:bg-[var(--light-beige)]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-[19px] w-[19px] shrink-0 fill-[var(--heading)]"
-                  aria-hidden="true"
-                >
-                  <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.24-5.1 5.52.4.35.76 1.02.76 2.06V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z" />
-                </svg>
-                GitHub
-              </button>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div
-            style={{
-              width: "100%",
-              marginTop: "18px",
-              textAlign: "center",
-              flexShrink: 0,
-              transform: "translate(-12px, -26px)",
-            }}
-          >
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "10px",
-                letterSpacing: "0.4px",
-              }}
+            <button
+              type="submit"
+              disabled={loading}
+              className="login-shine group mt-1 flex h-[52px] w-full items-center justify-center gap-3 rounded-full bg-[var(--primary)] text-[13px] font-semibold tracking-[1px] text-white shadow-[var(--shadow)] transition-all duration-300 hover:-translate-y-1 hover:bg-[var(--primary-hover)] hover:shadow-xl active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              © 2026 SmartStock AI. All rights reserved.
-            </p>
-          </div>
-        </section>
+              <span>{loading ? "Signing In..." : "Login"}</span>
 
-        {/* RIGHT PANEL - DESKTOP IMAGE */}
-        <section className="relative hidden h-full min-h-0 overflow-hidden lg:block">
-          <img
-            src={bridalImage}
-            alt="Elegant bridal fashion"
-            className="absolute inset-0 h-full w-full object-cover object-[center_15%]"
-          />
+              {!loading && (
+                <ArrowRight
+                  size={18}
+                  className="transition-transform duration-300 group-hover:translate-x-2"
+                />
+              )}
+            </button>
+          </form>
+        </div>
 
-          {/* Image Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#292521]/65 via-transparent to-transparent" />
+        {/* ================= FOOTER ================= */}
 
-          {/* Soft Seamless Blend Between Form and Image */}
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10"
-            style={{
-              background:
-                "linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,0.65) 25%, rgba(255,255,255,0.18) 65%, transparent 100%)",
-            }}
-          />
-
-          {/* Logo on Image */}
-          <div className="absolute right-[5%] top-[4%] z-10">
-            <img
-              src={logo}
-              alt="SmartStock AI Logo"
-              className="w-[clamp(160px,16vw,244px)] translate-x-5 object-contain"
-            />
-          </div>
-
-          {/* Image Bottom Content */}
-          <div className="absolute bottom-[8%] left-[7%] right-[7%] z-10">
-            <h2 className="font-serif text-3xl italic tracking-wide text-[var(--primary)] xl:text-4xl">
-              Elegance Meets Intelligence
-            </h2>
-
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-px w-12 bg-[var(--champagne)]" />
-              <div className="h-1.5 w-1.5 rounded-full bg-[var(--champagne)]" />
-              <div className="h-px w-12 bg-[var(--champagne)]" />
-            </div>
-
-            <p className="max-w-md text-sm leading-7 tracking-wide text-white/90 xl:text-base">
-              A smarter way to manage your
-              <br />
-              bridal and evening wear collection.
-            </p>
-          </div>
-        </section>
+        <div className="mt-8 w-full border-t border-[var(--border)] pt-5 text-center">
+          <p className="text-[10px] tracking-[0.5px] text-[var(--text-secondary)]">
+            © 2026 SmartStock AI. All rights reserved.
+          </p>
+        </div>
       </div>
     </main>
   );
