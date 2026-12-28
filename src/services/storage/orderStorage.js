@@ -106,12 +106,16 @@ export const updateOrder = (orderId, updatedData) => {
   try {
     const orders = getOrders();
 
-    const orderExists = orders.some((order) => order.id === orderId);
+    const orderExists = orders.some(
+      (order) =>
+        String(order.id || order.orderNumber || "") === String(orderId),
+    );
 
     if (!orderExists) return false;
 
     const updatedOrders = orders.map((order) => {
-      if (order.id !== orderId) return order;
+      if (String(order.id || order.orderNumber || "") !== String(orderId))
+        return order;
 
       return {
         ...order,

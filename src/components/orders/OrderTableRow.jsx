@@ -1,4 +1,13 @@
-﻿import { Eye, Pencil, XCircle, Archive, RotateCcw, Trash2 } from "lucide-react";
+﻿import {
+  Eye,
+  Pencil,
+  XCircle,
+  Archive,
+  RotateCcw,
+  Trash2,
+  UserRound,
+  UserPlus,
+} from "lucide-react";
 
 const OrderTableRow = ({
   order,
@@ -10,29 +19,19 @@ const OrderTableRow = ({
   onArchive,
   onRestore,
   onDelete,
+  onAssignStaff,
   isArchivedView = false,
 }) => {
   const firstItem = order.items?.[0];
-
-  // Currency
   const formatCurrency = (amount) =>
-    `$${Number(amount || 0).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-
-  // Date
+    `$${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatDate = (date) => {
     if (!date) return "—";
-
     const parsedDate = new Date(date);
-
     return Number.isNaN(parsedDate.getTime())
       ? "—"
       : parsedDate.toLocaleDateString();
   };
-
-  // Order status styles
   const statusStyles = {
     Completed: "bg-[var(--light-beige)] text-[var(--primary)]",
     Delivered: "bg-[var(--light-beige)] text-[var(--primary)]",
@@ -43,8 +42,6 @@ const OrderTableRow = ({
     Cancelled: "bg-red-50 text-red-700",
     Returned: "bg-orange-50 text-orange-700",
   };
-
-  // Payment styles
   const paymentStyles = {
     Paid: "bg-[var(--light-beige)] text-[var(--primary)]",
     Pending: "bg-amber-50 text-amber-700",
@@ -52,17 +49,13 @@ const OrderTableRow = ({
     Failed: "bg-red-50 text-red-700",
     Refunded: "bg-orange-50 text-orange-700",
   };
-
   const isCancelled = ["Cancelled", "Returned"].includes(order.orderStatus);
-
   const canArchive = isCancelled && !order.isArchived;
-
   const buttonClass =
     "rounded-lg border border-[var(--border)] p-2 text-[var(--text-secondary)] transition";
 
   return (
     <tr className="align-middle transition-colors hover:bg-[var(--background)]">
-      {/* Checkbox */}
       <td className="whitespace-nowrap px-5 py-5">
         <input
           type="checkbox"
@@ -72,76 +65,73 @@ const OrderTableRow = ({
           className="h-4 w-4 cursor-pointer accent-[var(--primary)]"
         />
       </td>
-
-      {/* Order Number */}
       <td className="whitespace-nowrap px-5 py-5">
         <span className="font-semibold text-[var(--primary)]">
           {order.orderNumber || order.id}
         </span>
       </td>
-
-      {/* Customer */}
       <td className="px-5 py-5">
         <p className="max-w-[210px] truncate font-semibold text-[var(--heading)]">
           {order.customerName || "Unknown Customer"}
         </p>
-
         <p className="mt-1 max-w-[210px] truncate text-xs text-[var(--text-secondary)]">
           {order.customerEmail || "—"}
         </p>
       </td>
-
-      {/* Dress */}
       <td className="px-5 py-5">
         <p className="max-w-[180px] truncate font-medium text-[var(--heading)]">
           {firstItem?.dressName || "—"}
         </p>
-
         {order.items?.length > 1 && (
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             +{order.items.length - 1} more item(s)
           </p>
         )}
       </td>
-
-      {/* Order Date */}
       <td className="whitespace-nowrap px-5 py-5 text-[var(--text-secondary)]">
         {formatDate(order.orderDate || order.createdAt)}
       </td>
-
-      {/* Total */}
       <td className="whitespace-nowrap px-5 py-5 font-semibold text-[var(--heading)]">
         {formatCurrency(order.total)}
       </td>
-
-      {/* Order Status */}
       <td className="whitespace-nowrap px-5 py-5">
         <span
-          className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-            statusStyles[order.orderStatus] ||
-            "bg-[var(--light-beige)] text-[var(--heading)]"
-          }`}
+          className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[order.orderStatus] || "bg-[var(--light-beige)] text-[var(--heading)]"}`}
         >
           {order.orderStatus || "Pending"}
         </span>
       </td>
-
-      {/* Payment */}
       <td className="whitespace-nowrap px-5 py-5">
         <span
-          className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-            paymentStyles[order.paymentStatus] ||
-            "bg-[var(--light-beige)] text-[var(--heading)]"
-          }`}
+          className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${paymentStyles[order.paymentStatus] || "bg-[var(--light-beige)] text-[var(--heading)]"}`}
         >
           {order.paymentStatus || "Pending"}
         </span>
       </td>
-
-      {/* Actions */}
+      <td className="whitespace-nowrap px-5 py-5">
+        <div className="flex min-w-[175px] flex-col items-start gap-1.5">
+          {order.assignedStaffName ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)]">
+              <UserRound size={14} />
+              {order.assignedStaffName}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--text-secondary)]">
+              Not assigned
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => onAssignStaff?.(order)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--primary)] transition hover:bg-[var(--light-beige)]"
+          >
+            <UserPlus size={13} />
+            {order.assignedStaffName ? "Change" : "Assign Staff"}
+          </button>
+        </div>
+      </td>
       <td className="whitespace-nowrap px-5 py-5">
         <div className="flex items-center justify-center gap-2">
-          {/* View */}
           <button
             type="button"
             title="View Order"
@@ -150,10 +140,8 @@ const OrderTableRow = ({
           >
             <Eye size={16} />
           </button>
-
           {isArchivedView ? (
             <>
-              {/* Restore */}
               <button
                 type="button"
                 title="Restore Order"
@@ -162,8 +150,6 @@ const OrderTableRow = ({
               >
                 <RotateCcw size={16} />
               </button>
-
-              {/* Permanent Delete */}
               <button
                 type="button"
                 title="Permanently Delete Order"
@@ -175,7 +161,6 @@ const OrderTableRow = ({
             </>
           ) : (
             <>
-              {/* Edit */}
               <button
                 type="button"
                 title="Edit Order"
@@ -184,8 +169,6 @@ const OrderTableRow = ({
               >
                 <Pencil size={16} />
               </button>
-
-              {/* Cancel */}
               <button
                 type="button"
                 title={
@@ -199,8 +182,6 @@ const OrderTableRow = ({
               >
                 <XCircle size={16} />
               </button>
-
-              {/* Archive */}
               {canArchive && (
                 <button
                   type="button"

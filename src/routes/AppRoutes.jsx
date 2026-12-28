@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { onAuthStateChanged } from "firebase/auth";
@@ -65,9 +65,6 @@ import EditCustomerPage from "../pages/admin/EditCustomerPage";
 import ReportsPage from "../pages/admin/ReportsPage";
 import TopSellingPage from "../pages/admin/TopSellingPage";
 import AllActivitiesPage from "../pages/admin/AllActivitiesPage";
-
-// ================= AI ASSISTANT =================
-import AIAssistantPage from "../pages/admin/AIAssistantPage";
 
 // ================= NOTIFICATIONS =================
 import NotificationsPage from "../pages/admin/NotificationsPage";
@@ -273,10 +270,6 @@ function AppRoutes() {
           <Route path="reports/top-selling" element={<TopSellingPage />} />
 
           <Route path="reports/activities" element={<AllActivitiesPage />} />
-
-          {/* ================= AI ASSISTANT ================= */}
-
-          <Route path="ai-assistant" element={<AIAssistantPage />} />
 
           {/* ================= NOTIFICATIONS ================= */}
 

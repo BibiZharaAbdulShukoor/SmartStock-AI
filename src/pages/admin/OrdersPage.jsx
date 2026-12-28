@@ -1,5 +1,8 @@
-﻿import { useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
+import { collection, getDocs, doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../../firebase/firebase";
 
 import {
   Search,
@@ -44,6 +47,7 @@ import OrderPagination from "../../components/orders/OrderPagination";
 import CancelOrderModal from "../../components/orders/CancelOrderModal";
 import OrderTable from "../../components/orders/OrderTable";
 import OrderTableRow from "../../components/orders/OrderTableRow";
+import AssignStaffModal from "../../components/orders/AssignStaffModal";
 
 // --------------------------------------------------
 // Helpers
@@ -298,6 +302,8 @@ export default function OrdersPage() {
     archiveOrder,
     restoreOrder,
     removeOrder,
+    assignStaffToOrder,
+    removeStaffFromOrder,
   } = useOrders();
 
   const { dresses = [] } = useDresses();
@@ -326,12 +332,175 @@ export default function OrdersPage() {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [assigningOrder, setAssigningOrder] = useState(null);
+  const [staffList, setStaffList] = useState([]);
+  const [staffLoading, setStaffLoading] = useState(true);
+  const [staffError, setStaffError] = useState("");
 
   // Page tab
   const [activeTab, setActiveTab] = useState("active");
 
   // Chart period
   const [chartPeriod, setChartPeriod] = useState("30");
+
+  // --------------------------------------------------
+  // Load Staff and Manager Accounts from Firestore
+  // --------------------------------------------------
+
+  useEffect(() => {
+    let mounted = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!mounted) return;
+
+      if (!user) {
+        setStaffList([]);
+        setStaffError("You must be logged in to load staff accounts.");
+        setStaffLoading(false);
+        console.error("Staff loading stopped: No authenticated user.");
+        return;
+      }
+
+      setStaffLoading(true);
+      setStaffError("");
+      setStaffList([]);
+
+      try {
+        console.log("Authenticated user UID:", user.uid);
+        console.log("Firebase project:", db.app.options.projectId);
+
+        // First verify the currently authenticated user's Firestore document.
+        const adminRef = doc(db, "users", user.uid);
+        const adminSnapshot = await getDoc(adminRef);
+
+        if (!adminSnapshot.exists()) {
+          throw new Error(
+            `No Firestore users document found for authenticated UID: ${user.uid}`,
+          );
+        }
+
+        const adminData = adminSnapshot.data() || {};
+        const adminRole = String(adminData.role || "")
+          .trim()
+          .toLowerCase();
+        const adminStatus = String(adminData.status || "")
+          .trim()
+          .toLowerCase();
+
+        console.log("Authenticated Firestore profile:", {
+          uid: user.uid,
+          role: adminRole,
+          status: adminStatus,
+        });
+
+        if (adminRole !== "admin" || adminStatus !== "active") {
+          throw new Error(
+            `This account is not an active admin. Current role: ${adminRole || "missing"}, status: ${adminStatus || "missing"}`,
+          );
+        }
+
+        // Now load all users. Firestore rules must allow active admins to list users.
+        const snapshot = await getDocs(collection(db, "users"));
+
+        const activeStaff = snapshot.docs
+          .map((userDocument) => {
+            const data = userDocument.data() || {};
+
+            const role = String(data.role || "")
+              .trim()
+              .toLowerCase();
+
+            const status = String(data.status || "")
+              .trim()
+              .toLowerCase();
+
+            return {
+              id: String(data.uid || userDocument.id),
+              name: data.fullName || data.name || data.email || "Unnamed Staff",
+              email: data.email || "",
+              role,
+              status,
+            };
+          })
+          .filter(
+            (person) =>
+              ["staff", "manager"].includes(person.role) &&
+              person.status === "active" &&
+              Boolean(person.id),
+          )
+          .map((person) => ({
+            ...person,
+            role: person.role === "manager" ? "Manager" : "Staff",
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        if (!mounted) return;
+
+        setStaffList(activeStaff);
+        console.log("Active staff accounts loaded:", activeStaff);
+      } catch (error) {
+        console.error("Unable to load staff accounts:", error);
+        console.error("Firebase error code:", error.code || "No Firebase code");
+        console.error("Firebase error message:", error.message);
+
+        if (!mounted) return;
+
+        setStaffList([]);
+
+        if (error.code === "permission-denied") {
+          setStaffError(
+            "Firestore permission denied. The authenticated admin cannot read the users collection. Check the published Firestore Rules and Firebase project.",
+          );
+        } else {
+          setStaffError(error.message || "Unable to load staff accounts.");
+        }
+      } finally {
+        if (mounted) {
+          setStaffLoading(false);
+        }
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // --------------------------------------------------
+  // Assign Staff
+  // --------------------------------------------------
+
+  const handleAssignStaff = (staffMember) => {
+    if (!assigningOrder || !staffMember) return;
+
+    const assignedBy =
+      auth.currentUser?.displayName || auth.currentUser?.email || "Admin";
+
+    const success = assignStaffToOrder(
+      assigningOrder.id || assigningOrder.orderNumber,
+      staffMember,
+      assignedBy,
+    );
+
+    if (success) {
+      setAssigningOrder(null);
+    } else {
+      window.alert("Staff assignment could not be saved. Please try again.");
+    }
+  };
+
+  const handleRemoveStaff = () => {
+    if (!assigningOrder) return;
+
+    const success = removeStaffFromOrder(assigningOrder.id);
+
+    if (success) {
+      setAssigningOrder(null);
+    } else {
+      window.alert("Staff assignment could not be removed. Please try again.");
+    }
+  };
 
   // Separate active and archived orders
   const activeOrders = useMemo(
@@ -375,7 +544,10 @@ export default function OrdersPage() {
           String(order.customerPhone || "")
             .toLowerCase()
             .includes(query) ||
-          items.toLowerCase().includes(query)
+          items.toLowerCase().includes(query) ||
+          String(order.assignedStaffName || "")
+            .toLowerCase()
+            .includes(query)
         );
       });
     }
@@ -440,7 +612,6 @@ export default function OrdersPage() {
       result = result.filter((order) => order.paymentMethod === methodFilter);
     }
 
-    // Sorting
     result.sort((a, b) => {
       switch (sortBy) {
         case "oldest":
@@ -600,6 +771,7 @@ export default function OrdersPage() {
       "Payment Method",
       "Payment Status",
       "Order Status",
+      "Assigned Staff",
       "Shipping Address",
       "Order Date",
       "Archived",
@@ -621,6 +793,7 @@ export default function OrdersPage() {
       order.paymentMethod,
       order.paymentStatus,
       order.orderStatus,
+      order.assignedStaffName || "",
       order.shippingAddress,
       formatDate(order.orderDate || order.createdAt),
       order.isArchived ? "Yes" : "No",
@@ -662,7 +835,6 @@ export default function OrdersPage() {
 
     if (success) {
       setCancelTarget(null);
-
       setSelectedOrders((previous) => previous.filter((id) => id !== orderId));
     }
   };
@@ -678,7 +850,6 @@ export default function OrdersPage() {
 
     if (success) {
       setArchiveTarget(null);
-
       setSelectedOrders((previous) => previous.filter((id) => id !== orderId));
     } else {
       window.alert("Only cancelled orders can be archived.");
@@ -751,13 +922,10 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6 p-4 text-[var(--heading)] sm:p-6">
-      {/* Page Header */}
       <OrderHeader onExport={exportOrders} />
 
-      {/* Summary Cards */}
       {activeTab === "active" && <OrderSummary statistics={statistics} />}
 
-      {/* Charts */}
       {activeTab === "active" && (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="xl:col-span-2">
@@ -776,7 +944,6 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* Quick Actions */}
       {activeTab === "active" && (
         <OrderQuickActions
           onViewAll={() => navigate("/admin/orders/all")}
@@ -842,7 +1009,6 @@ export default function OrdersPage() {
 
       {/* Orders Table */}
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-        {/* Table Heading */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-[var(--light-beige)] p-2.5 text-[var(--primary)]">
@@ -953,7 +1119,7 @@ export default function OrdersPage() {
           />
         </div>
 
-        {/* Bulk Actions - Active Only */}
+        {/* Bulk Actions */}
         {activeTab === "active" && (
           <div className="border-b border-[var(--border)] p-4">
             <BulkOrderActions
@@ -978,7 +1144,6 @@ export default function OrdersPage() {
 
                 if (confirmed) {
                   selected.forEach((order) => cancelOrder(order.id));
-
                   setSelectedOrders([]);
                 }
               }}
@@ -1006,6 +1171,7 @@ export default function OrdersPage() {
             onEdit={(order) => navigate(`/admin/orders/${order.id}/edit`)}
             onCancel={(order) => setCancelTarget(order)}
             onArchive={(order) => setArchiveTarget(order)}
+            onAssignStaff={(order) => setAssigningOrder(order)}
             onSort={(field) => {
               const sortMap = {
                 orderNumber: "newest",
@@ -1041,7 +1207,7 @@ export default function OrdersPage() {
                 </p>
               </div>
             ) : (
-              <table className="w-full min-w-[950px] text-left text-sm">
+              <table className="w-full min-w-[1120px] text-left text-sm">
                 <thead className="bg-[var(--background)] text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-5 py-4 font-semibold">Order</th>
@@ -1049,6 +1215,7 @@ export default function OrdersPage() {
                     <th className="px-5 py-4 font-semibold">Order Date</th>
                     <th className="px-5 py-4 font-semibold">Total</th>
                     <th className="px-5 py-4 font-semibold">Status</th>
+                    <th className="px-5 py-4 font-semibold">Assigned Staff</th>
                     <th className="px-5 py-4 font-semibold">Archived Date</th>
                     <th className="px-5 py-4 text-right font-semibold">
                       Actions
@@ -1092,6 +1259,24 @@ export default function OrdersPage() {
 
                       <td className="px-5 py-4">
                         <StatusBadge status={order.orderStatus} />
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex min-w-[150px] flex-col items-start gap-1.5">
+                          <span className="text-xs font-semibold text-[var(--primary)]">
+                            {order.assignedStaffName || "Not assigned"}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setAssigningOrder(order)}
+                            className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--light-beige)]"
+                          >
+                            {order.assignedStaffName
+                              ? "Change"
+                              : "Assign Staff"}
+                          </button>
+                        </div>
                       </td>
 
                       <td className="px-5 py-4 text-[var(--text-secondary)]">
@@ -1138,7 +1323,6 @@ export default function OrdersPage() {
           </div>
         )}
 
-        {/* Pagination */}
         <OrderPagination
           currentPage={safeCurrentPage}
           totalPages={totalPages}
@@ -1152,7 +1336,7 @@ export default function OrdersPage() {
         />
       </div>
 
-      {/* Cancel Modal */}
+      {/* Modals */}
       <CancelOrderModal
         isOpen={Boolean(cancelTarget)}
         order={cancelTarget}
@@ -1160,18 +1344,26 @@ export default function OrdersPage() {
         onClose={() => setCancelTarget(null)}
       />
 
-      {/* Archive Modal */}
       <ArchiveConfirmModal
         order={archiveTarget}
         onConfirm={confirmArchive}
         onClose={() => setArchiveTarget(null)}
       />
 
-      {/* Permanent Delete Modal */}
       <DeleteConfirmModal
         order={deleteTarget}
         onConfirm={confirmPermanentDelete}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <AssignStaffModal
+        order={assigningOrder}
+        staff={staffList}
+        loading={staffLoading}
+        error={staffError}
+        onAssign={handleAssignStaff}
+        onRemove={handleRemoveStaff}
+        onClose={() => setAssigningOrder(null)}
       />
     </div>
   );
