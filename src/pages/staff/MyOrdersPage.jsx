@@ -156,7 +156,7 @@ export default function MyOrdersPage() {
   return (
     <div className="space-y-6">
       <StaffPageHeader
-        title="My Orders"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><ClipboardList size={22} /></span><span>My Orders</span></span>}
         subtitle={`Orders assigned to ${staff.name || "your staff account"}. Manage preparation and customer handover.`}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -457,17 +457,19 @@ export default function MyOrdersPage() {
 }
 function Stat({ icon, label, value, hint }) {
   return (
-    <div className="card p-4 sm:p-5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-[var(--text-secondary)]">
-          {label}
-        </span>
-        <span className="rounded-xl bg-[var(--light-beige)] p-2 text-[var(--primary)]">
-          {icon}
-        </span>
+    <div className="card flex min-h-[112px] items-center justify-start gap-3 p-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-md sm:p-5">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#e9ede5] text-[#5f6f5c]">
+        {icon}
       </div>
-      <p className="mt-3 text-2xl font-bold text-[var(--heading)]">{value}</p>
-      <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>
+      <div className="min-w-0 flex-1 text-left">
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
+          {label}
+        </p>
+        <p className="mt-1 text-2xl font-bold text-[var(--heading)]">
+          {value}
+        </p>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>
+      </div>
     </div>
   );
 }
