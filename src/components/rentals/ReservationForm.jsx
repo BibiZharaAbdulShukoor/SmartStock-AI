@@ -1,5 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../../firebase/firebase";
 
 import {
   ArrowLeft,
@@ -31,6 +33,8 @@ const RENTALS_KEY = "smartstock_rentals";
 
 const blank = {
   customer: "",
+  assignedStaffId: "",
+  assignedStaffName: "",
   dress: "",
   dressId: "",
   dressSku: "",
@@ -207,6 +211,43 @@ const getDressOptions = (dress, type) => {
 export default function ReservationForm({ mode = "new", initial = blank }) {
   const { dresses } = useDresses();
 
+  const [staffAccounts, setStaffAccounts] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadStaffAccounts = async () => {
+      try {
+        const snapshot = await getDocs(collection(db, "users"));
+
+        const accounts = snapshot.docs
+          .map((document) => ({
+            ...document.data(),
+            id: document.id,
+            uid: document.id,
+          }))
+          .filter((user) =>
+            ["staff", "manager"].includes(
+              String(user.role || "").toLowerCase()
+            ) &&
+            String(user.status || "active").toLowerCase() === "active"
+          );
+
+        if (isMounted) {
+          setStaffAccounts(accounts);
+        }
+      } catch (loadError) {
+        console.error("Error loading rental staff accounts:", loadError);
+      }
+    };
+
+    loadStaffAccounts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const [form, setForm] = useState(() => ({
     ...blank,
     ...initial,
@@ -221,6 +262,19 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [successData, setSuccessData] = useState(null);
+  const [rentalsVersion, setRentalsVersion] = useState(0);
+
+  useEffect(() => {
+    const refreshRentals = () => setRentalsVersion((version) => version + 1);
+
+    window.addEventListener("smartstock:data-updated", refreshRentals);
+    window.addEventListener("storage", refreshRentals);
+
+    return () => {
+      window.removeEventListener("smartstock:data-updated", refreshRentals);
+      window.removeEventListener("storage", refreshRentals);
+    };
+  }, []);
 
   const submittingRef = useRef(false);
 
@@ -281,6 +335,78 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
     return Math.max(0, Number(selectedDress.quantity) || 0);
   }, [selectedDress, form.selectedColor, form.selectedSize]);
+
+  const blockedPreparationQuantity = useMemo(() => {
+    if (!selectedDress) return 0;
+
+    return getRentals().reduce((total, rental) => {
+      if (initial?.id && String(rental.id) === String(initial.id)) {
+        return total;
+      }
+
+      if (String(rental.status || "").toLowerCase() !== "returned") {
+        return total;
+      }
+
+      const sameDress = rental.dressId != null
+        ? String(rental.dressId) === String(selectedDress.id)
+        : rental.dressSku
+          ? rental.dressSku === selectedDress.sku
+          : rental.dress === selectedDress.name;
+
+      if (!sameDress) return total;
+      if (rental.size && form.selectedSize && rental.size !== form.selectedSize) return total;
+      if (rental.color && form.selectedColor && rental.color !== form.selectedColor) return total;
+
+      const returned = rental.returnCondition || {};
+      const history = Array.isArray(rental.reinspectionHistory)
+        ? rental.reinspectionHistory
+        : [];
+      const latest = history.length ? history[history.length - 1] : null;
+
+      const returnedNeedsPreparation =
+        Boolean(returned.hasDamage) ||
+        ["Minor Damage", "Damaged"].includes(returned.condition) ||
+        Boolean(returned.cleaningRequired);
+
+      const latestNeedsPreparation = latest
+        ? Boolean(latest.hasDamage) ||
+          ["Minor Damage", "Damaged"].includes(latest.condition) ||
+          Boolean(latest.cleaningRequired)
+        : false;
+
+      const verifiedClearance =
+        Boolean(latest) &&
+        latest.staffConfirmed === true &&
+        !latestNeedsPreparation;
+
+      const prepStatus = String(rental.garmentPrepStatus || "").toLowerCase();
+
+      if (prepStatus === "pending") {
+        return total + Math.max(1, Number(rental.quantity) || 1);
+      }
+
+      if (
+        (returnedNeedsPreparation || latestNeedsPreparation) &&
+        !(prepStatus === "ready" && verifiedClearance)
+      ) {
+        return total + Math.max(1, Number(rental.quantity) || 1);
+      }
+
+      return total;
+    }, 0);
+  }, [
+    selectedDress,
+    form.selectedColor,
+    form.selectedSize,
+    rentalsVersion,
+    initial?.id,
+  ]);
+
+  const reservableQuantity = Math.max(
+    0,
+    availableQuantity - blockedPreparationQuantity,
+  );
   // =====================================================
   // DATE RESTRICTIONS
   // =====================================================
@@ -399,7 +525,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       return "Please select a valid dress.";
     }
 
-    if (availableQuantity <= 0) {
+    if (reservableQuantity <= 0) {
       return "This dress is currently out of stock.";
     }
 
@@ -417,8 +543,8 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       return "Please enter a valid quantity.";
     }
 
-    if (selectedQuantity > availableQuantity) {
-      return `Only ${availableQuantity} items are currently available.`;
+    if (selectedQuantity > reservableQuantity) {
+      return `Only ${reservableQuantity} items are currently available.`;
     }
 
     if (!form.reservationDate) {
@@ -443,6 +569,58 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
     if (form.returnDate <= form.pickupDate) {
       return "Return date must be after the pickup date.";
+    }
+
+    // Calculate the maximum quantity reserved at the same time.
+    const overlapEvents = [];
+
+    getRentals().forEach((rental) => {
+      if (initial?.id && String(rental.id) === String(initial.id)) return;
+
+      const status = String(rental.status || "Pending").toLowerCase();
+      if (["cancelled", "completed", "returned"].includes(status)) return;
+
+      const sameDress = rental.dressId != null
+        ? String(rental.dressId) === String(selectedDress.id)
+        : rental.dressSku
+          ? rental.dressSku === selectedDress.sku
+          : rental.dress === selectedDress.name;
+
+      if (!sameDress) return;
+      if (rental.size && form.selectedSize && rental.size !== form.selectedSize) return;
+      if (rental.color && form.selectedColor && rental.color !== form.selectedColor) return;
+      if (!rental.pickupDate || !rental.returnDate) return;
+
+      const start = rental.pickupDate > form.pickupDate
+        ? rental.pickupDate
+        : form.pickupDate;
+      const end = rental.returnDate < form.returnDate
+        ? rental.returnDate
+        : form.returnDate;
+
+      if (start >= end) return;
+
+      const quantity = Math.max(1, Number(rental.quantity) || 1);
+      overlapEvents.push({ date: start, change: quantity });
+      overlapEvents.push({ date: end, change: -quantity });
+    });
+
+    overlapEvents.sort(
+      (a, b) => a.date.localeCompare(b.date) || a.change - b.change,
+    );
+
+    let currentReserved = 0;
+    let maximumReserved = 0;
+
+    overlapEvents.forEach((event) => {
+      currentReserved += event.change;
+      maximumReserved = Math.max(maximumReserved, currentReserved);
+    });
+
+    const dateAvailableQuantity = Math.max(0, reservableQuantity - maximumReserved);
+
+    if (selectedQuantity > dateAvailableQuantity) {
+      return `Only ${dateAvailableQuantity} items are available for the selected dates.`;
     }
 
     if (!Number.isFinite(Number(form.fee)) || fee <= 0) {
@@ -499,6 +677,12 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
       const rentalData = {
         customer: form.customer.trim(),
+        assignedStaffId: form.assignedStaffId || "",
+        assignedStaffName:
+          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.fullName ||
+          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.name ||
+          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.email ||
+          "",
 
         dress: selectedDress.name,
 
@@ -965,6 +1149,18 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
           </label>
         </div>
 
+        <label className="mt-4 block text-sm font-semibold text-[var(--heading)]">
+          Assigned Staff
+          <select name="assignedStaffId" value={form.assignedStaffId || ""} onChange={change} className={input}>
+            <option value="">Unassigned</option>
+            {staffAccounts.map((staff) => (
+              <option key={staff.id} value={staff.id}>
+                {staff.fullName || staff.name || staff.email} — {staff.role}
+              </option>
+            ))}
+          </select>
+        </label>
+
         {/* SELECTED DRESS DETAILS */}
 
         {selectedDress && (
@@ -990,14 +1186,14 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
               <span
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  availableQuantity <= 0
+                  reservableQuantity <= 0
                     ? "bg-red-100 text-red-700"
-                    : availableQuantity <= 5
+                    : reservableQuantity <= 5
                       ? "bg-amber-100 text-amber-700"
                       : "bg-green-100 text-green-700"
                 }`}
               >
-                {getDressStatus(availableQuantity)}
+                {getDressStatus(reservableQuantity)}
               </span>
             </div>
 
@@ -1107,7 +1303,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                 </p>
 
                 <p className="mt-1 font-semibold text-[var(--heading)]">
-                  {availableQuantity}
+                  {reservableQuantity}
                 </p>
               </div>
 
@@ -1202,7 +1398,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                     required
                     type="number"
                     min="1"
-                    max={availableQuantity}
+                    max={reservableQuantity}
                     step="1"
                     value={form.quantity}
                     onChange={(e) => {
@@ -1212,11 +1408,11 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
                       }));
                       setError("");
                     }}
-                    disabled={availableQuantity <= 0}
+                    disabled={reservableQuantity <= 0}
                     className={input}
                   />
                   <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">
-                    Available: {availableQuantity} items
+                    Available: {reservableQuantity} items
                   </span>
                 </label>
               </div>
