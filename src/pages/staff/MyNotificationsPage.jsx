@@ -17,7 +17,7 @@ export default function MyNotificationsPage() {
   return (
     <>
       <StaffPageHeader
-        title="Notifications"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><Bell size={22} /></span><span>Notifications</span></span>}
         subtitle="Updates and reminders related to your assigned work."
         action={
           <button

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, UserRound, Phone, Mail } from "lucide-react";
+import { Search, UserRound, Phone, Mail, UsersRound } from "lucide-react";
 import { getCustomers, updateCustomer } from "../../services/staffService";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
 export default function MyCustomersPage() {
@@ -15,7 +15,7 @@ export default function MyCustomersPage() {
   return (
     <>
       <StaffPageHeader
-        title="Customers"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><UsersRound size={22} /></span><span>Customers</span></span>}
         subtitle="View customer information and update service notes within your access."
       />
       <div className="card overflow-hidden">

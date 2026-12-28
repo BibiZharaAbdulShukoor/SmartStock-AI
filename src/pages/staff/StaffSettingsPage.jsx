@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
+import { Settings2 } from "lucide-react";
 export default function StaffSettingsPage() {
   const [email, setEmail] = useState(true);
   const [task, setTask] = useState(true);
@@ -7,7 +8,7 @@ export default function StaffSettingsPage() {
   return (
     <>
       <StaffPageHeader
-        title="Settings"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><Settings2 size={22} /></span><span>Settings</span></span>}
         subtitle="Personal preferences for your Staff Panel."
       />
       <div className="card max-w-2xl divide-y divide-[var(--border)] p-5">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, ClipboardCheck } from "lucide-react";
 import {
   addTask,
   deleteTask,
@@ -35,7 +35,7 @@ export default function MyTasksPage() {
   return (
     <>
       <StaffPageHeader
-        title="My Tasks"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><ClipboardCheck size={22} /></span><span>My Tasks</span></span>}
         subtitle="View and manage the tasks assigned to you."
         action={
           <button
