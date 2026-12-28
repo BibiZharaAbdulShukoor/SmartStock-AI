@@ -1,4 +1,4 @@
-import { Route, Navigate } from "react-router-dom";
+﻿import { Route, Navigate } from "react-router-dom";
 
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -8,6 +8,7 @@ import StaffDashboard from "../pages/staff/StaffDashboard";
 import MyTasksPage from "../pages/staff/MyTasksPage";
 import MyOrdersPage from "../pages/staff/MyOrdersPage";
 import MyRentalsPage from "../pages/staff/MyRentalsPage";
+import StaffRentalCalendarPage from "../pages/staff/StaffRentalCalendarPage";
 import MyCustomersPage from "../pages/staff/MyCustomersPage";
 import MyNotificationsPage from "../pages/staff/MyNotificationsPage";
 import MyPerformancePage from "../pages/staff/MyPerformancePage";
@@ -46,6 +47,7 @@ export const StaffPanelRoutes = (
         <Route path="orders/reports" element={<StaffOrderReportsPage />} />
 
         <Route path="rentals" element={<MyRentalsPage />} />
+        <Route path="rentals/calendar" element={<StaffRentalCalendarPage />} />
 
         <Route path="customers" element={<MyCustomersPage />} />
 

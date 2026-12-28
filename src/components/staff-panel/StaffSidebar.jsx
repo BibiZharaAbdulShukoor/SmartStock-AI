@@ -1,4 +1,6 @@
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../../firebase/firebase";
 
 import {
   LayoutDashboard,
@@ -114,7 +116,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
               <NavLink
                 key={to}
                 to={to}
-                end
+                end={to !== "/staff/rentals"}
                 onClick={onClose}
                 style={({ isActive }) => ({
                   background: isActive ? "var(--gold-gradient)" : "transparent",
@@ -223,7 +225,16 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           {/* Logout */}
           <button
             type="button"
-            onClick={() => nav("/login")}
+            onClick={async () => {
+              try {
+                await signOut(auth);
+                localStorage.removeItem("smartstock_current_user");
+                sessionStorage.removeItem("smartstock_current_user");
+                nav("/login?logout=staff", { replace: true });
+              } catch (error) {
+                console.error("Logout failed:", error);
+              }
+            }}
             className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 text-left transition-all duration-200"
             style={{ color: "#D94B4B" }}
             onMouseEnter={(e) => {
