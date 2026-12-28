@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CalendarCheck } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { getRentals, updateRental, getStaffProfile } from "../../services/staffService";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
@@ -610,7 +611,7 @@ export default function MyRentalsPage() {
   return (
     <>
       <StaffPageHeader
-        title="My Rentals"
+        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><CalendarCheck size={22} /></span><span>My Rentals</span></span>}
         subtitle="Manage assigned rentals, inspect dress condition and record handovers and returns."
       />
 
