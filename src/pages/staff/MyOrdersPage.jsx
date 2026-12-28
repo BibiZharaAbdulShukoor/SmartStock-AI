@@ -156,7 +156,14 @@ export default function MyOrdersPage() {
   return (
     <div className="space-y-6">
       <StaffPageHeader
-        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><ClipboardList size={22} /></span><span>My Orders</span></span>}
+        title={
+          <span className="inline-flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
+              <ClipboardList size={22} />
+            </span>
+            <span>My Orders</span>
+          </span>
+        }
         subtitle={`Orders assigned to ${staff.name || "your staff account"}. Manage preparation and customer handover.`}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -465,9 +472,7 @@ function Stat({ icon, label, value, hint }) {
         <p className="text-xs font-medium text-[var(--text-secondary)]">
           {label}
         </p>
-        <p className="mt-1 text-2xl font-bold text-[var(--heading)]">
-          {value}
-        </p>
+        <p className="mt-1 text-2xl font-bold text-[var(--heading)]">{value}</p>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>
       </div>
     </div>
