@@ -7,7 +7,6 @@ const initialForm = {
   password: "",
   phone: "",
   role: "Staff",
-  department: "Sales",
   joinDate: "",
   status: "Active",
   image: "",
@@ -25,6 +24,7 @@ export default function AddStaffModal({ open, onClose, onSave }) {
 
   if (!open) return null;
 
+  // Update form fields
   const update = (event) => {
     const { name, value } = event.target;
 
@@ -36,6 +36,7 @@ export default function AddStaffModal({ open, onClose, onSave }) {
     setError("");
   };
 
+  // Handle profile image
   const handleImage = (event) => {
     const file = event.target.files?.[0];
 
@@ -46,6 +47,10 @@ export default function AddStaffModal({ open, onClose, onSave }) {
       return;
     }
 
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+
     const imageUrl = URL.createObjectURL(file);
 
     setPreview(imageUrl);
@@ -54,8 +59,11 @@ export default function AddStaffModal({ open, onClose, onSave }) {
       ...previous,
       image: imageUrl,
     }));
+
+    setError("");
   };
 
+  // Reset form
   const resetForm = () => {
     if (preview) {
       URL.revokeObjectURL(preview);
@@ -67,6 +75,7 @@ export default function AddStaffModal({ open, onClose, onSave }) {
     setShowPassword(false);
   };
 
+  // Submit form
   const submit = async (event) => {
     event.preventDefault();
 
@@ -130,6 +139,7 @@ export default function AddStaffModal({ open, onClose, onSave }) {
     }
   };
 
+  // Close modal
   const handleClose = () => {
     if (loading) return;
 
@@ -307,29 +317,6 @@ export default function AddStaffModal({ open, onClose, onSave }) {
             >
               <option>Staff</option>
               <option>Manager</option>
-            </select>
-          </div>
-
-          {/* Department */}
-          <div>
-            <label className="text-xs font-semibold text-[var(--heading)]">
-              Department
-            </label>
-
-            <select
-              name="department"
-              value={form.department}
-              onChange={update}
-              className={inputClass}
-              disabled={loading}
-            >
-              <option>Management</option>
-              <option>Sales</option>
-              <option>Inventory</option>
-              <option>Operations</option>
-              <option>Customer Support</option>
-              <option>Warehouse</option>
-              <option>Marketing</option>
             </select>
           </div>
 

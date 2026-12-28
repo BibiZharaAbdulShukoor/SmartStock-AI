@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -17,6 +17,7 @@ import {
   Eye,
   Pencil,
   Trash2,
+  UserRoundPlus,
 } from "lucide-react";
 
 import {
@@ -34,10 +35,7 @@ import {
 
 import useDresses from "../../hooks/useDresses";
 
-// =====================================================
-// SHARED THEME STYLES
-// =====================================================
-
+// SHARED STYLES
 export const panel =
   "rounded-2xl border border-[var(--border)] !bg-[var(--surface)] !backdrop-blur-none shadow-[var(--shadow)] transition-all duration-300";
 
@@ -61,10 +59,7 @@ export const statusColor = (status) =>
     Cancelled: "bg-[var(--background)] text-[var(--text-secondary)]",
   })[status] || "bg-[var(--light-beige)] text-[var(--heading)]";
 
-// =====================================================
-// RENTAL HEADER
-// =====================================================
-
+// HEADER
 export function RentalHeader() {
   return (
     <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -77,7 +72,6 @@ export function RentalHeader() {
           <h1 className="font-serif text-3xl font-bold text-[var(--heading)] md:text-4xl">
             Reservations & Rentals
           </h1>
-
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Manage dress reservations and rentals with ease.
           </p>
@@ -99,10 +93,7 @@ export function RentalHeader() {
   );
 }
 
-// =====================================================
-// RENTAL SUMMARY
-// =====================================================
-
+// SUMMARY
 export function RentalSummary({ metrics = {} }) {
   const data = [
     ["Total Reservations", metrics.totalReservations ?? 0, CalendarDays],
@@ -134,11 +125,9 @@ export function RentalSummary({ metrics = {} }) {
 
           <div>
             <p className="text-sm text-[var(--text-secondary)]">{label}</p>
-
             <p className="font-serif text-2xl font-bold text-[var(--heading)]">
               {value}
             </p>
-
             <p className="text-xs font-semibold text-[var(--primary)]">
               Updated from reservations
             </p>
@@ -149,14 +138,11 @@ export function RentalSummary({ metrics = {} }) {
   );
 }
 
-// =====================================================
-// RENTAL CHARTS
-// =====================================================
-
+// CHARTS
 export function RentalCharts({ onStatus, rows = [] }) {
   const [range, setRange] = useState("30 Days");
 
-  const chartData = (() => {
+  const chartData = useMemo(() => {
     const now = new Date();
 
     const validRows = rows.filter(
@@ -169,14 +155,10 @@ export function RentalCharts({ onStatus, rows = [] }) {
     if (range === "30 Days") {
       count = 30;
       unit = "day";
-    }
-
-    if (range === "3 Months") {
+    } else if (range === "3 Months") {
       count = 12;
       unit = "week";
-    }
-
-    if (range === "1 Year") {
+    } else if (range === "1 Year") {
       count = 12;
       unit = "month";
     }
@@ -187,33 +169,23 @@ export function RentalCharts({ onStatus, rows = [] }) {
       const date = new Date(now);
 
       if (unit === "day") date.setDate(date.getDate() - i);
-
       if (unit === "week") date.setDate(date.getDate() - i * 7);
-
       if (unit === "month") date.setMonth(date.getMonth() - i);
 
       let label;
+      let key;
 
       if (unit === "day") {
         label = date.toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
         });
-      } else if (unit === "week") {
-        label = `W${count - i}`;
-      } else {
-        label = date.toLocaleDateString("en-US", {
-          month: "short",
-        });
-      }
-
-      let key;
-
-      if (unit === "day") {
         key = date.toISOString().slice(0, 10);
       } else if (unit === "week") {
+        label = `W${count - i}`;
         key = `${date.getFullYear()}-${Math.ceil(date.getDate() / 7)}-${date.getMonth()}`;
       } else {
+        label = date.toLocaleDateString("en-US", { month: "short" });
         key = `${date.getFullYear()}-${date.getMonth()}`;
       }
 
@@ -222,11 +194,9 @@ export function RentalCharts({ onStatus, rows = [] }) {
 
     validRows.forEach((r) => {
       const raw = r.createdAt || r.reservationDate || r.startDate || r.date;
-
       if (!raw) return;
 
       const date = new Date(raw);
-
       if (Number.isNaN(date.getTime())) return;
 
       let key;
@@ -245,7 +215,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
     });
 
     return [...bucketMap.values()];
-  })();
+  }, [rows, range]);
 
   const statusNames = [
     "Active",
@@ -263,26 +233,33 @@ export function RentalCharts({ onStatus, rows = [] }) {
     "#c66b63",
   ];
 
-  const statusCounts = statusNames.map((name, index) => ({
-    name,
-    value: rows.filter(
-      (r) =>
-        r.status === name || (name === "Completed" && r.status === "Returned"),
-    ).length,
-    color: statusColors[index],
-  }));
+  const statusCounts = useMemo(
+    () =>
+      statusNames.map((name, index) => ({
+        name,
+        value: rows.filter(
+          (r) =>
+            r.status === name ||
+            (name === "Completed" && r.status === "Returned"),
+        ).length,
+        color: statusColors[index],
+      })),
+    [rows],
+  );
 
   const totalStatus = statusCounts.reduce((sum, item) => sum + item.value, 0);
 
-  const pie = statusCounts.map((item) => ({
-    ...item,
-    percent: totalStatus ? Math.round((item.value * 100) / totalStatus) : 0,
-  }));
+  const pie = useMemo(
+    () =>
+      statusCounts.map((item) => ({
+        ...item,
+        percent: totalStatus ? Math.round((item.value * 100) / totalStatus) : 0,
+      })),
+    [statusCounts, totalStatus],
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
-      {/* RENTAL TRENDS */}
-
       <section className={`${panel} p-4`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-[var(--heading)]">
@@ -294,6 +271,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
             {["7 Days", "30 Days", "3 Months", "1 Year"].map((item) => (
               <button
                 key={item}
+                type="button"
                 onClick={() => setRange(item)}
                 className={`rounded-lg border px-2.5 py-1.5 text-xs transition-all duration-300 ${
                   range === item
@@ -314,23 +292,14 @@ export function RentalCharts({ onStatus, rows = [] }) {
               margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
             >
               <CartesianGrid stroke="var(--border)" vertical={false} />
-
               <XAxis
                 dataKey="label"
-                tick={{
-                  fontSize: 11,
-                  fill: "var(--text-secondary)",
-                }}
+                tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
               />
-
               <YAxis
-                tick={{
-                  fontSize: 11,
-                  fill: "var(--text-secondary)",
-                }}
+                tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
                 allowDecimals={false}
               />
-
               <Tooltip
                 contentStyle={{
                   backgroundColor: "var(--surface)",
@@ -338,10 +307,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
                   borderRadius: "12px",
                   color: "var(--heading)",
                 }}
-                labelStyle={{ color: "var(--heading)" }}
-                itemStyle={{ color: "var(--heading)" }}
               />
-
               <Bar
                 dataKey="value"
                 name="Reservations"
@@ -352,8 +318,6 @@ export function RentalCharts({ onStatus, rows = [] }) {
           </ResponsiveContainer>
         </div>
       </section>
-
-      {/* RENTAL STATUS */}
 
       <section className={`${panel} p-4`}>
         <h2 className="mb-2 flex items-center gap-2 font-serif text-lg font-bold text-[var(--heading)]">
@@ -368,6 +332,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
                 <Pie
                   data={pie}
                   dataKey="value"
+                  nameKey="name"
                   innerRadius={55}
                   outerRadius={88}
                   onClick={(item) => onStatus?.(item.name)}
@@ -376,7 +341,6 @@ export function RentalCharts({ onStatus, rows = [] }) {
                     <Cell key={item.name} fill={item.color} />
                   ))}
                 </Pie>
-
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "var(--surface)",
@@ -384,8 +348,6 @@ export function RentalCharts({ onStatus, rows = [] }) {
                     borderRadius: "12px",
                     color: "var(--heading)",
                   }}
-                  labelStyle={{ color: "var(--heading)" }}
-                  itemStyle={{ color: "var(--heading)" }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -395,6 +357,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
             {pie.map((item) => (
               <button
                 key={item.name}
+                type="button"
                 onClick={() => onStatus?.(item.name)}
                 className="flex w-full justify-between text-xs text-[var(--heading)]"
               >
@@ -409,10 +372,7 @@ export function RentalCharts({ onStatus, rows = [] }) {
   );
 }
 
-// =====================================================
 // QUICK ACTIONS
-// =====================================================
-
 export function QuickActions({ onReturn, onExtend, onExport }) {
   return (
     <section className={`${panel} p-4`}>
@@ -426,17 +386,17 @@ export function QuickActions({ onReturn, onExtend, onExport }) {
           New Reservation
         </Link>
 
-        <button onClick={onReturn} className={light}>
+        <button type="button" onClick={onReturn} className={light}>
           <CornerUpLeft size={18} />
           Process Return
         </button>
 
-        <button onClick={onExtend} className={light}>
+        <button type="button" onClick={onExtend} className={light}>
           <Clock3 size={18} />
           Extend Rental
         </button>
 
-        <button onClick={onExport} className={light}>
+        <button type="button" onClick={onExport} className={light}>
           <FileDown size={18} />
           Export Rentals
         </button>
@@ -445,10 +405,7 @@ export function QuickActions({ onReturn, onExtend, onExport }) {
   );
 }
 
-// =====================================================
-// RENTAL FILTERS
-// =====================================================
-
+// FILTERS
 export function RentalFilters({
   search,
   setSearch,
@@ -467,7 +424,6 @@ export function RentalFilters({
             size={17}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
           />
-
           <input
             className={input + " pl-9"}
             placeholder="Search rentals..."
@@ -516,7 +472,7 @@ export function RentalFilters({
           ))}
         </select>
 
-        <button onClick={() => setOpen(!open)} className={light}>
+        <button type="button" onClick={() => setOpen(!open)} className={light}>
           <SlidersHorizontal size={17} />
           Filter
         </button>
@@ -535,6 +491,7 @@ export function RentalFilters({
           </label>
 
           <button
+            type="button"
             onClick={() => {
               setSearch("");
               setStatus("All Status");
@@ -551,31 +508,28 @@ export function RentalFilters({
   );
 }
 
-// =====================================================
 // RENTAL TABLE
-// =====================================================
-
 export function RentalTable({
   rows = [],
   selected = [],
   setSelected,
   onDelete,
+  onAssign,
 }) {
   const all =
     rows.length > 0 && rows.every((item) => selected.includes(item.id));
 
   const { dresses = [] } = useDresses();
 
-  const getDress = (rental) => {
-    return dresses.find(
+  const getDress = (rental) =>
+    dresses.find(
       (dress) =>
         dress.name?.trim().toLowerCase() === rental.dress?.trim().toLowerCase(),
     );
-  };
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-left text-sm text-[var(--heading)]">
+      <table className="w-full min-w-[1400px] text-left text-sm text-[var(--heading)]">
         <thead className="bg-[var(--light-beige)] text-xs text-[var(--heading)]">
           <tr>
             <th className="p-3">
@@ -597,6 +551,7 @@ export function RentalTable({
               "Reservation Date",
               "Rental Period",
               "Return Date",
+              "Assigned Staff",
               "Status",
               "Total Fee",
               "Actions",
@@ -617,8 +572,6 @@ export function RentalTable({
                 key={r.id}
                 className="border-t border-[var(--border)] transition-colors hover:bg-[var(--light-beige)]"
               >
-                {/* Checkbox */}
-
                 <td className="p-3">
                   <input
                     type="checkbox"
@@ -633,8 +586,6 @@ export function RentalTable({
                   />
                 </td>
 
-                {/* Customer */}
-
                 <td className="p-3">
                   <div className="flex items-center gap-2">
                     <img
@@ -646,19 +597,16 @@ export function RentalTable({
                           "https://placehold.co/40x40?text=C";
                       }}
                     />
-
                     <span className="whitespace-nowrap">{r.customer}</span>
                   </div>
                 </td>
-
-                {/* Dress SKU */}
 
                 <td className="p-3">
                   {dress ? (
                     <Link
                       to={`/admin/dresses/${dress.id}`}
                       title="View complete dress details"
-                      className="inline-flex items-center rounded-lg bg-[var(--light-beige)] px-3 py-2 font-semibold text-[var(--primary)] transition-all duration-300 hover:bg-[var(--primary)] hover:text-white"
+                      className="inline-flex items-center rounded-lg bg-[var(--light-beige)] px-3 py-2 font-semibold text-[var(--primary)] transition-all hover:bg-[var(--primary)] hover:text-white"
                     >
                       {dress.sku || "No SKU"}
                     </Link>
@@ -669,25 +617,30 @@ export function RentalTable({
                   )}
                 </td>
 
-                {/* Dress Name */}
-
                 <td className="p-3">
                   <span className="font-medium">{r.dress}</span>
                 </td>
 
-                {/* Reservation Date */}
-
                 <td className="whitespace-nowrap p-3">{r.reservationDate}</td>
-
-                {/* Rental Period */}
-
                 <td className="whitespace-nowrap p-3">{r.duration} days</td>
-
-                {/* Return Date */}
-
                 <td className="whitespace-nowrap p-3">{r.returnDate}</td>
 
-                {/* Status */}
+                <td className="p-3">
+                  {r.assignedStaffId ? (
+                    <div>
+                      <span className="font-semibold text-[var(--primary)]">
+                        {r.assignedStaffName || "Staff"}
+                      </span>
+                      <span className="block text-xs text-green-600">
+                        Assigned
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      Not Assigned
+                    </span>
+                  )}
+                </td>
 
                 <td className="p-3">
                   <span
@@ -697,20 +650,28 @@ export function RentalTable({
                   </span>
                 </td>
 
-                {/* Total Fee */}
-
                 <td className="whitespace-nowrap p-3 font-semibold">
                   ${Number(r.fee || 0).toFixed(2)}
                 </td>
 
-                {/* Actions */}
-
                 <td className="p-3">
-                  <div className="flex gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title={
+                        r.assignedStaffId ? "Reassign Staff" : "Assign Staff"
+                      }
+                      onClick={() => onAssign?.(r)}
+                      className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--primary)] bg-[var(--light-beige)] px-3 py-2 text-xs font-semibold text-[var(--primary)] transition-all hover:bg-[var(--primary)] hover:text-white"
+                    >
+                      <UserRoundPlus size={16} />
+                      {r.assignedStaffId ? "Reassign" : "Assign"}
+                    </button>
+
                     <Link
                       title="View Reservation"
                       to={`/admin/rentals/${r.id}`}
-                      className="rounded-lg bg-[var(--light-beige)] p-2 text-[var(--primary)] transition-colors hover:bg-[var(--soft-gold)]"
+                      className="rounded-lg bg-[var(--light-beige)] p-2 text-[var(--primary)] hover:bg-[var(--soft-gold)]"
                     >
                       <Eye size={16} />
                     </Link>
@@ -718,15 +679,16 @@ export function RentalTable({
                     <Link
                       title="Edit Reservation"
                       to={`/admin/rentals/${r.id}/edit`}
-                      className="rounded-lg bg-[var(--light-beige)] p-2 text-[var(--primary)] transition-colors hover:bg-[var(--soft-gold)]"
+                      className="rounded-lg bg-[var(--light-beige)] p-2 text-[var(--primary)] hover:bg-[var(--soft-gold)]"
                     >
                       <Pencil size={16} />
                     </Link>
 
                     <button
+                      type="button"
                       title="Cancel Reservation"
                       onClick={() => onDelete?.(r)}
-                      className="rounded-lg bg-red-100 p-2 text-red-600 transition-colors hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/50"
+                      className="rounded-lg bg-red-100 p-2 text-red-600 transition-colors hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -747,12 +709,10 @@ export function RentalTable({
   );
 }
 
-// =====================================================
-// RENTAL PAGINATION
-// =====================================================
-
+// PAGINATION
 export function RentalPagination({ page, setPage, size, setSize, total }) {
   const pages = Math.max(1, Math.ceil(total / size));
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--heading)]">
       <span>
@@ -762,6 +722,7 @@ export function RentalPagination({ page, setPage, size, setSize, total }) {
 
       <div className="flex flex-wrap gap-1">
         <button
+          type="button"
           disabled={page === 1}
           onClick={() => setPage(page - 1)}
           className={`${light} disabled:cursor-not-allowed disabled:opacity-40`}
@@ -773,6 +734,7 @@ export function RentalPagination({ page, setPage, size, setSize, total }) {
           .slice(0, 5)
           .map((number) => (
             <button
+              type="button"
               key={number}
               onClick={() => setPage(number)}
               className={`h-10 min-w-10 rounded-lg border transition-all duration-300 ${
@@ -786,6 +748,7 @@ export function RentalPagination({ page, setPage, size, setSize, total }) {
           ))}
 
         <button
+          type="button"
           disabled={page === pages}
           onClick={() => setPage(page + 1)}
           className={`${light} disabled:cursor-not-allowed disabled:opacity-40`}
@@ -811,10 +774,7 @@ export function RentalPagination({ page, setPage, size, setSize, total }) {
   );
 }
 
-// =====================================================
-// RENTAL MODAL
-// =====================================================
-
+// RETURN / EXTEND / CANCEL MODAL
 export function RentalModal({
   kind,
   rental,
@@ -832,7 +792,6 @@ export function RentalModal({
   const [condition, setCondition] = useState("Good Condition");
   const [notes, setNotes] = useState("");
 
-  // Reset modal states whenever a different modal/rental is opened
   useEffect(() => {
     setSelectedRentalId(String(rental?.id || ""));
     setDate(rental?.returnDate || today);
@@ -847,13 +806,12 @@ export function RentalModal({
 
   const handleRentalChange = (e) => {
     const id = e.target.value;
-
     setSelectedRentalId(id);
 
-    const selected = rentals.find((item) => String(item.id) === id);
+    const selectedItem = rentals.find((item) => String(item.id) === id);
 
-    if (selected) {
-      setDate(selected.returnDate || today);
+    if (selectedItem) {
+      setDate(selectedItem.returnDate || today);
     }
   };
 
@@ -867,8 +825,6 @@ export function RentalModal({
               ? "Extend Rental"
               : "Cancel Reservation?"}
         </h3>
-
-        {/* RENTAL DROPDOWN */}
 
         {(kind === "return" || kind === "extend") && (
           <div className="mt-4">
@@ -901,7 +857,6 @@ export function RentalModal({
           <div className="mt-4 space-y-3">
             <label className="block text-xs text-[var(--heading)]">
               {kind === "return" ? "Actual Return Date" : "New Return Date"}
-
               <input
                 type="date"
                 value={date}
@@ -939,11 +894,12 @@ export function RentalModal({
         )}
 
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className={light}>
+          <button type="button" onClick={onClose} className={light}>
             Cancel
           </button>
 
           <button
+            type="button"
             disabled={
               (kind === "return" || kind === "extend") &&
               (!selectedRentalId || rentals.length === 0)

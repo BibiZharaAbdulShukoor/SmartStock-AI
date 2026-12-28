@@ -13,6 +13,7 @@ const OrderTable = ({
   onArchive,
   onRestore,
   onDelete,
+  onAssignStaff,
   onSort,
   sortField,
   sortDirection,
@@ -111,14 +112,16 @@ const OrderTable = ({
 
                 <th className="w-36 px-5 py-5">Payment</th>
 
+                <th className="w-56 px-5 py-5">Assigned Staff</th>
+
                 <th className="w-48 px-5 py-5 text-center">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-[var(--border)]">
-              {orders.map((order) => (
+              {orders.map((order, index) => (
                 <RowComponent
-                  key={order.id}
+                  key={`${order.id || order.orderId || order.orderNumber || "order"}-${index}`}
                   order={order}
                   selected={selectedOrders.includes(order.id)}
                   onSelect={onSelectOrder}
@@ -128,6 +131,7 @@ const OrderTable = ({
                   onArchive={onArchive}
                   onRestore={onRestore}
                   onDelete={onDelete}
+                  onAssignStaff={onAssignStaff}
                   isArchivedView={isArchivedView}
                 />
               ))}

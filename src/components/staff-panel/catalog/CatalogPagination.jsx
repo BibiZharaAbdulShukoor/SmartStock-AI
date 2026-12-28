@@ -1,11 +1,31 @@
 ﻿import {
-  Plus, Download, Search, SlidersHorizontal, Heart, Eye, Pencil,
-  Trash2, X, Package, Shirt, Layers, ChevronLeft, ChevronRight,
-  ArrowUpRight, Sparkles, RotateCcw
+  Plus,
+  Download,
+  Search,
+  SlidersHorizontal,
+  Heart,
+  Eye,
+  Pencil,
+  Trash2,
+  X,
+  Package,
+  Shirt,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
+  Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { panelClass, mutedText } from "./catalogStyles";
 
-export function CatalogPagination({ page, totalPages, onPageChange, pageSize, onPageSizeChange }) {
+export function CatalogPagination({
+  page,
+  totalPages,
+  onPageChange,
+  pageSize,
+  onPageSizeChange,
+}) {
   if (!totalPages) return null;
 
   const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
@@ -16,10 +36,14 @@ export function CatalogPagination({ page, totalPages, onPageChange, pageSize, on
         Rows per page
         <select
           value={pageSize}
-          onChange={e => onPageSizeChange(Number(e.target.value))}
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
           className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
         >
-          {[8, 12, 16, 24].map(n => <option key={n} value={n}>{n}</option>)}
+          {[8, 12, 16, 24].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
         </select>
       </label>
 
@@ -33,7 +57,7 @@ export function CatalogPagination({ page, totalPages, onPageChange, pageSize, on
           <ChevronLeft size={17} />
         </button>
 
-        {pages.map(number => (
+        {pages.map((number) => (
           <button
             key={number}
             onClick={() => onPageChange(number)}
@@ -64,4 +88,3 @@ export function CatalogPagination({ page, totalPages, onPageChange, pageSize, on
     </div>
   );
 }
-

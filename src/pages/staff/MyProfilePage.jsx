@@ -329,7 +329,14 @@ export default function MyProfilePage() {
     return (
       <>
         <StaffPageHeader
-          title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><User size={22} /></span><span>My Profile</span></span>}
+          title={
+            <span className="inline-flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
+                <User size={22} />
+              </span>
+              <span>My Profile</span>
+            </span>
+          }
           subtitle="Manage your personal staff information."
         />
 
@@ -346,7 +353,14 @@ export default function MyProfilePage() {
   return (
     <>
       <StaffPageHeader
-        title={<span className="inline-flex items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]"><User size={22} /></span><span>My Profile</span></span>}
+        title={
+          <span className="inline-flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
+              <User size={22} />
+            </span>
+            <span>My Profile</span>
+          </span>
+        }
         subtitle="Manage your personal staff information."
       />
 
