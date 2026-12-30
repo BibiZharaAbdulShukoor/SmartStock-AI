@@ -2,13 +2,23 @@
 
 const STORAGE_KEY = "smartstock_customers";
 
+const initialCustomersById = new Map(
+  initialCustomers.map((customer) => [String(customer.id), customer])
+);
+
 // Keep customer segments separate from customer statuses
-const normalizeCustomer = (customer) => ({
-  ...customer,
-  segment: ["VIP", "Regular", "New"].includes(customer.segment)
-    ? customer.segment
-    : "Regular",
-});
+const normalizeCustomer = (customer) => {
+  const initialCustomer = initialCustomersById.get(String(customer.id));
+
+  return {
+    ...initialCustomer,
+    ...customer,
+    avatar: customer.avatar || initialCustomer?.avatar || "",
+    segment: ["VIP", "Regular", "New"].includes(customer.segment)
+      ? customer.segment
+      : initialCustomer?.segment || "Regular",
+  };
+};
 
 const loadCustomers = () => {
   try {
@@ -20,9 +30,7 @@ const loadCustomers = () => {
       if (Array.isArray(parsedCustomers)) {
         const normalizedCustomers = parsedCustomers.map(normalizeCustomer);
 
-        if (JSON.stringify(parsedCustomers) !== JSON.stringify(normalizedCustomers)) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedCustomers));
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedCustomers));
 
         return normalizedCustomers;
       }
