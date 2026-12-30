@@ -25,7 +25,7 @@ export default function useNotifications() {
       }
 
       if (
-        ["system", "order", "rental", "other"].includes(tab) &&
+        ["system", "order", "rental", "customer", "other"].includes(tab) &&
         notification.type !== tab
       ) {
         return false;

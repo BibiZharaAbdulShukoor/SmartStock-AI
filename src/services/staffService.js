@@ -418,3 +418,21 @@ export function getSummary() {
 export function resetStaffDemoData() {
   write(structuredClone(seedData));
 }
+export function addStaffNotification({ title, message, type = "info" } = {}) {
+  const d = read();
+
+  d.notifications = [
+    {
+      id: `N-${Date.now()}`,
+      title,
+      message,
+      time: "Just now",
+      read: false,
+      type,
+    },
+    ...(d.notifications || []),
+  ];
+
+  write(d);
+  return d.notifications;
+}
