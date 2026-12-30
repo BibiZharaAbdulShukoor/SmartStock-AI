@@ -1,4 +1,4 @@
-import StaffWelcome from "../../components/staff-panel/dashboard/StaffWelcome";
+﻿import StaffWelcome from "../../components/staff-panel/dashboard/StaffWelcome";
 import StaffSummary from "../../components/staff-panel/dashboard/StaffSummary";
 import MyTasks from "../../components/staff-panel/dashboard/MyTasks";
 import MyOrders from "../../components/staff-panel/dashboard/MyOrders";
@@ -7,6 +7,7 @@ import MyActivity from "../../components/staff-panel/dashboard/MyActivity";
 import StaffNotifications from "../../components/staff-panel/dashboard/StaffNotifications";
 import MyPerformance from "../../components/staff-panel/dashboard/MyPerformance";
 import StaffQuickActions from "../../components/staff-panel/dashboard/StaffQuickActions";
+
 export default function StaffDashboard() {
   return (
     <>
@@ -17,15 +18,13 @@ export default function StaffDashboard() {
           <MyTasks />
           <MyOrders />
           <MyRentals />
+          <MyPerformance />
         </div>
         <div className="space-y-5">
           <StaffQuickActions />
           <StaffNotifications />
           <MyActivity />
         </div>
-      </div>
-      <div className="mt-5">
-        <MyPerformance />
       </div>
     </>
   );

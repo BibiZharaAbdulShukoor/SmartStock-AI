@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import StaffSidebar from "./StaffSidebar";
@@ -41,7 +41,7 @@ export default function StaffLayout() {
           style={{
             width: "100%",
             minHeight: "100vh",
-            paddingTop: "52px",
+            paddingTop: "58px",
             boxSizing: "border-box",
             backgroundColor: "transparent",
           }}
@@ -97,3 +97,4 @@ export default function StaffLayout() {
     </div>
   );
 }
+
