@@ -1,5 +1,5 @@
 import { getOrders, updateOrder } from "./storage/orderStorage";
-import { getStaffProfile } from "./staffService";
+import { getStaffProfile, logStaffActivity } from "./staffService";
 
 const ACTIVE = [
   "Pending",
@@ -131,8 +131,16 @@ export const updateMyOrderStatus = (
     updatedAt: now,
   };
   if (nextStatus === "Delivered") patch.deliveredAt = now;
+
+  const saved = updateOrder(orderId, patch);
+  if (saved) {
+    logStaffActivity(
+      `Order #${order.orderNumber || order.id} status changed to ${nextStatus}.`,
+      "order",
+    );
+  }
   return {
-    ok: updateOrder(orderId, patch),
+    ok: saved,
     reason: "Unable to save order status.",
   };
 };
@@ -141,7 +149,7 @@ export const updateMyOrderNotes = (orderId, notes) => {
   const order = getOrders().find((o) => o.id === orderId);
   if (!order || !isAssigned(order, staff) || order.isArchived) return false;
   const now = new Date().toISOString();
-  return updateOrder(orderId, {
+  const saved = updateOrder(orderId, {
     staffInternalNotes: notes,
     updatedAt: now,
     orderHistory: [
@@ -155,5 +163,13 @@ export const updateMyOrderNotes = (orderId, notes) => {
       },
     ],
   });
+
+  if (saved) {
+    logStaffActivity(
+      `Internal notes updated for Order #${order.orderNumber || order.id}.`,
+      "order",
+    );
+  }
+  return saved;
 };
 export const getStaffOrderFlow = () => FLOW;

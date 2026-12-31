@@ -11,7 +11,7 @@ import {
 import { getCustomers as getSharedCustomers, updateCustomers, subscribeCustomers } from "../../data/customerStore";
 import { getOrders } from "../../services/storage/orderStorage";
 import { notifyCustomerRegistered } from "../../services/notificationEvents";
-import { getRentals } from "../../services/staffService";
+import { getRentals, logStaffActivity } from "../../services/staffService";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
 import StaffCustomersTable from "../../components/staff-panel/customers/StaffCustomersTable";
 import TopCustomers from "../../components/staff-panel/customers/TopCustomers";
@@ -339,6 +339,7 @@ export default function MyCustomersPage() {
             }
           : customer
       ));
+      logStaffActivity(`Customer "${name}" updated.`, "customer");
     } else {
       updateCustomers(previous => [{
         id: `CUS-${Date.now()}`,
@@ -358,6 +359,7 @@ export default function MyCustomersPage() {
         purchases: [],
         activities: [],
       }, ...previous]);
+      logStaffActivity(`Customer "${name}" added.`, "customer");
       notifyCustomerRegistered({ customer: String(form.name || "").trim() });
     }
 

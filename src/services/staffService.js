@@ -1,4 +1,4 @@
-const STORAGE_KEY = "smartstock_staff_data_v1";
+﻿const STORAGE_KEY = "smartstock_staff_data_v1";
 
 const seedData = {
   staff: {
@@ -263,13 +263,21 @@ export function getTasks() {
 }
 export function updateTask(id, patch) {
   const d = read();
+  const task = d.tasks.find((x) => x.id === id);
+
+  if (!task) return d.tasks;
+
   d.tasks = d.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x));
+
+  d.activity = Array.isArray(d.activity) ? d.activity : [];
   d.activity.unshift({
     id: `A-${Date.now()}`,
-    text: `Task â€œ${d.tasks.find((x) => x.id === id)?.title || id}â€ updated to ${patch.status || "edited"}.`,
+    text: `Task "${task.title || id}" updated.`,
+    timestamp: new Date().toISOString(),
     time: "Just now",
     type: "task",
   });
+
   write(d);
   return d.tasks;
 }
@@ -281,15 +289,40 @@ export function addTask(task) {
     status: "Pending",
     ...task,
   });
+
+  d.activity = Array.isArray(d.activity) ? d.activity : [];
+  d.activity.unshift({
+    id: `A-${Date.now()}`,
+    text: `Task "${task.title || "New task"}" created.`,
+    timestamp: new Date().toISOString(),
+    time: "Just now",
+    type: "task",
+  });
+
   write(d);
   return d.tasks;
 }
+
 export function deleteTask(id) {
   const d = read();
+  const task = d.tasks.find((x) => x.id === id);
   d.tasks = d.tasks.filter((x) => x.id !== id);
+
+  if (task) {
+    d.activity = Array.isArray(d.activity) ? d.activity : [];
+    d.activity.unshift({
+      id: `A-${Date.now()}`,
+      text: `Task "${task.title || id}" deleted.`,
+      timestamp: new Date().toISOString(),
+      time: "Just now",
+      type: "task",
+    });
+  }
+
   write(d);
   return d.tasks;
 }
+
 export function getOrders() {
   return read().orders;
 }
@@ -299,6 +332,7 @@ export function updateOrder(id, status) {
   d.activity.unshift({
     id: `A-${Date.now()}`,
     text: `Order #${id} status changed to ${status}.`,
+    timestamp: new Date().toISOString(),
     time: "Just now",
     type: "order",
   });
@@ -361,6 +395,7 @@ export function updateRental(id, status, patch = {}) {
   d.activity.unshift({
     id: `A-${Date.now()}`,
     text: `Rental #${id} updated${status ? `: ${status}` : ""}.`,
+    timestamp: new Date().toISOString(),
     time: "Just now",
     type: "rental",
   });
@@ -379,6 +414,21 @@ export function updateCustomer(id, patch) {
   write(d);
   return d.customers;
 }
+export function logStaffActivity(text, type = "order") {
+  const d = read();
+  d.activity = Array.isArray(d.activity) ? d.activity : [];
+  d.activity.unshift({
+    id: `A-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    text,
+    timestamp: new Date().toISOString(),
+    time: "Just now",
+    type,
+  });
+  d.activity = d.activity.slice(0, 50);
+  write(d);
+  return d.activity;
+}
+
 export function getActivity() {
   return read().activity;
 }

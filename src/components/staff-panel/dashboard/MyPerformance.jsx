@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -9,59 +9,106 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { getPerformance } from "../../../services/staffService";
+import { getTasks } from "../../../services/staffService";
+import { getMyOrders } from "../../../services/staffOrderService";
+
+const normalize = (value) => String(value || "").trim().toLowerCase();
+
+function getPerformanceData() {
+  const tasks = getTasks();
+  const orders = getMyOrders();
+
+  const completedTasks = tasks.filter(
+    (task) => normalize(task.status) === "completed"
+  ).length;
+
+  const completedOrders = orders.filter((order) =>
+    ["delivered", "completed"].includes(
+      normalize(order.orderStatus || order.status)
+    )
+  ).length;
+
+  return [
+    {
+      period: "Current",
+      tasks: completedTasks,
+      orders: completedOrders,
+    },
+  ];
+}
+
 export default function MyPerformance() {
-  const [data, setData] = useState(getPerformance());
-  useEffect(() => {
-    const f = () => setData(getPerformance());
-    window.addEventListener("smartstock-staff-updated", f);
-    return () => window.removeEventListener("smartstock-staff-updated", f);
+  const [data, setData] = useState(getPerformanceData);
+
+  const refresh = useCallback(() => {
+    setData(getPerformanceData());
   }, []);
+
+  useEffect(() => {
+    const events = [
+      "smartstock-staff-updated",
+      "smartstock-orders-updated",
+      "smartstock:data-updated",
+      "storage",
+    ];
+
+    events.forEach((event) => window.addEventListener(event, refresh));
+    return () =>
+      events.forEach((event) => window.removeEventListener(event, refresh));
+  }, [refresh]);
+
   return (
-    <section className="card p-5">
-      <div className="mb-4">
-        <h2 className="font-bold text-[var(--heading)]">My Performance</h2>
-        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Monthly completed tasks and handled orders (demo data)
+    <section className="card p-4">
+      <div className="mb-2">
+        <h2 className="text-sm font-bold text-[var(--heading)]">
+          My Performance
+        </h2>
+        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+          Your completed tasks and handled orders
         </p>
       </div>
-      <div className="h-64 w-full">
+
+      <div className="h-36 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barGap={8}>
+          <BarChart data={data} barGap={6} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid
               stroke="var(--border)"
               strokeDasharray="3 3"
               vertical={false}
             />
             <XAxis
-              dataKey="month"
-              tick={{ fill: "var(--text-secondary)", fontSize: 12 }}
+              dataKey="period"
+              tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "var(--text-secondary)", fontSize: 12 }}
+              allowDecimals={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip />
-            <Legend />
+            <Legend wrapperStyle={{ fontSize: "10px" }} />
             <Bar
               dataKey="tasks"
-              name="Tasks"
+              name="Completed Tasks"
               fill="var(--primary)"
-              radius={[5, 5, 0, 0]}
+              radius={[4, 4, 0, 0]}
+              barSize={22}
             />
             <Bar
               dataKey="orders"
-              name="Orders"
+              name="Completed Orders"
               fill="var(--champagne)"
-              radius={[5, 5, 0, 0]}
+              radius={[4, 4, 0, 0]}
+              barSize={22}
             />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-xs text-[var(--text-secondary)]">
+
+      <p className="mt-1 text-[10px] text-[var(--text-secondary)]">
         Customer service rating is not shown until verified rating data is
         available.
       </p>
