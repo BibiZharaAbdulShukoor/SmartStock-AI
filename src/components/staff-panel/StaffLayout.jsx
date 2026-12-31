@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import StaffSidebar from "./StaffSidebar";
@@ -97,4 +97,3 @@ export default function StaffLayout() {
     </div>
   );
 }
-

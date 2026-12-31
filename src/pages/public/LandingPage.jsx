@@ -1,5 +1,6 @@
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
+import CustomerChatWidget from "../../components/ai/CustomerChatWidget";
 
 import {
   ArrowRight,
@@ -959,6 +960,7 @@ function LandingPage() {
       </main>
 
       <Footer />
+      <CustomerChatWidget />
     </div>
   );
 }

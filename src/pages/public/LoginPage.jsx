@@ -1,13 +1,12 @@
 ﻿import { useState } from "react";
 import {
-  browserLocalPersistence,
   browserSessionPersistence,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../../firebase/firebase";
+import { auth, authPersistence, db } from "../../firebase/firebase";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
@@ -30,7 +29,7 @@ export default function LoginPage() {
   // Form States
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   // Message and Loading States
@@ -77,6 +76,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setMessage({ type: "", text: "" });
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -100,10 +100,12 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await setPersistence(
-        auth,
-        rememberMe ? browserLocalPersistence : browserSessionPersistence,
-      );
+      // Always use browser session persistence.
+      await authPersistence;
+      await setPersistence(auth, browserSessionPersistence);
+
+      // Remove any old persistent application session.
+      localStorage.removeItem("smartstock_current_user");
 
       const credential = await signInWithEmailAndPassword(
         auth,
@@ -111,35 +113,45 @@ export default function LoginPage() {
         password,
       );
 
-      // Role and account status are read from Firestore, never from form input.
+      // Role and account status are read from Firestore.
       const userRef = doc(db, "users", credential.user.uid);
       const userSnapshot = await getDoc(userRef);
 
       if (!userSnapshot.exists()) {
         await signOut(auth);
+
+        sessionStorage.removeItem("smartstock_current_user");
+
         setMessage({
           type: "error",
           text: "Your account profile was not found. Please contact the administrator.",
         });
+
         return;
       }
 
       const profile = userSnapshot.data();
-      const role = profile.role;
 
-      if (profile.status !== "active") {
+      const role = String(profile.role || "").toLowerCase();
+      const status = String(profile.status || "").toLowerCase();
+
+      if (status !== "active") {
         await signOut(auth);
+
+        sessionStorage.removeItem("smartstock_current_user");
+
         setMessage({
           type: "error",
           text: "Your account is not active. Please contact the administrator.",
         });
+
         return;
       }
 
-      const normalizedRole = String(role || "").toLowerCase();
-
-      if (!["admin", "manager", "staff"].includes(normalizedRole)) {
+      if (!["admin", "manager", "staff", "user"].includes(role)) {
         await signOut(auth);
+
+        sessionStorage.removeItem("smartstock_current_user");
 
         setMessage({
           type: "error",
@@ -153,21 +165,18 @@ export default function LoginPage() {
         id: credential.user.uid,
         name: profile.fullName || profile.name || "SmartStock User",
         fullName: profile.fullName || profile.name || "SmartStock User",
-        email: credential.user.email,
-        role: normalizedRole,
-        status: String(profile.status || "").toLowerCase(),
+        email: credential.user.email || profile.email || "",
+        role,
+        status,
       };
 
-      // Save user for ProtectedRoute
+      // Save user only in sessionStorage.
+      // This data will be cleared when the browser session ends.
       const userData = JSON.stringify(currentUser);
 
-      if (rememberMe) {
-        localStorage.setItem("smartstock_current_user", userData);
-        sessionStorage.removeItem("smartstock_current_user");
-      } else {
-        sessionStorage.setItem("smartstock_current_user", userData);
-        localStorage.removeItem("smartstock_current_user");
-      }
+      sessionStorage.setItem("smartstock_current_user", userData);
+
+      localStorage.removeItem("smartstock_current_user");
 
       setMessage({
         type: "success",
@@ -175,8 +184,10 @@ export default function LoginPage() {
       });
 
       window.setTimeout(() => {
-        if (normalizedRole === "staff") {
+        if (role === "staff") {
           navigate("/staff/dashboard", { replace: true });
+        } else if (role === "user") {
+          navigate("/user/coming-soon", { replace: true });
         } else {
           navigate("/admin/dashboard", { replace: true });
         }
@@ -552,6 +563,16 @@ export default function LoginPage() {
         {/* ================= FOOTER ================= */}
 
         <div className="mt-8 w-full border-t border-[var(--border)] pt-5 text-center">
+          <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
+            Don&apos;t have an account?{" "}
+            <Link
+              to="/signup"
+              className="font-semibold text-[var(--primary)] transition-colors hover:text-[var(--primary-hover)] hover:underline"
+            >
+              Sign Up
+            </Link>
+          </p>
+
           <p className="text-[10px] tracking-[0.5px] text-[var(--text-secondary)]">
             © 2026 SmartStock AI. All rights reserved.
           </p>

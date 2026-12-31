@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useDresses from "../../hooks/useDresses";
 import { getDressStockHistory } from "../../services/storage/dressStorage";
@@ -212,7 +212,10 @@ export default function DressesCatalogPage() {
     }
 
     deleteDress(deleteTarget.id);
-    logStaffActivity(`Dress "${deleteTarget.name || deleteTarget.id}" deleted from catalog.`, "dress");
+    logStaffActivity(
+      `Dress "${deleteTarget.name || deleteTarget.id}" deleted from catalog.`,
+      "dress",
+    );
     setPage(1);
     setDeleteTarget(null);
     setDeleteMessage("");

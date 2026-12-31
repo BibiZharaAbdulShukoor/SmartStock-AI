@@ -12,20 +12,23 @@ import {
 import { getTasks } from "../../../services/staffService";
 import { getMyOrders } from "../../../services/staffOrderService";
 
-const normalize = (value) => String(value || "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
 
 function getPerformanceData() {
   const tasks = getTasks();
   const orders = getMyOrders();
 
   const completedTasks = tasks.filter(
-    (task) => normalize(task.status) === "completed"
+    (task) => normalize(task.status) === "completed",
   ).length;
 
   const completedOrders = orders.filter((order) =>
     ["delivered", "completed"].includes(
-      normalize(order.orderStatus || order.status)
-    )
+      normalize(order.orderStatus || order.status),
+    ),
   ).length;
 
   return [
@@ -70,7 +73,11 @@ export default function MyPerformance() {
 
       <div className="h-36 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barGap={6} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+          <BarChart
+            data={data}
+            barGap={6}
+            margin={{ top: 4, right: 8, left: -18, bottom: 0 }}
+          >
             <CartesianGrid
               stroke="var(--border)"
               strokeDasharray="3 3"

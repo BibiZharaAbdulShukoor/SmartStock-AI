@@ -1,6 +1,4 @@
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { signOut } from "firebase/auth";
-import { auth } from "../../firebase/firebase";
+import { NavLink, useLocation, Link } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -10,9 +8,6 @@ import {
   Users,
   Bell,
   ChartNoAxesCombined,
-  UserRound,
-  Settings,
-  LogOut,
   X,
   Shirt,
 } from "lucide-react";
@@ -63,7 +58,6 @@ const links = [
 ];
 
 export default function StaffSidebar({ open = false, onClose = () => {} }) {
-  const nav = useNavigate();
   const location = useLocation();
 
   return (
@@ -78,7 +72,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-y-auto overscroll-contain border-r transition-transform duration-300
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-hidden overscroll-contain border-r transition-transform duration-300
         ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
         style={{
           backgroundColor:
@@ -89,13 +83,20 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           boxShadow: "var(--shadow)",
         }}
       >
-        {/* Logo */}
+        {/* Fixed Logo */}
         <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
-          <img
-            src={logo}
-            alt="SmartStock AI"
-            className="w-[175px] object-contain"
-          />
+          <Link
+            to="/"
+            onClick={onClose}
+            aria-label="Go to Landing Page"
+            className="flex items-center justify-center"
+          >
+            <img
+              src={logo}
+              alt="SmartStock AI"
+              className="w-[175px] cursor-pointer object-contain"
+            />
+          </Link>
 
           {/* Mobile Close Button */}
           <button
@@ -109,8 +110,8 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           </button>
         </div>
 
-        {/* Navigation Menu */}
-        <div className="box-border w-full shrink-0 px-3 py-3">
+        {/* Scrollable Navigation Menu */}
+        <div className="box-border w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
           <nav className="flex flex-col gap-2">
             {links.map(({ to, label, icon: Icon }) => (
               <NavLink
@@ -150,103 +151,6 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
               </NavLink>
             ))}
           </nav>
-        </div>
-
-        {/* Bottom Menu */}
-        <div className="mt-auto shrink-0 space-y-1 border-t border-[var(--border)] px-3 pb-4 pt-4">
-          {/* My Profile */}
-          <NavLink
-            to="/staff/profile"
-            end
-            onClick={onClose}
-            style={({ isActive }) => ({
-              background: isActive ? "var(--gold-gradient)" : "transparent",
-              color: isActive ? "#ffffff" : "var(--heading)",
-              boxShadow: isActive ? "var(--shadow)" : "none",
-            })}
-            onMouseEnter={(e) => {
-              const isActive =
-                e.currentTarget.getAttribute("aria-current") === "page";
-
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "var(--light-beige)";
-                e.currentTarget.style.color = "var(--primary)";
-              }
-            }}
-            onMouseLeave={(e) => {
-              const isActive =
-                e.currentTarget.getAttribute("aria-current") === "page";
-
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--heading)";
-              }
-            }}
-            className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 transition-all duration-200"
-          >
-            <UserRound size={22} strokeWidth={1.7} />
-            <span className="text-[15px] font-medium">My Profile</span>
-          </NavLink>
-
-          {/* Settings */}
-          <NavLink
-            to="/staff/settings"
-            end
-            onClick={onClose}
-            style={({ isActive }) => ({
-              background: isActive ? "var(--gold-gradient)" : "transparent",
-              color: isActive ? "#ffffff" : "var(--heading)",
-              boxShadow: isActive ? "var(--shadow)" : "none",
-            })}
-            onMouseEnter={(e) => {
-              const isActive =
-                e.currentTarget.getAttribute("aria-current") === "page";
-
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "var(--light-beige)";
-                e.currentTarget.style.color = "var(--primary)";
-              }
-            }}
-            onMouseLeave={(e) => {
-              const isActive =
-                e.currentTarget.getAttribute("aria-current") === "page";
-
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--heading)";
-              }
-            }}
-            className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 transition-all duration-200"
-          >
-            <Settings size={22} strokeWidth={1.7} />
-            <span className="text-[15px] font-medium">Settings</span>
-          </NavLink>
-
-          {/* Logout */}
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await signOut(auth);
-                localStorage.removeItem("smartstock_current_user");
-                sessionStorage.removeItem("smartstock_current_user");
-                nav("/login?logout=staff", { replace: true });
-              } catch (error) {
-                console.error("Logout failed:", error);
-              }
-            }}
-            className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 text-left transition-all duration-200"
-            style={{ color: "#D94B4B" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "rgba(217, 75, 75, 0.08)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
-          >
-            <LogOut size={22} strokeWidth={1.7} />
-            <span className="text-[15px] font-medium">Logout</span>
-          </button>
         </div>
       </aside>
     </>

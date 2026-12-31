@@ -25,16 +25,8 @@ import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
 const menuItems = [
-  {
-    title: "Dashboard",
-    path: "/admin/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Dresses",
-    path: "/admin/dresses",
-    icon: Shirt,
-  },
+  { title: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
+  { title: "Dresses", path: "/admin/dresses", icon: Shirt },
   {
     title: "Inventory",
     path: "/admin/inventory",
@@ -71,37 +63,56 @@ const menuItems = [
       },
     ],
   },
-  {
-    title: "Rentals",
-    path: "/admin/rentals",
-    icon: CalendarDays,
-  },
-  {
-    title: "Orders",
-    path: "/admin/orders",
-    icon: ShoppingCart,
-  },
+  { title: "Rentals", path: "/admin/rentals", icon: CalendarDays },
+  { title: "Orders", path: "/admin/orders", icon: ShoppingCart },
   {
     title: "Reports",
     path: "/admin/reports",
     icon: ChartNoAxesColumnIncreasing,
   },
-  {
-    title: "AI Assistant",
-    path: "/admin/ai-assistant",
-    icon: Sparkles,
-  },
-  {
-    title: "Staff",
-    path: "/admin/staff",
-    icon: UserCog,
-  },
-  {
-    title: "Notifications",
-    path: "/admin/notifications",
-    icon: Bell,
-  },
+  { title: "AI Assistant", path: "/admin/ai-assistant", icon: Sparkles },
+  { title: "Staff", path: "/admin/staff", icon: UserCog },
+  { title: "Notifications", path: "/admin/notifications", icon: Bell },
 ];
+
+// =====================================
+// GET LOGGED-IN USER HOME
+// =====================================
+function getLogoDestination() {
+  try {
+    const rawUser = sessionStorage.getItem("smartstock_current_user");
+
+    if (!rawUser) {
+      return "/";
+    }
+
+    const currentUser = JSON.parse(rawUser);
+
+    const role = String(currentUser.role || "").toLowerCase();
+    const status = String(currentUser.status || "").toLowerCase();
+
+    if (!currentUser.id || status !== "active") {
+      return "/";
+    }
+
+    if (role === "admin" || role === "manager") {
+      return "/admin/dashboard";
+    }
+
+    if (role === "staff") {
+      return "/staff/dashboard";
+    }
+
+    if (role === "user") {
+      return "/user/coming-soon";
+    }
+
+    return "/";
+  } catch (error) {
+    console.error("Sidebar logo redirect error:", error);
+    return "/";
+  }
+}
 
 function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
@@ -122,6 +133,8 @@ function Sidebar({ isOpen, onClose }) {
   const [categoriesOpen, setCategoriesOpen] = useState(
     location.pathname.startsWith("/admin/categories"),
   );
+
+  const logoDestination = getLogoDestination();
 
   return (
     <>
@@ -144,7 +157,7 @@ function Sidebar({ isOpen, onClose }) {
           boxShadow: "var(--shadow)",
         }}
       >
-        {/* Fixed Logo - Click to Landing Page */}
+        {/* Logo */}
         <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
           <Link
             to="/"
@@ -170,7 +183,7 @@ function Sidebar({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Scrollable Menu - Logo stays fixed */}
+        {/* Scrollable Menu */}
         <div className="box-border w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
           <nav className="flex flex-col gap-2">
             {menuItems.map((item) => {
@@ -252,7 +265,6 @@ function Sidebar({ isOpen, onClose }) {
                               className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-200"
                             >
                               <ChildIcon size={17} />
-
                               <span>{child.title}</span>
                             </NavLink>
                           );
@@ -276,20 +288,20 @@ function Sidebar({ isOpen, onClose }) {
                     boxShadow: isActive ? "var(--shadow)" : "none",
                   })}
                   onMouseEnter={(e) => {
-                    const isActive =
+                    const active =
                       e.currentTarget.getAttribute("aria-current") === "page";
 
-                    if (!isActive) {
+                    if (!active) {
                       e.currentTarget.style.backgroundColor =
                         "var(--light-beige)";
                       e.currentTarget.style.color = "var(--primary)";
                     }
                   }}
                   onMouseLeave={(e) => {
-                    const isActive =
+                    const active =
                       e.currentTarget.getAttribute("aria-current") === "page";
 
-                    if (!isActive) {
+                    if (!active) {
                       e.currentTarget.style.backgroundColor = "transparent";
                       e.currentTarget.style.color = "var(--heading)";
                     }
@@ -297,7 +309,6 @@ function Sidebar({ isOpen, onClose }) {
                   className="mx-2 box-border flex min-h-[46px] w-[calc(100%-16px)] shrink-0 items-center gap-4 rounded-xl px-4 transition-all duration-200"
                 >
                   <Icon size={22} strokeWidth={1.7} className="shrink-0" />
-
                   <span className="text-[15px] font-medium">{item.title}</span>
                 </NavLink>
               );
