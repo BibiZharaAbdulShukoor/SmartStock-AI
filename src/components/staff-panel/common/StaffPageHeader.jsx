@@ -9,7 +9,7 @@ export default function StaffPageHeader({ title, subtitle, action }) {
           </p>
         )}
       </div>
-      {action}
+      {action && <div className="w-full sm:w-auto sm:shrink-0">{action}</div>}
     </div>
   );
 }

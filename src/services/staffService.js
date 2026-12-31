@@ -279,10 +279,15 @@ function addActivity(data, text, type) {
   data.activity.unshift({
     id: `A-${Date.now()}`,
     text,
+    timestamp: new Date().toISOString(),
     time: "Just now",
     type,
   });
 }
+
+// =====================================
+// NOTIFICATION CREATION
+// =====================================
 
 export function addStaffNotification({
   title,
@@ -449,8 +454,13 @@ export function addTask(task) {
 
 export function deleteTask(id) {
   const data = read();
+  const task = data.tasks.find((item) => item.id === id);
 
   data.tasks = data.tasks.filter((item) => item.id !== id);
+
+  if (task) {
+    addActivity(data, `Task "${task.title || id}" deleted.`, "task");
+  }
 
   write(data);
 
@@ -632,6 +642,18 @@ export function updateCustomer(id, patch) {
 // =====================================
 // ACTIVITY
 // =====================================
+
+export function logStaffActivity(text, type = "order") {
+  const data = read();
+
+  addActivity(data, text, type);
+
+  data.activity = data.activity.slice(0, 50);
+
+  write(data);
+
+  return data.activity;
+}
 
 export function getActivity() {
   return read().activity;

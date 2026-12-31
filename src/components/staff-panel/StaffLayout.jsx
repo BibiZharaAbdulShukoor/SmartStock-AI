@@ -41,7 +41,7 @@ export default function StaffLayout() {
           style={{
             width: "100%",
             minHeight: "100vh",
-            paddingTop: "52px",
+            paddingTop: "58px",
             boxSizing: "border-box",
             backgroundColor: "transparent",
           }}

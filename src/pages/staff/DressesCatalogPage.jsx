@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import useDresses from "../../hooks/useDresses";
 import { getDressStockHistory } from "../../services/storage/dressStorage";
 import categoriesData from "../../data/categoriesData";
+import { logStaffActivity } from "../../services/staffService";
 import {
   CatalogHeader,
   CatalogSummary,
@@ -144,14 +145,6 @@ export default function DressesCatalogPage() {
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );
-  const moveLastCard =
-    visibleDresses.length > 1 && visibleDresses.length % 2 === 1;
-  const catalogDresses = moveLastCard
-    ? visibleDresses.slice(0, -1)
-    : visibleDresses;
-  const lastCard = moveLastCard
-    ? visibleDresses[visibleDresses.length - 1]
-    : null;
 
   const resetFilters = () => {
     setSearch("");
@@ -219,6 +212,10 @@ export default function DressesCatalogPage() {
     }
 
     deleteDress(deleteTarget.id);
+    logStaffActivity(
+      `Dress "${deleteTarget.name || deleteTarget.id}" deleted from catalog.`,
+      "dress",
+    );
     setPage(1);
     setDeleteTarget(null);
     setDeleteMessage("");
@@ -261,25 +258,6 @@ export default function DressesCatalogPage() {
             }}
             onSelect={setSelectedDress}
           />
-          {lastCard && (
-            <div className="mt-5">
-              <DressCatalogCard
-                dress={lastCard}
-                onView={setSelectedDress}
-                onEdit={(item) => {
-                  setSelectedDress(null);
-                  navigate(`/admin/dresses/${item.id}/edit`, {
-                    state: { from: "catalog" },
-                  });
-                }}
-                onDelete={(item) => {
-                  setDeleteTarget(item);
-                  setDeleteMessage("");
-                }}
-                onFavorite={toggleFavorite}
-              />
-            </div>
-          )}
         </aside>
 
         <section
@@ -334,8 +312,8 @@ export default function DressesCatalogPage() {
           </div>
 
           {visibleDresses.length ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
-              {catalogDresses.map((dress) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleDresses.map((dress) => (
                 <DressCatalogCard
                   key={dress.id}
                   dress={dress}

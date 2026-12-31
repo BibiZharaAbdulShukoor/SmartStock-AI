@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { rentals as sampleRentals } from "../../data/rentals";
+import { getCustomers } from "../../data/customerStore";
 import useNotifications from "../../hooks/useNotifications";
 import useDresses from "../../hooks/useDresses";
 import { formatPrice, COLOR_HEX } from "../../utils/dressUtils";
@@ -694,8 +695,16 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
     try {
       const currentRentals = getRentals();
 
+      const matchedCustomer = getCustomers().find(
+        (customer) =>
+          String(customer.name || "")
+            .trim()
+            .toLowerCase() === form.customer.trim().toLowerCase(),
+      );
+
       const rentalData = {
         customer: form.customer.trim(),
+        customerId: matchedCustomer?.id || "",
         assignedStaffId: form.assignedStaffId || "",
         assignedStaffName:
           staffAccounts.find(
@@ -1185,7 +1194,7 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
             <option value="">Unassigned</option>
             {staffAccounts.map((staff) => (
               <option key={staff.id} value={staff.id}>
-                {staff.fullName || staff.name || staff.email} — {staff.role}
+                {staff.fullName || staff.name || staff.email} â€” {staff.role}
               </option>
             ))}
           </select>

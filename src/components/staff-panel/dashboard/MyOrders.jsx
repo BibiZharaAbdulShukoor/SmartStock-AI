@@ -1,15 +1,47 @@
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+﻿import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { getOrders } from "../../../services/staffService";
+import { getMyOrders } from "../../../services/staffOrderService";
 import StatusBadge from "../common/StatusBadge";
+
+const getOrderId = (order) => order.orderNumber || order.id || "—";
+const getCustomer = (order) =>
+  order.customerName ||
+  order.customer?.name ||
+  order.customer ||
+  "Unknown customer";
+const getDress = (order) =>
+  (Array.isArray(order.items) ? order.items : [])
+    .map((item) => item.dressName || item.name)
+    .filter(Boolean)
+    .join(", ") ||
+  order.dressName ||
+  order.dress ||
+  "—";
+const getDate = (order) =>
+  order.orderDate || order.createdAt?.slice(0, 10) || order.date || "—";
+const getStatus = (order) => order.orderStatus || order.status || "Pending";
+
 export default function MyOrders() {
-  const [orders, setOrders] = useState(getOrders().slice(0, 4));
-  useEffect(() => {
-    const f = () => setOrders(getOrders().slice(0, 4));
-    window.addEventListener("smartstock-staff-updated", f);
-    return () => window.removeEventListener("smartstock-staff-updated", f);
+  const [orders, setOrders] = useState(() => getMyOrders().slice(0, 4));
+
+  const refresh = useCallback(() => {
+    setOrders(getMyOrders().slice(0, 4));
   }, []);
+
+  useEffect(() => {
+    const events = [
+      "smartstock-orders-updated",
+      "smartstock:data-updated",
+      "smartstock-staff-updated",
+      "storage",
+    ];
+
+    events.forEach((event) => window.addEventListener(event, refresh));
+    return () =>
+      events.forEach((event) => window.removeEventListener(event, refresh));
+  }, [refresh]);
+
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between p-5">
@@ -38,25 +70,39 @@ export default function MyOrders() {
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => (
-              <tr key={o.id} className="border-t border-[var(--border)]">
-                <td className="px-5 py-3 font-semibold text-[var(--primary)]">
-                  #{o.id}
-                </td>
-                <td className="px-5 py-3 text-[var(--heading)]">
-                  {o.customer}
-                </td>
-                <td className="px-5 py-3 text-[var(--text-secondary)]">
-                  {o.dress}
-                </td>
-                <td className="px-5 py-3 text-[var(--text-secondary)]">
-                  {o.date}
-                </td>
-                <td className="px-5 py-3">
-                  <StatusBadge status={o.status} />
+            {orders.length > 0 ? (
+              orders.map((order, index) => (
+                <tr
+                  key={order.id || order.orderNumber || index}
+                  className="border-t border-[var(--border)]"
+                >
+                  <td className="px-5 py-3 font-semibold text-[var(--primary)]">
+                    #{getOrderId(order)}
+                  </td>
+                  <td className="px-5 py-3 text-[var(--heading)]">
+                    {getCustomer(order)}
+                  </td>
+                  <td className="px-5 py-3 text-[var(--text-secondary)]">
+                    {getDress(order)}
+                  </td>
+                  <td className="px-5 py-3 text-[var(--text-secondary)]">
+                    {getDate(order)}
+                  </td>
+                  <td className="px-5 py-3">
+                    <StatusBadge status={getStatus(order)} />
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={5}
+                  className="px-5 py-8 text-center text-sm text-[var(--text-secondary)]"
+                >
+                  No orders are currently assigned to you.
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>
