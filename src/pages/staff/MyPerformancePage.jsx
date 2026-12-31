@@ -1,77 +1,96 @@
-import MyPerformance from "../../components/staff-panel/dashboard/MyPerformance";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChartNoAxesCombined } from "lucide-react";
+
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
-import { getSummary } from "../../services/staffService";
-import {
-  ChartNoAxesCombined,
-  ClipboardCheck,
-  PackageCheck,
-  CalendarCheck,
-} from "lucide-react";
+import PerformanceOverview from "../../components/staff-panel/performance/PerformanceOverview";
+import PerformanceFilters from "../../components/staff-panel/performance/PerformanceFilters";
+import PerformanceChart from "../../components/staff-panel/performance/PerformanceChart";
+import PerformanceActivity from "../../components/staff-panel/performance/PerformanceActivity";
+import TaskPerformance from "../../components/staff-panel/performance/TaskPerformance";
+import OrderPerformance from "../../components/staff-panel/performance/OrderPerformance";
+import RentalPerformance from "../../components/staff-panel/performance/RentalPerformance";
+import PerformanceEmptyState from "../../components/staff-panel/performance/PerformanceEmptyState";
+import { getStaffPerformance } from "../../services/staffPerformanceService";
 
 export default function MyPerformancePage() {
-  const s = getSummary();
+  const [range, setRange] = useState("180");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const stats = [
-    {
-      label: "Completed tasks",
-      value: s.completed,
-      hint: "Tasks completed",
-      icon: <ClipboardCheck size={24} />,
-    },
-    {
-      label: "Active orders",
-      value: s.orders,
-      hint: "Orders in progress",
-      icon: <PackageCheck size={24} />,
-    },
-    {
-      label: "Active rentals",
-      value: s.rentals,
-      hint: "Rentals in progress",
-      icon: <CalendarCheck size={24} />,
-    },
-  ];
+  const refresh = useCallback(() => {
+    setRefreshKey((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    const events = [
+      "smartstock-staff-updated",
+      "smartstock-orders-updated",
+      "smartstock:data-updated",
+      "storage",
+    ];
+
+    events.forEach((event) => window.addEventListener(event, refresh));
+
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, refresh));
+    };
+  }, [refresh]);
+
+  const dateRange = useMemo(() => {
+    if (range === "all") {
+      return { startDate: null, endDate: null };
+    }
+
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - Number(range));
+
+    return {
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+    };
+  }, [range]);
+
+  const performance = useMemo(
+    () => getStaffPerformance(dateRange),
+    [dateRange, refreshKey],
+  );
+
+  const { metrics, activity, monthly, staff } = performance;
 
   return (
-    <>
+    <div className="space-y-4">
       <StaffPageHeader
         title={
           <span className="inline-flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
-              <ChartNoAxesCombined size={22} />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
+              <ChartNoAxesCombined size={20} />
             </span>
             <span>My Performance</span>
           </span>
         }
-        subtitle="A view of your work activity. Figures shown here use the current demo data."
+        subtitle="A simple overview of your work and progress."
       />
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        {stats.map((item) => (
-          <div
-            key={item.label}
-            className="card flex min-h-[112px] items-center justify-start gap-3 p-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-md sm:p-5"
-          >
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#e9ede5] text-[#5f6f5c]">
-              {item.icon}
-            </div>
+      <PerformanceFilters range={range} onChange={setRange} />
 
-            <div className="min-w-0 flex-1 text-left">
-              <p className="text-xs font-medium text-[var(--text-secondary)]">
-                {item.label}
-              </p>
-              <p className="mt-1 text-2xl font-bold text-[var(--heading)]">
-                {item.value}
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {item.hint}
-              </p>
-            </div>
+      {!staff ? (
+        <PerformanceEmptyState />
+      ) : (
+        <>
+          <PerformanceOverview metrics={metrics} />
+
+          <PerformanceChart data={monthly} />
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <TaskPerformance tasks={performance.tasks} metrics={metrics} />
+            <OrderPerformance orders={performance.orders} metrics={metrics} />
+            <RentalPerformance rentals={performance.rentals} metrics={metrics} />
           </div>
-        ))}
-      </div>
 
-      <MyPerformance />
-    </>
+          <PerformanceActivity activity={activity} />
+        </>
+      )}
+    </div>
   );
 }
+
