@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "../../firebase/firebase";
+import { Link } from "react-router-dom";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
 import {
@@ -14,27 +16,23 @@ import {
 } from "lucide-react";
 
 export default function ForgotPasswordPage() {
-  const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState({
     type: "",
     text: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [requestSaved, setRequestSaved] = useState(false);
 
   const validateEmail = (value) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (isSubmitting) return;
 
     setMessage({ type: "", text: "" });
-    setRequestSaved(false);
 
     if (!email.trim()) {
       setMessage({
@@ -55,68 +53,32 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
 
     try {
-      const resetRequest = {
-        email: email.trim().toLowerCase(),
-        requestedAt: new Date().toISOString(),
-        status: "pending",
+      const actionCodeSettings = {
+        url: `${window.location.origin.replace(/\/$/, "")}/reset-password`,
+        handleCodeInApp: false,
       };
 
-      localStorage.setItem(
-        "passwordResetRequest",
-        JSON.stringify(resetRequest),
-      );
-
-      const savedRequest = JSON.parse(
-        localStorage.getItem("passwordResetRequest"),
-      );
-
-      if (
-        savedRequest &&
-        savedRequest.email === resetRequest.email &&
-        savedRequest.status === "pending"
-      ) {
-        setRequestSaved(true);
-
-        setMessage({
-          type: "success",
-          text: "Your password reset request has been saved successfully.",
-        });
-      } else {
-        throw new Error("Request could not be verified.");
-      }
+      await sendPasswordResetEmail(auth, email.trim(), actionCodeSettings);
+      setMessage({
+        type: "success",
+        text: "If an account exists for this email, Firebase has sent a password reset link. Please check your inbox and spam folder.",
+      });
     } catch (error) {
+      console.error("Password reset email error:", error);
+      const messages = {
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/too-many-requests": "Too many attempts. Please try again later.",
+        "auth/network-request-failed":
+          "Network error. Check your internet connection and try again.",
+      };
       setMessage({
         type: "error",
-        text: "Something went wrong. Please try again.",
+        text:
+          messages[error.code] ||
+          "Unable to send the reset email. Please try again.",
       });
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleContinue = () => {
-    try {
-      const savedRequest = JSON.parse(
-        localStorage.getItem("passwordResetRequest"),
-      );
-
-      if (
-        savedRequest &&
-        savedRequest.email &&
-        savedRequest.status === "pending"
-      ) {
-        navigate("/reset-password");
-      } else {
-        setMessage({
-          type: "error",
-          text: "Please submit your email first.",
-        });
-      }
-    } catch (error) {
-      setMessage({
-        type: "error",
-        text: "Unable to read your reset request.",
-      });
     }
   };
 
@@ -363,7 +325,6 @@ export default function ForgotPasswordPage() {
                     type: "",
                     text: "",
                   });
-                  setRequestSaved(false);
                 }}
                 placeholder="Email Address"
                 style={{
@@ -423,24 +384,6 @@ export default function ForgotPasswordPage() {
                 />
               )}
             </button>
-
-            {/* CONTINUE TO RESET PASSWORD */}
-
-            {requestSaved && (
-              <button
-                type="button"
-                onClick={handleContinue}
-                className="group flex h-[48px] w-full animate-[forgotFadeUp_0.5s_ease-out] items-center justify-center gap-3 rounded-full border border-[var(--primary)] bg-[var(--background)] text-[13px] font-medium text-[var(--primary)] transition-all duration-300 hover:-translate-y-1 hover:bg-[var(--light-beige)] hover:shadow-md"
-              >
-                <span>Continue to Reset Password</span>
-
-                <ArrowRight
-                  size={17}
-                  strokeWidth={1.8}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </button>
-            )}
           </form>
 
           {/* BACK TO LOGIN - BOTTOM BUTTON */}

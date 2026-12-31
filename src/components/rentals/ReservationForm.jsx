@@ -226,11 +226,11 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
             id: document.id,
             uid: document.id,
           }))
-          .filter((user) =>
-            ["staff", "manager"].includes(
-              String(user.role || "").toLowerCase()
-            ) &&
-            String(user.status || "active").toLowerCase() === "active"
+          .filter(
+            (user) =>
+              ["staff", "manager"].includes(
+                String(user.role || "").toLowerCase(),
+              ) && String(user.status || "active").toLowerCase() === "active",
           );
 
         if (isMounted) {
@@ -348,15 +348,22 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         return total;
       }
 
-      const sameDress = rental.dressId != null
-        ? String(rental.dressId) === String(selectedDress.id)
-        : rental.dressSku
-          ? rental.dressSku === selectedDress.sku
-          : rental.dress === selectedDress.name;
+      const sameDress =
+        rental.dressId != null
+          ? String(rental.dressId) === String(selectedDress.id)
+          : rental.dressSku
+            ? rental.dressSku === selectedDress.sku
+            : rental.dress === selectedDress.name;
 
       if (!sameDress) return total;
-      if (rental.size && form.selectedSize && rental.size !== form.selectedSize) return total;
-      if (rental.color && form.selectedColor && rental.color !== form.selectedColor) return total;
+      if (rental.size && form.selectedSize && rental.size !== form.selectedSize)
+        return total;
+      if (
+        rental.color &&
+        form.selectedColor &&
+        rental.color !== form.selectedColor
+      )
+        return total;
 
       const returned = rental.returnCondition || {};
       const history = Array.isArray(rental.reinspectionHistory)
@@ -580,23 +587,32 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       const status = String(rental.status || "Pending").toLowerCase();
       if (["cancelled", "completed", "returned"].includes(status)) return;
 
-      const sameDress = rental.dressId != null
-        ? String(rental.dressId) === String(selectedDress.id)
-        : rental.dressSku
-          ? rental.dressSku === selectedDress.sku
-          : rental.dress === selectedDress.name;
+      const sameDress =
+        rental.dressId != null
+          ? String(rental.dressId) === String(selectedDress.id)
+          : rental.dressSku
+            ? rental.dressSku === selectedDress.sku
+            : rental.dress === selectedDress.name;
 
       if (!sameDress) return;
-      if (rental.size && form.selectedSize && rental.size !== form.selectedSize) return;
-      if (rental.color && form.selectedColor && rental.color !== form.selectedColor) return;
+      if (rental.size && form.selectedSize && rental.size !== form.selectedSize)
+        return;
+      if (
+        rental.color &&
+        form.selectedColor &&
+        rental.color !== form.selectedColor
+      )
+        return;
       if (!rental.pickupDate || !rental.returnDate) return;
 
-      const start = rental.pickupDate > form.pickupDate
-        ? rental.pickupDate
-        : form.pickupDate;
-      const end = rental.returnDate < form.returnDate
-        ? rental.returnDate
-        : form.returnDate;
+      const start =
+        rental.pickupDate > form.pickupDate
+          ? rental.pickupDate
+          : form.pickupDate;
+      const end =
+        rental.returnDate < form.returnDate
+          ? rental.returnDate
+          : form.returnDate;
 
       if (start >= end) return;
 
@@ -617,7 +633,10 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
       maximumReserved = Math.max(maximumReserved, currentReserved);
     });
 
-    const dateAvailableQuantity = Math.max(0, reservableQuantity - maximumReserved);
+    const dateAvailableQuantity = Math.max(
+      0,
+      reservableQuantity - maximumReserved,
+    );
 
     if (selectedQuantity > dateAvailableQuantity) {
       return `Only ${dateAvailableQuantity} items are available for the selected dates.`;
@@ -679,9 +698,15 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
         customer: form.customer.trim(),
         assignedStaffId: form.assignedStaffId || "",
         assignedStaffName:
-          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.fullName ||
-          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.name ||
-          staffAccounts.find((staff) => String(staff.id) === String(form.assignedStaffId))?.email ||
+          staffAccounts.find(
+            (staff) => String(staff.id) === String(form.assignedStaffId),
+          )?.fullName ||
+          staffAccounts.find(
+            (staff) => String(staff.id) === String(form.assignedStaffId),
+          )?.name ||
+          staffAccounts.find(
+            (staff) => String(staff.id) === String(form.assignedStaffId),
+          )?.email ||
           "",
 
         dress: selectedDress.name,
@@ -1151,7 +1176,12 @@ export default function ReservationForm({ mode = "new", initial = blank }) {
 
         <label className="mt-4 block text-sm font-semibold text-[var(--heading)]">
           Assigned Staff
-          <select name="assignedStaffId" value={form.assignedStaffId || ""} onChange={change} className={input}>
+          <select
+            name="assignedStaffId"
+            value={form.assignedStaffId || ""}
+            onChange={change}
+            className={input}
+          >
             <option value="">Unassigned</option>
             {staffAccounts.map((staff) => (
               <option key={staff.id} value={staff.id}>

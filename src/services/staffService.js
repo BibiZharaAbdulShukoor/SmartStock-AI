@@ -9,6 +9,7 @@ const seedData = {
     avatar: "",
     department: "Sales",
   },
+
   tasks: [
     {
       id: "T-1001",
@@ -52,6 +53,7 @@ const seedData = {
       status: "In Progress",
     },
   ],
+
   orders: [
     {
       id: "1248",
@@ -82,6 +84,7 @@ const seedData = {
       status: "Delivered",
     },
   ],
+
   rentals: [
     {
       id: "R102",
@@ -108,6 +111,7 @@ const seedData = {
       status: "Rented",
     },
   ],
+
   customers: [
     {
       id: "C-201",
@@ -134,6 +138,7 @@ const seedData = {
       notes: "Rental customer.",
     },
   ],
+
   activity: [
     {
       id: "A-1",
@@ -160,6 +165,7 @@ const seedData = {
       type: "task",
     },
   ],
+
   notifications: [
     {
       id: "N-1",
@@ -186,6 +192,7 @@ const seedData = {
       type: "info",
     },
   ],
+
   performance: [
     { month: "Jul", tasks: 12, orders: 8 },
     { month: "Aug", tasks: 16, orders: 10 },
@@ -196,26 +203,125 @@ const seedData = {
   ],
 };
 
+// =====================================
+// STORAGE
+// =====================================
+
 function read() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(seedData));
       return structuredClone(seedData);
     }
-    return { ...structuredClone(seedData), ...JSON.parse(raw) };
-  } catch {
+
+    const saved = JSON.parse(raw);
+
+    return {
+      ...structuredClone(seedData),
+      ...saved,
+
+      staff: {
+        ...seedData.staff,
+        ...(saved.staff || {}),
+      },
+
+      tasks: Array.isArray(saved.tasks)
+        ? saved.tasks
+        : structuredClone(seedData.tasks),
+
+      orders: Array.isArray(saved.orders)
+        ? saved.orders
+        : structuredClone(seedData.orders),
+
+      rentals: Array.isArray(saved.rentals)
+        ? saved.rentals
+        : structuredClone(seedData.rentals),
+
+      customers: Array.isArray(saved.customers)
+        ? saved.customers
+        : structuredClone(seedData.customers),
+
+      activity: Array.isArray(saved.activity)
+        ? saved.activity
+        : structuredClone(seedData.activity),
+
+      notifications: Array.isArray(saved.notifications)
+        ? saved.notifications
+        : structuredClone(seedData.notifications),
+
+      performance: Array.isArray(saved.performance)
+        ? saved.performance
+        : structuredClone(seedData.performance),
+    };
+  } catch (error) {
+    console.error("Staff storage read error:", error);
     return structuredClone(seedData);
   }
 }
+
 function write(data) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
   window.dispatchEvent(new Event("smartstock-staff-updated"));
+
   return data;
 }
+
+// =====================================
+// HELPERS
+// =====================================
+
+function addActivity(data, text, type) {
+  data.activity = Array.isArray(data.activity) ? data.activity : [];
+
+  data.activity.unshift({
+    id: `A-${Date.now()}`,
+    text,
+    time: "Just now",
+    type,
+  });
+}
+
+export function addStaffNotification({
+  title,
+  message,
+  type = "info",
+  target = "",
+}) {
+  const data = read();
+
+  data.notifications = Array.isArray(data.notifications)
+    ? data.notifications
+    : [];
+
+  const notification = {
+    id: `N-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    message,
+    type,
+    target,
+    time: "Just now",
+    read: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  data.notifications.unshift(notification);
+
+  write(data);
+
+  return notification;
+}
+
+// =====================================
+// STAFF PROFILE
+// =====================================
+
 export function getStaffData() {
   return read();
 }
+
 export function getStaffProfile() {
   const savedProfile = read().staff;
 
@@ -231,20 +337,26 @@ export function getStaffProfile() {
 
     return {
       ...savedProfile,
+
       id: currentUser.uid || currentUser.id || savedProfile.id,
+
       name:
         currentUser.fullName ||
         currentUser.displayName ||
         currentUser.name ||
         savedProfile.name,
+
       email: currentUser.email || savedProfile.email,
+
       role:
         role === "manager"
           ? "Manager"
           : role === "staff"
             ? "Staff"
             : savedProfile.role,
+
       avatar: currentUser.image || currentUser.avatar || savedProfile.avatar,
+
       department: currentUser.department || savedProfile.department,
     };
   } catch (error) {
@@ -252,63 +364,147 @@ export function getStaffProfile() {
     return savedProfile;
   }
 }
+
 export function updateStaffProfile(patch) {
-  const d = read();
-  d.staff = { ...d.staff, ...patch };
-  write(d);
-  return d.staff;
+  const data = read();
+
+  data.staff = {
+    ...data.staff,
+    ...patch,
+  };
+
+  write(data);
+
+  return data.staff;
 }
+
+// =====================================
+// TASKS
+// =====================================
+
 export function getTasks() {
   return read().tasks;
 }
+
 export function updateTask(id, patch) {
-  const d = read();
-  d.tasks = d.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x));
-  d.activity.unshift({
-    id: `A-${Date.now()}`,
-    text: `Task â€œ${d.tasks.find((x) => x.id === id)?.title || id}â€ updated to ${patch.status || "edited"}.`,
-    time: "Just now",
-    type: "task",
-  });
-  write(d);
-  return d.tasks;
+  const data = read();
+
+  const task = data.tasks.find((item) => item.id === id);
+
+  if (!task) return data.tasks;
+
+  const oldStatus = task.status;
+
+  Object.assign(task, patch);
+
+  addActivity(data, `Task "${task.title}" updated.`, "task");
+
+  if (patch.status && patch.status !== oldStatus) {
+    data.notifications.unshift({
+      id: `N-${Date.now()}`,
+      title: "Task status updated",
+      message: `${task.title} is now ${patch.status}.`,
+      type: "task",
+      target: "/staff/tasks",
+      time: "Just now",
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  write(data);
+
+  return data.tasks;
 }
+
 export function addTask(task) {
-  const d = read();
-  d.tasks.unshift({
+  const data = read();
+
+  const newTask = {
     id: `T-${Date.now()}`,
     priority: "Medium",
     status: "Pending",
     ...task,
+  };
+
+  data.tasks.unshift(newTask);
+
+  addActivity(data, `New task "${newTask.title}" added.`, "task");
+
+  data.notifications.unshift({
+    id: `N-${Date.now()}`,
+    title: "New task added",
+    message: `Task "${newTask.title}" has been added.`,
+    type: "task",
+    target: "/staff/tasks",
+    time: "Just now",
+    read: false,
+    createdAt: new Date().toISOString(),
   });
-  write(d);
-  return d.tasks;
+
+  write(data);
+
+  return data.tasks;
 }
+
 export function deleteTask(id) {
-  const d = read();
-  d.tasks = d.tasks.filter((x) => x.id !== id);
-  write(d);
-  return d.tasks;
+  const data = read();
+
+  data.tasks = data.tasks.filter((item) => item.id !== id);
+
+  write(data);
+
+  return data.tasks;
 }
+
+// =====================================
+// ORDERS
+// =====================================
+
 export function getOrders() {
   return read().orders;
 }
+
 export function updateOrder(id, status) {
-  const d = read();
-  d.orders = d.orders.map((x) => (x.id === id ? { ...x, status } : x));
-  d.activity.unshift({
-    id: `A-${Date.now()}`,
-    text: `Order #${id} status changed to ${status}.`,
-    time: "Just now",
-    type: "order",
-  });
-  write(d);
-  return d.orders;
+  const data = read();
+
+  const order = data.orders.find((item) => String(item.id) === String(id));
+
+  if (!order) return data.orders;
+
+  const oldStatus = order.status;
+
+  order.status = status;
+
+  addActivity(data, `Order #${id} status changed to ${status}.`, "order");
+
+  if (oldStatus !== status) {
+    data.notifications.unshift({
+      id: `N-${Date.now()}`,
+      title: "Order status updated",
+      message: `Order #${id} is now ${status}.`,
+      type: "order",
+      target: "/staff/orders",
+      time: "Just now",
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  write(data);
+
+  return data.orders;
 }
+
+// =====================================
+// RENTALS
+// =====================================
+
 function readSharedRentals() {
   try {
     const raw = localStorage.getItem("smartstock_rentals");
     const parsed = raw ? JSON.parse(raw) : [];
+
     return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
     console.error("Error reading shared rentals:", error);
@@ -318,35 +514,43 @@ function readSharedRentals() {
 
 export function getRentals() {
   const staff = getStaffProfile();
+
   if (!staff?.id) return [];
 
   const rentals = readSharedRentals();
   const role = String(staff.role || "").toLowerCase();
 
-  if (role === "admin") return rentals;
+  if (role === "admin" || role === "manager") {
+    return rentals;
+  }
 
   return rentals.filter(
-    (rental) => String(rental.assignedStaffId || "") === String(staff.id)
+    (rental) => String(rental.assignedStaffId || "") === String(staff.id),
   );
 }
 
 export function updateRental(id, status, patch = {}) {
   const staff = getStaffProfile();
+
   if (!staff?.id) return [];
 
   const rentals = readSharedRentals();
-  const index = rentals.findIndex(
-    (rental) => String(rental.id) === String(id)
-  );
+
+  const index = rentals.findIndex((rental) => String(rental.id) === String(id));
 
   if (index === -1) return [];
 
   const rental = rentals[index];
-  const role = String(staff.role || "").toLowerCase();
-  const isAssigned =
-    String(rental.assignedStaffId || "") === String(staff.id);
 
-  if (role !== "admin" && !isAssigned) return getRentals();
+  const role = String(staff.role || "").toLowerCase();
+
+  const isAssigned = String(rental.assignedStaffId || "") === String(staff.id);
+
+  if (role !== "admin" && role !== "manager" && !isAssigned) {
+    return getRentals();
+  }
+
+  const oldStatus = rental.status;
 
   rentals[index] = {
     ...rental,
@@ -356,65 +560,149 @@ export function updateRental(id, status, patch = {}) {
 
   localStorage.setItem("smartstock_rentals", JSON.stringify(rentals));
 
-  const d = read();
-  d.activity = Array.isArray(d.activity) ? d.activity : [];
-  d.activity.unshift({
-    id: `A-${Date.now()}`,
-    text: `Rental #${id} updated${status ? `: ${status}` : ""}.`,
-    time: "Just now",
-    type: "rental",
-  });
+  const data = read();
 
-  write(d);
+  addActivity(
+    data,
+    `Rental #${id} updated${status ? `: ${status}` : ""}.`,
+    "rental",
+  );
+
+  if (status && status !== oldStatus) {
+    data.notifications.unshift({
+      id: `N-${Date.now()}`,
+      title: "Rental status updated",
+      message: `Rental #${id} is now ${status}.`,
+      type: "rental",
+      target: "/staff/rentals",
+      time: "Just now",
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  write(data);
+
   window.dispatchEvent(new Event("smartstock:data-updated"));
 
   return getRentals();
 }
+
+// =====================================
+// CUSTOMERS
+// =====================================
+
 export function getCustomers() {
   return read().customers;
 }
+
 export function updateCustomer(id, patch) {
-  const d = read();
-  d.customers = d.customers.map((x) => (x.id === id ? { ...x, ...patch } : x));
-  write(d);
-  return d.customers;
+  const data = read();
+
+  const customer = data.customers.find(
+    (item) => String(item.id) === String(id),
+  );
+
+  if (!customer) return data.customers;
+
+  Object.assign(customer, patch);
+
+  addActivity(
+    data,
+    `Customer ${customer.name || id} information updated.`,
+    "customer",
+  );
+
+  data.notifications.unshift({
+    id: `N-${Date.now()}`,
+    title: "Customer information updated",
+    message: `${customer.name || "Customer"}'s information has been updated.`,
+    type: "customer",
+    target: "/staff/customers",
+    time: "Just now",
+    read: false,
+    createdAt: new Date().toISOString(),
+  });
+
+  write(data);
+
+  return data.customers;
 }
+
+// =====================================
+// ACTIVITY
+// =====================================
+
 export function getActivity() {
   return read().activity;
 }
+
+// =====================================
+// NOTIFICATIONS
+// =====================================
+
 export function getNotifications() {
   return read().notifications;
 }
+
 export function markNotificationRead(id) {
-  const d = read();
-  d.notifications = d.notifications.map((n) =>
-    n.id === id ? { ...n, read: true } : n,
+  const data = read();
+
+  data.notifications = data.notifications.map((notification) =>
+    notification.id === id ? { ...notification, read: true } : notification,
   );
-  write(d);
-  return d.notifications;
+
+  write(data);
+
+  return data.notifications;
 }
+
 export function markAllNotificationsRead() {
-  const d = read();
-  d.notifications = d.notifications.map((n) => ({ ...n, read: true }));
-  write(d);
-  return d.notifications;
+  const data = read();
+
+  data.notifications = data.notifications.map((notification) => ({
+    ...notification,
+    read: true,
+  }));
+
+  write(data);
+
+  return data.notifications;
 }
+
+// =====================================
+// PERFORMANCE
+// =====================================
+
 export function getPerformance() {
   return read().performance;
 }
+
+// =====================================
+// SUMMARY
+// =====================================
+
 export function getSummary() {
-  const d = read();
+  const data = read();
   const rentals = getRentals();
 
   return {
-    tasks: d.tasks.filter((x) => x.status !== "Completed").length,
-    orders: d.orders.filter((x) => x.status !== "Delivered").length,
+    tasks: data.tasks.filter((item) => item.status !== "Completed").length,
+
+    orders: data.orders.filter((item) => item.status !== "Delivered").length,
+
     rentals: rentals.filter(
-      (x) => !["Returned", "Cancelled"].includes(x.status)
+      (item) => !["Returned", "Cancelled"].includes(item.status),
     ).length,
-    completed: d.tasks.filter((x) => x.status === "Completed").length,
+
+    completed: data.tasks.filter((item) => item.status === "Completed").length,
   };
 }
+
+// =====================================
+// RESET DEMO DATA
+// =====================================
+
 export function resetStaffDemoData() {
   write(structuredClone(seedData));
 }
