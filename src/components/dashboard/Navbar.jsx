@@ -50,11 +50,8 @@ const getCurrentUser = () => {
 
     return {
       name: user.fullName || user.name || firebaseUser?.displayName || "Admin",
-
       email: user.email || firebaseUser?.email || "",
-
       photoURL: user.photoURL || user.photoUrl || firebaseUser?.photoURL || "",
-
       role: user.role || "admin",
     };
   } catch {
@@ -166,7 +163,6 @@ function Navbar({ onMenuClick }) {
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout error:", error);
-
       alert("Logout failed. Please try again.");
     }
   };
@@ -241,20 +237,27 @@ function Navbar({ onMenuClick }) {
 
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-50 h-[58px] border-b backdrop-blur-xl transition-all duration-300 lg:left-[273px]"
+      className="relative z-50 h-[68px] w-full transition-all duration-300"
       style={{
-        backgroundColor: "color-mix(in srgb, var(--surface) 72%, transparent)",
-        borderColor: "var(--border)",
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
       }}
     >
-      <nav className="flex h-full w-full items-center justify-between px-4 sm:px-6">
-        {/* Left Side */}
-        <div className="flex items-center gap-4">
+      <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-7 lg:px-9">
+        {/* =====================================
+            LEFT SIDE - PAGE TITLE
+        ===================================== */}
+
+        <div className="flex shrink-0 items-center gap-4">
           {/* Mobile Sidebar Button */}
+
           <button
             type="button"
             onClick={onMenuClick}
-            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors lg:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors lg:hidden"
             style={{ color: "var(--text-secondary)" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = "var(--light-beige)";
@@ -267,178 +270,210 @@ function Navbar({ onMenuClick }) {
             <Menu size={21} />
           </button>
 
-          {/* Desktop Search */}
-          <div className="relative hidden sm:block">
-            <div
-              className="flex h-[36px] w-[220px] shrink-0 items-center gap-3 rounded-full border px-3 transition-colors duration-300 md:w-[280px]"
+          {/* Page Heading */}
+
+          <div className="hidden sm:block">
+            <h1
+              className="text-[21px] font-semibold tracking-tight"
               style={{
-                backgroundColor: "var(--light-beige)",
-                borderColor: searchOpen ? "var(--primary)" : "var(--border)",
+                color: "var(--heading)",
+                fontFamily: "Georgia, serif",
               }}
             >
-              <Search
-                size={16}
-                strokeWidth={1.8}
-                className="shrink-0"
-                style={{ color: "var(--text-secondary)" }}
-              />
-
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setSearchOpen(true);
-                }}
-                onFocus={() => setSearchOpen(true)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search here..."
-                className="h-full w-full min-w-0 bg-transparent text-left text-xs outline-none"
-                style={{ color: "var(--heading)" }}
-              />
-
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm("");
-                    setSearchOpen(false);
-                  }}
-                  aria-label="Clear search"
-                >
-                  <X size={15} style={{ color: "var(--text-secondary)" }} />
-                </button>
-              )}
-            </div>
-
-            {/* Search Results */}
-            {searchOpen && searchTerm.trim() && (
-              <div
-                className="absolute left-0 top-full z-[100] mt-2 w-[280px] overflow-hidden rounded-xl border shadow-xl md:w-[340px]"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  borderColor: "var(--border)",
-                  boxShadow: "var(--shadow)",
-                }}
-              >
-                <div
-                  className="border-b px-4 py-3 text-[11px] font-semibold"
-                  style={{
-                    color: "var(--text-secondary)",
-                    borderColor: "var(--border)",
-                  }}
-                >
-                  SEARCH RESULTS
-                </div>
-
-                {filteredResults.length > 0 ? (
-                  <div className="max-h-[320px] overflow-y-auto p-2">
-                    {filteredResults.map((item, index) => {
-                      const Icon = item.icon;
-
-                      return (
-                        <button
-                          key={`${item.path}-${item.id || index}`}
-                          type="button"
-                          onClick={() => handleResultClick(item)}
-                          className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors"
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor =
-                              "var(--light-beige)";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor =
-                              "transparent";
-                          }}
-                        >
-                          <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                            style={iconBoxStyle}
-                          >
-                            <Icon size={17} />
-                          </span>
-
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className="block truncate text-xs font-semibold"
-                              style={{ color: "var(--heading)" }}
-                            >
-                              {item.title}
-                            </span>
-
-                            <span
-                              className="mt-1 block truncate text-[10px]"
-                              style={{ color: "var(--text-secondary)" }}
-                            >
-                              {item.subtitle}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="px-4 py-8 text-center">
-                    <Search
-                      size={23}
-                      className="mx-auto mb-2"
-                      style={{ color: "var(--text-secondary)" }}
-                    />
-
-                    <p
-                      className="text-xs font-medium"
-                      style={{ color: "var(--heading)" }}
-                    >
-                      No results found
-                    </p>
-
-                    <p
-                      className="mt-1 text-[10px]"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      Try searching with another name.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+              Overview
+            </h1>
           </div>
         </div>
 
-        {/* Right Side */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        {/* =====================================
+            CENTER - SEARCH
+        ===================================== */}
+
+        <div className="relative hidden flex-1 sm:block sm:max-w-[340px] lg:max-w-[380px]">
+          <div
+            className="flex h-[42px] w-full items-center gap-3 rounded-xl border px-4 transition-all duration-300"
+            style={{
+              backgroundColor: "var(--light-beige)",
+              borderColor: searchOpen ? "var(--primary)" : "var(--border)",
+              boxShadow: searchOpen ? "var(--glow)" : "none",
+            }}
+          >
+            <Search
+              size={18}
+              strokeWidth={1.7}
+              className="shrink-0"
+              style={{ color: "var(--text-secondary)" }}
+            />
+
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setSearchOpen(true);
+              }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search products, orders..."
+              className="h-full w-full min-w-0 bg-transparent text-left text-[12px] outline-none"
+              style={{ color: "var(--heading)" }}
+            />
+
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setSearchOpen(false);
+                }}
+                aria-label="Clear search"
+              >
+                <X size={15} style={{ color: "var(--text-secondary)" }} />
+              </button>
+            )}
+          </div>
+
+          {/* Search Results */}
+
+          {searchOpen && searchTerm.trim() && (
+            <div
+              className="absolute left-0 top-full z-[100] mt-3 w-full overflow-hidden rounded-2xl border backdrop-blur-xl"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              <div
+                className="border-b px-4 py-3 text-[10px] font-semibold tracking-widest"
+                style={{
+                  color: "var(--text-secondary)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                SEARCH RESULTS
+              </div>
+
+              {filteredResults.length > 0 ? (
+                <div className="max-h-[320px] overflow-y-auto p-2">
+                  {filteredResults.map((item, index) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <button
+                        key={`${item.path}-${item.id || index}`}
+                        type="button"
+                        onClick={() => handleResultClick(item)}
+                        className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors"
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor =
+                            "var(--light-beige)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "transparent";
+                        }}
+                      >
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={iconBoxStyle}
+                        >
+                          <Icon size={17} />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className="block truncate text-xs font-semibold"
+                            style={{ color: "var(--heading)" }}
+                          >
+                            {item.title}
+                          </span>
+
+                          <span
+                            className="mt-1 block truncate text-[10px]"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {item.subtitle}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="px-4 py-8 text-center">
+                  <Search
+                    size={23}
+                    className="mx-auto mb-2"
+                    style={{ color: "var(--text-secondary)" }}
+                  />
+
+                  <p
+                    className="text-xs font-medium"
+                    style={{ color: "var(--heading)" }}
+                  >
+                    No results found
+                  </p>
+
+                  <p
+                    className="mt-1 text-[10px]"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Try searching with another name.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* =====================================
+            RIGHT SIDE - ACTIONS
+        ===================================== */}
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-4">
           {/* Mobile Search */}
+
           <button
             type="button"
             onClick={() => {
               setSearchOpen(!searchOpen);
               setSearchTerm("");
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors sm:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors sm:hidden"
             style={{ color: "var(--text-secondary)" }}
             aria-label="Search"
           >
             <Search size={19} />
           </button>
 
-          {/* Dark / Light Mode */}
-          <ThemeSwitcher />
+          {/* Theme Switcher */}
 
-          {/* Notification */}
-          <NotificationDropdown />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300">
+            <ThemeSwitcher />
+          </div>
+
+          {/* Notifications */}
+
+          <div className="flex h-10 w-10 items-center justify-center rounded-full">
+            <NotificationDropdown />
+          </div>
 
           {/* Divider */}
+
           <div
             className="hidden h-8 w-px sm:block"
             style={{ backgroundColor: "var(--border)" }}
           />
 
-          {/* Profile */}
+          {/* =====================================
+              PROFILE
+          ===================================== */}
+
           <div className="relative">
             <button
               type="button"
               onClick={() => setProfileOpen(!profileOpen)}
-              className="flex items-center gap-2 rounded-lg p-1 transition sm:gap-2.5"
+              className="flex items-center gap-2 rounded-xl p-1.5 transition-all duration-300 sm:gap-3"
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = "var(--light-beige)";
               }}
@@ -448,8 +483,9 @@ function Navbar({ onMenuClick }) {
               aria-label="Open profile menu"
             >
               {/* Avatar */}
+
               <div
-                className="flex h-[35px] w-[35px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
+                className="flex h-[37px] w-[37px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
                 style={{
                   backgroundColor: "var(--light-beige)",
                   borderColor: "var(--border)",
@@ -470,9 +506,10 @@ function Navbar({ onMenuClick }) {
                 )}
               </div>
 
-              {/* Admin Name */}
+              {/* User Name */}
+
               <span
-                className="hidden max-w-[120px] truncate text-[12px] font-medium sm:block"
+                className="hidden max-w-[130px] truncate text-[12px] font-medium sm:block"
                 style={{ color: "var(--heading)" }}
               >
                 {currentUser.name}
@@ -480,17 +517,20 @@ function Navbar({ onMenuClick }) {
 
               <ChevronDown
                 size={15}
-                className={`hidden transition-transform sm:block ${
+                className={`hidden transition-transform duration-300 sm:block ${
                   profileOpen ? "rotate-180" : ""
                 }`}
                 style={{ color: "var(--text-secondary)" }}
               />
             </button>
 
-            {/* Dropdown */}
+            {/* =====================================
+                PROFILE DROPDOWN
+            ===================================== */}
+
             {profileOpen && (
               <div
-                className="absolute right-0 top-full mt-3 w-[250px] overflow-hidden rounded-2xl border shadow-xl backdrop-blur-xl transition-colors duration-300"
+                className="absolute right-0 top-full mt-3 w-[260px] overflow-hidden rounded-2xl border backdrop-blur-xl transition-colors duration-300"
                 style={{
                   backgroundColor:
                     "color-mix(in srgb, var(--surface) 92%, transparent)",
@@ -499,14 +539,15 @@ function Navbar({ onMenuClick }) {
                 }}
               >
                 {/* Profile Header */}
+
                 <div
-                  className="mx-0.5 mb-2 mt-0.5 rounded-2xl border-b"
+                  className="mx-1 mb-2 mt-1 rounded-xl border-b"
                   style={{
                     backgroundColor: "var(--light-beige)",
                     borderColor: "var(--border)",
                   }}
                 >
-                  <div className="flex items-center gap-3 p-3">
+                  <div className="flex items-center gap-3 p-4">
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border text-base font-bold"
                       style={{
@@ -560,8 +601,10 @@ function Navbar({ onMenuClick }) {
                 </div>
 
                 {/* Dropdown Links */}
-                <div className="space-y-1 p-1">
+
+                <div className="space-y-1 p-2">
                   {/* My Profile */}
+
                   <Link
                     to="/admin/profile"
                     onClick={() => setProfileOpen(false)}
@@ -587,12 +630,14 @@ function Navbar({ onMenuClick }) {
                   </Link>
 
                   {/* Divider */}
+
                   <div
                     className="my-2 border-t"
                     style={{ borderColor: "var(--border)" }}
                   />
 
                   {/* Logout */}
+
                   <button
                     type="button"
                     onClick={handleLogout}

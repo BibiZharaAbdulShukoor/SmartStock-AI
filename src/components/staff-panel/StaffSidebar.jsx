@@ -1,4 +1,4 @@
-import { NavLink, useLocation, Link } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -58,8 +58,6 @@ const links = [
 ];
 
 export default function StaffSidebar({ open = false, onClose = () => {} }) {
-  const location = useLocation();
-
   return (
     <>
       {/* Mobile Overlay */}
@@ -72,19 +70,22 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-hidden overscroll-contain border-r transition-transform duration-300
-        ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        className={`
+          fixed inset-y-0 left-0 z-50
+          flex h-screen w-[145px] flex-col
+          overflow-hidden overscroll-contain
+          rounded-r-[38px] border-r
+          transition-transform duration-300
+          ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+        `}
         style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--surface) 72%, transparent)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
+          backgroundColor: "var(--sidebar)",
           borderColor: "var(--border)",
           boxShadow: "var(--shadow)",
         }}
       >
-        {/* Fixed Logo */}
-        <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
+        {/* Logo */}
+        <div className="relative flex h-[105px] shrink-0 items-center justify-center px-3">
           <Link
             to="/"
             onClick={onClose}
@@ -94,7 +95,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
             <img
               src={logo}
               alt="SmartStock AI"
-              className="w-[175px] cursor-pointer object-contain"
+              className="w-[112px] cursor-pointer object-contain"
             />
           </Link>
 
@@ -102,17 +103,17 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 rounded-lg p-2 transition-colors hover:bg-[var(--light-beige)] lg:hidden"
+            className="absolute right-2 top-2 rounded-lg p-1.5 transition-colors hover:bg-[var(--light-beige)] lg:hidden"
             style={{ color: "var(--text-secondary)" }}
             aria-label="Close sidebar"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Scrollable Navigation Menu */}
-        <div className="box-border w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-          <nav className="flex flex-col gap-2">
+        {/* Navigation Menu */}
+        <div className="box-border min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-2 pb-5 pt-2">
+          <nav className="flex flex-col items-center gap-2">
             {links.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -120,8 +121,8 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
                 end={to !== "/staff/rentals"}
                 onClick={onClose}
                 style={({ isActive }) => ({
-                  background: isActive ? "var(--gold-gradient)" : "transparent",
-                  color: isActive ? "#ffffff" : "var(--heading)",
+                  background: isActive ? "var(--light-beige)" : "transparent",
+                  color: isActive ? "var(--primary)" : "var(--heading)",
                   boxShadow: isActive ? "var(--shadow)" : "none",
                 })}
                 onMouseEnter={(e) => {
@@ -143,11 +144,23 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
                     e.currentTarget.style.color = "var(--heading)";
                   }
                 }}
-                className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] shrink-0 items-center gap-4 rounded-xl px-4 transition-all duration-200"
+                className="
+                  group flex min-h-[65px] w-[105px] shrink-0
+                  flex-col items-center justify-center gap-1.5
+                  rounded-[20px] px-2 py-2
+                  transition-all duration-200
+                  hover:bg-[var(--light-beige)]
+                "
               >
-                <Icon size={22} strokeWidth={1.7} className="shrink-0" />
+                <Icon
+                  size={22}
+                  strokeWidth={1.7}
+                  className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+                />
 
-                <span className="text-[15px] font-medium">{label}</span>
+                <span className="text-center text-[11px] font-medium leading-tight">
+                  {label}
+                </span>
               </NavLink>
             ))}
           </nav>
