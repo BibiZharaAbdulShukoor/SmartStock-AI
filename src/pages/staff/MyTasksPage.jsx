@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Plus, Search, Trash2, ClipboardCheck } from "lucide-react";
 import {
   addTask,
   deleteTask,
   getTasks,
+  getStaffProfile,
   updateTask,
 } from "../../services/staffService";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
@@ -27,7 +28,20 @@ export default function MyTasksPage() {
   const submit = (e) => {
     e.preventDefault();
     if (!form.title.trim()) return;
-    addTask(form);
+    const staff = getStaffProfile();
+    const now = new Date().toISOString();
+
+    addTask({
+      ...form,
+      staffId: staff.id || "",
+      staffName: staff.name || "",
+      staffEmail: staff.email || "",
+      createdByStaffId: staff.id || "",
+      createdByStaffName: staff.name || "",
+      createdByStaffEmail: staff.email || "",
+      createdAt: now,
+      updatedAt: now,
+    });
     setForm({ title: "", description: "", dueDate: "", priority: "Medium" });
     setShow(false);
     refresh();
@@ -94,7 +108,29 @@ export default function MyTasksPage() {
                       <select
                         value={t.status}
                         onChange={(e) => {
-                          updateTask(t.id, { status: e.target.value });
+                          const staff = getStaffProfile();
+                          const nextStatus = e.target.value;
+                          const now = new Date().toISOString();
+
+                          updateTask(t.id, {
+                            status: nextStatus,
+                            updatedAt: now,
+                            updatedByStaffId: staff.id || "",
+                            updatedByStaffName: staff.name || "",
+                            ...(nextStatus === "Completed"
+                              ? {
+                                  completedAt: now,
+                                  completedByStaffId: staff.id || "",
+                                  completedByStaffName: staff.name || "",
+                                  completedByStaffEmail: staff.email || "",
+                                }
+                              : {
+                                  completedAt: "",
+                                  completedByStaffId: "",
+                                  completedByStaffName: "",
+                                  completedByStaffEmail: "",
+                                }),
+                          });
                           refresh();
                         }}
                         className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs"
@@ -186,3 +222,4 @@ export default function MyTasksPage() {
     </>
   );
 }
+
