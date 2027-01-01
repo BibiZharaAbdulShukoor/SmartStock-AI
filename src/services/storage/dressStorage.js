@@ -4,6 +4,42 @@ export const STOCK_HISTORY_KEY = "smartstock_stock_history";
 
 export const INVENTORY_UPDATED_EVENT = "smartstock:inventory-updated";
 
+// Generate a unique ID with browser compatibility.
+function generateUniqueId() {
+  if (
+    typeof globalThis !== "undefined" &&
+    globalThis.crypto &&
+    typeof globalThis.crypto.randomUUID === "function"
+  ) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  if (
+    typeof globalThis !== "undefined" &&
+    globalThis.crypto &&
+    typeof globalThis.crypto.getRandomValues === "function"
+  ) {
+    const randomValues = new Uint32Array(4);
+    globalThis.crypto.getRandomValues(randomValues);
+
+    return (
+      "STOCK-" +
+      Array.from(randomValues)
+        .map((value) => value.toString(16).padStart(8, "0"))
+        .join("")
+    );
+  }
+
+  return (
+    "STOCK-" +
+    Date.now().toString(36) +
+    "-" +
+    Math.random().toString(36).substring(2, 12) +
+    "-" +
+    Math.random().toString(36).substring(2, 12)
+  );
+}
+
 function isStorageAvailable() {
   return (
     typeof window !== "undefined" && typeof window.localStorage !== "undefined"
@@ -18,14 +54,12 @@ function readStorage(key) {
   try {
     const savedData = localStorage.getItem(key);
 
-    // No saved information means there are currently no records.
     if (!savedData) {
       return [];
     }
 
     const parsedData = JSON.parse(savedData);
 
-    // Inventory records must always be stored as an array.
     if (!Array.isArray(parsedData)) {
       console.error(`Invalid storage format for "${key}".`);
 
@@ -190,7 +224,6 @@ export function recordStockMovement({
     throw new Error("Changed quantity must be an integer.");
   }
 
-  // Verify that the movement calculation is mathematically correct.
   if (previous + changed !== next) {
     throw new Error("Stock movement quantities do not match.");
   }
@@ -198,7 +231,7 @@ export function recordStockMovement({
   const history = getStockHistory();
 
   const newRecord = {
-    id: crypto.randomUUID(),
+    id: generateUniqueId(),
     dressId,
     movementType,
     previousQuantity: previous,
@@ -231,7 +264,6 @@ export function updateDressQuantity(
 
   const dresses = getDresses();
 
-  // Find the selected dress in the shared database.
   const dressIndex = dresses.findIndex(
     (dress) => String(getDressIdentifier(dress)) === String(dressId),
   );
@@ -242,7 +274,6 @@ export function updateDressQuantity(
 
   const selectedDress = dresses[dressIndex];
 
-  // Read the previous quantity using the supported quantity fields.
   const previousQuantity = validateQuantity(
     selectedDress.quantity ??
       selectedDress.stock ??
@@ -250,10 +281,8 @@ export function updateDressQuantity(
       0,
   );
 
-  // Calculate the difference between the old and new quantities.
   const changedQuantity = validatedNewQuantity - previousQuantity;
 
-  // There is no reason to create a history record for an unchanged value.
   if (changedQuantity === 0) {
     return {
       dress: selectedDress,
@@ -262,10 +291,8 @@ export function updateDressQuantity(
     };
   }
 
-  // Preserve the original collection in case a later operation fails.
   const previousDresses = dresses;
 
-  // Update the selected dress without changing other dress properties.
   const updatedDress = {
     ...selectedDress,
     quantity: validatedNewQuantity,
@@ -276,11 +303,10 @@ export function updateDressQuantity(
 
   updatedDresses[dressIndex] = updatedDress;
 
-  // Read the previous history before attempting the update.
   const previousHistory = getStockHistory();
 
   const newHistoryRecord = {
-    id: crypto.randomUUID(),
+    id: generateUniqueId(),
     dressId,
     movementType,
     previousQuantity,
@@ -291,13 +317,10 @@ export function updateDressQuantity(
   };
 
   try {
-    // Save the new dress quantity first.
     writeStorage(DRESSES_KEY, updatedDresses);
 
-    // Save the corresponding stock movement.
     writeStorage(STOCK_HISTORY_KEY, [newHistoryRecord, ...previousHistory]);
 
-    // Notify other application components after both saves succeed.
     notifyInventoryUpdated();
 
     return {
@@ -306,7 +329,6 @@ export function updateDressQuantity(
       changed: true,
     };
   } catch (error) {
-    // Restore the original dress collection if the history update fails.
     try {
       writeStorage(DRESSES_KEY, previousDresses);
     } catch (rollbackError) {
@@ -332,7 +354,6 @@ export function bulkUpdateDressQuantities(updates, note = "") {
   const newHistoryRecords = [];
   const processedIds = new Set();
 
-  // Validate every update and prepare the new data in memory first.
   updates.forEach((update) => {
     const dressId = update?.dressId ?? update?.id;
 
@@ -369,7 +390,6 @@ export function bulkUpdateDressQuantities(updates, note = "") {
 
     const changedQuantity = newQuantity - previousQuantity;
 
-    // Skip dresses whose quantity has not changed.
     if (changedQuantity === 0) {
       return;
     }
@@ -381,7 +401,7 @@ export function bulkUpdateDressQuantities(updates, note = "") {
     };
 
     newHistoryRecords.push({
-      id: crypto.randomUUID(),
+      id: generateUniqueId(),
       dressId,
       movementType: "ADJUSTMENT",
       previousQuantity,
@@ -392,7 +412,6 @@ export function bulkUpdateDressQuantities(updates, note = "") {
     });
   });
 
-  // Nothing needs to be saved when all quantities are unchanged.
   if (newHistoryRecords.length === 0) {
     return {
       updatedCount: 0,
@@ -401,12 +420,10 @@ export function bulkUpdateDressQuantities(updates, note = "") {
   }
 
   try {
-    // Save the updated dresses and their movement history.
     writeStorage(DRESSES_KEY, updatedDresses);
 
     writeStorage(STOCK_HISTORY_KEY, [...newHistoryRecords, ...previousHistory]);
   } catch (error) {
-    // Restore both previous collections if either save operation fails.
     try {
       writeStorage(DRESSES_KEY, previousDresses);
       writeStorage(STOCK_HISTORY_KEY, previousHistory);
@@ -417,7 +434,6 @@ export function bulkUpdateDressQuantities(updates, note = "") {
     throw error;
   }
 
-  // Notify other application components once after successful saving.
   notifyInventoryUpdated();
 
   return {

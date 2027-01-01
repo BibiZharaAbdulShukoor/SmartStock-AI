@@ -29,6 +29,7 @@ const NewOrderPage = () => {
     paymentMethod: "Cash",
     paymentStatus: "Pending",
     orderStatus: "Pending",
+    expectedDeliveryDate: "",
     notes: "",
   });
 
@@ -66,6 +67,21 @@ const NewOrderPage = () => {
         return false;
       }
 
+      // Validate expected delivery date
+      if (!formData.expectedDeliveryDate) {
+        setError("Please select an expected delivery date.");
+        return false;
+      }
+
+      const deliveryDate = new Date(
+        `${formData.expectedDeliveryDate}T00:00:00`,
+      );
+
+      if (Number.isNaN(deliveryDate.getTime())) {
+        setError("Please select a valid delivery date.");
+        return false;
+      }
+
       const subtotal = quantity * price;
       const orderNumber = `ORD-${Date.now()}`;
 
@@ -99,6 +115,10 @@ const NewOrderPage = () => {
           paymentMethod: formData.paymentMethod,
           paymentStatus: formData.paymentStatus,
           orderStatus: formData.orderStatus,
+
+          // Delivery date
+          expectedDeliveryDate: formData.expectedDeliveryDate,
+          deliveryDate: formData.expectedDeliveryDate,
 
           notes: formData.notes.trim(),
 
@@ -142,7 +162,6 @@ const NewOrderPage = () => {
         return false;
       }
 
-      // ثبت موفق؛ نمایش مودال توسط OrderForm انجام می‌شود.
       return true;
     } catch (submitError) {
       console.error("Failed to create order:", submitError);

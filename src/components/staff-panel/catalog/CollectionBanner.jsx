@@ -35,12 +35,6 @@ export function CollectionBanner({ onManage }) {
           </p>
         </div>
       </div>
-      <button
-        onClick={onManage}
-        className="shrink-0 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white"
-      >
-        Manage Your Collection
-      </button>
     </section>
   );
 }

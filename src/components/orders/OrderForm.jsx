@@ -14,7 +14,21 @@ import {
   CheckCircle,
   AlertCircle,
   ArrowRight,
+  CalendarDays,
 } from "lucide-react";
+
+/* =========================================
+   DATE HELPERS
+========================================= */
+
+const getToday = () => {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
 
 /* =========================================
    MAIN ORDER FORM
@@ -31,6 +45,8 @@ const OrderForm = ({
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const today = getToday();
 
   /* =========================================
      SELECTED DRESS
@@ -270,6 +286,16 @@ const OrderForm = ({
       return;
     }
 
+    if (!formData?.expectedDeliveryDate) {
+      alert("Please select an expected delivery date.");
+      return;
+    }
+
+    if (formData.expectedDeliveryDate < today) {
+      alert("Delivery date cannot be in the past.");
+      return;
+    }
+
     if (!formData?.color || !formData?.size) {
       alert("Please select the dress color and size.");
       return;
@@ -298,6 +324,7 @@ const OrderForm = ({
   /* =========================================
      CONFIRM ORDER
   ========================================= */
+
   const handleConfirmOrder = async () => {
     if (submitting) return;
 
@@ -398,6 +425,19 @@ const OrderForm = ({
             onChange={handleChange}
             placeholder="Street, city, country"
             icon={MapPin}
+            required
+          />
+
+          {/* EXPECTED DELIVERY DATE */}
+
+          <FormField
+            label="Expected Delivery Date *"
+            name="expectedDeliveryDate"
+            type="date"
+            value={formData?.expectedDeliveryDate || ""}
+            onChange={handleChange}
+            min={today}
+            icon={CalendarDays}
             required
           />
 
@@ -644,11 +684,8 @@ const OrderForm = ({
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <InfoItem label="Dress" value={selectedDress.name} />
-
               <InfoItem label="Color" value={formData?.color || "-"} />
-
               <InfoItem label="Size" value={formData?.size || "-"} />
-
               <InfoItem label="Available Stock" value={availableStock} />
             </div>
 
@@ -700,12 +737,14 @@ const OrderForm = ({
 
             <div className="space-y-3 text-sm">
               <SummaryRow label="Dress" value={selectedDress.name} />
-
               <SummaryRow label="Color" value={formData?.color || "-"} />
-
               <SummaryRow label="Size" value={formData?.size || "-"} />
-
               <SummaryRow label="Quantity" value={formData?.quantity || 0} />
+
+              <SummaryRow
+                label="Expected Delivery"
+                value={formData?.expectedDeliveryDate || "Not selected"}
+              />
 
               <SummaryRow
                 label="Unit Price"
@@ -743,6 +782,8 @@ const OrderForm = ({
               availableStock <= 0 ||
               !formData?.color ||
               !formData?.size ||
+              !formData?.expectedDeliveryDate ||
+              formData.expectedDeliveryDate < today ||
               Number(formData?.quantity) < 1 ||
               Number(formData?.quantity) > availableStock
             }
@@ -753,9 +794,7 @@ const OrderForm = ({
         </div>
       </form>
 
-      {/* =====================================
-          ORDER CONFIRMATION MODAL
-      ===================================== */}
+      {/* ORDER CONFIRMATION MODAL */}
 
       {showConfirmation && (
         <div
@@ -772,8 +811,6 @@ const OrderForm = ({
             aria-labelledby="confirm-order-title"
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
           >
-            {/* MODAL HEADER */}
-
             <div className="flex items-center justify-between border-b border-[var(--border)] p-5">
               <div>
                 <h2
@@ -798,8 +835,6 @@ const OrderForm = ({
               </button>
             </div>
 
-            {/* CONFIRMATION ICON */}
-
             <div className="px-6 pt-6 text-center">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--light-beige)]">
                 <CheckCircle size={34} className="text-[var(--primary)]" />
@@ -823,14 +858,11 @@ const OrderForm = ({
 
               <div className="space-y-3">
                 <ConfirmRow label="Customer" value={formData?.customerName} />
-
                 <ConfirmRow label="Phone" value={formData?.customerPhone} />
-
                 <ConfirmRow
                   label="Email"
                   value={formData?.customerEmail || "-"}
                 />
-
                 <ConfirmRow label="Address" value={formData?.shippingAddress} />
               </div>
             </div>
@@ -844,15 +876,14 @@ const OrderForm = ({
 
               <div className="space-y-3">
                 <ConfirmRow label="Dress Name" value={selectedDress?.name} />
-
                 <ConfirmRow label="Color" value={formData?.color} />
-
                 <ConfirmRow label="Size" value={formData?.size} />
-
                 <ConfirmRow label="Available Stock" value={availableStock} />
-
                 <ConfirmRow label="Order Quantity" value={formData?.quantity} />
-
+                <ConfirmRow
+                  label="Expected Delivery Date"
+                  value={formData?.expectedDeliveryDate}
+                />
                 <ConfirmRow
                   label="Unit Price"
                   value={`$${Number(formData?.price || 0).toFixed(2)}`}
@@ -895,8 +926,6 @@ const OrderForm = ({
               </div>
             </div>
 
-            {/* WARNING */}
-
             <div className="mx-5 mt-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-700">
               <AlertCircle size={18} className="shrink-0" />
 
@@ -905,8 +934,6 @@ const OrderForm = ({
                 this order.
               </p>
             </div>
-
-            {/* MODAL ACTIONS */}
 
             <div className="flex gap-3 p-5">
               <button
@@ -938,9 +965,7 @@ const OrderForm = ({
         </div>
       )}
 
-      {/* =====================================
-          ORDER SUCCESS MODAL
-      ===================================== */}
+      {/* ORDER SUCCESS MODAL */}
 
       {showSuccess && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -950,8 +975,6 @@ const OrderForm = ({
             aria-labelledby="order-success-title"
             className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-7 text-center shadow-2xl sm:p-9"
           >
-            {/* SUCCESS ICON */}
-
             <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-green-100">
               <CheckCircle
                 size={55}
@@ -959,8 +982,6 @@ const OrderForm = ({
                 className="text-green-600"
               />
             </div>
-
-            {/* SUCCESS MESSAGE */}
 
             <h2
               id="order-success-title"
@@ -974,15 +995,16 @@ const OrderForm = ({
               has been saved.
             </p>
 
-            {/* ORDER SUMMARY */}
-
             <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 text-left">
               <div className="space-y-3">
                 <ConfirmRow label="Customer" value={formData?.customerName} />
-
                 <ConfirmRow label="Dress" value={selectedDress?.name} />
-
                 <ConfirmRow label="Quantity" value={formData?.quantity} />
+
+                <ConfirmRow
+                  label="Expected Delivery"
+                  value={formData?.expectedDeliveryDate}
+                />
 
                 <div className="flex items-center justify-between border-t border-[var(--border)] pt-3">
                   <span className="text-sm font-semibold text-[var(--heading)]">
@@ -995,8 +1017,6 @@ const OrderForm = ({
                 </div>
               </div>
             </div>
-
-            {/* DONE BUTTON */}
 
             <button
               type="button"
