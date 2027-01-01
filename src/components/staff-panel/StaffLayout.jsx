@@ -4,29 +4,11 @@ import { Outlet } from "react-router-dom";
 import StaffSidebar from "./StaffSidebar";
 import StaffNavbar from "./StaffNavbar";
 
-import dashboardBG from "../../assets/images/dashboard-overview-bg.png";
-
 export default function StaffLayout() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div
-      className="min-h-screen w-full transition-colors duration-300"
-      style={{
-        backgroundColor: "var(--background)",
-        backgroundImage: `
-          linear-gradient(
-            var(--dashboard-overlay),
-            var(--dashboard-overlay)
-          ),
-          url(${dashboardBG})
-        `,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        backgroundAttachment: "fixed",
-      }}
-    >
+    <div className="min-h-screen w-full transition-colors duration-300">
       {/* Sidebar */}
       <StaffSidebar open={open} onClose={() => setOpen(false)} />
 
