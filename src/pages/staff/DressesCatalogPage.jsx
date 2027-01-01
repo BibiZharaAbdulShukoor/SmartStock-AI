@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useDresses from "../../hooks/useDresses";
 import { getDressStockHistory } from "../../services/storage/dressStorage";
 import categoriesData from "../../data/categoriesData";
 import { logStaffActivity } from "../../services/staffService";
+
 import {
   CatalogHeader,
   CatalogSummary,
@@ -20,14 +21,16 @@ import {
 
 const getStockStatus = (quantity) => {
   const qty = Number(quantity) || 0;
+
   if (qty <= 0) return "Out of Stock";
   if (qty <= 5) return "Low Stock";
+
   return "In Stock";
 };
 
 export default function DressesCatalogPage() {
   const navigate = useNavigate();
-  const { dresses, updateDress, deleteDress } = useDresses();
+  const { dresses, deleteDress } = useDresses();
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -38,7 +41,7 @@ export default function DressesCatalogPage() {
   const [selectedDress, setSelectedDress] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [pageSize, setPageSize] = useState(9);
   const [deleteMessage, setDeleteMessage] = useState("");
 
   const categories = useMemo(() => {
@@ -46,6 +49,7 @@ export default function DressesCatalogPage() {
       const saved = JSON.parse(
         localStorage.getItem("smartstock_categories") || "null",
       );
+
       const source =
         Array.isArray(saved) && saved.length > 0 ? saved : categoriesData;
 
@@ -65,6 +69,7 @@ export default function DressesCatalogPage() {
     () => [...new Set(dresses.map((d) => d.size).filter(Boolean))].sort(),
     [dresses],
   );
+
   const colors = useMemo(
     () => [...new Set(dresses.map((d) => d.color).filter(Boolean))].sort(),
     [dresses],
@@ -75,6 +80,7 @@ export default function DressesCatalogPage() {
 
     if (search.trim()) {
       const term = search.toLowerCase().trim();
+
       result = result.filter((d) =>
         [d.name, d.id, d.sku, d.category, d.color, d.size].some((value) =>
           String(value || "")
@@ -116,14 +122,19 @@ export default function DressesCatalogPage() {
       switch (sort) {
         case "oldest":
           return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+
         case "price-low":
           return Number(a.price || 0) - Number(b.price || 0);
+
         case "price-high":
           return Number(b.price || 0) - Number(a.price || 0);
+
         case "name-az":
           return String(a.name || "").localeCompare(String(b.name || ""));
+
         case "name-za":
           return String(b.name || "").localeCompare(String(a.name || ""));
+
         case "popular":
           return (
             Number(b.favoriteCount || b.popularity || 0) +
@@ -131,6 +142,7 @@ export default function DressesCatalogPage() {
             (Number(a.favoriteCount || a.popularity || 0) +
               (a.isFavorite ? 1 : 0))
           );
+
         default:
           return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       }
@@ -140,7 +152,9 @@ export default function DressesCatalogPage() {
   }, [dresses, search, category, size, color, stock, sort]);
 
   const totalPages = Math.ceil(filteredDresses.length / pageSize);
+
   const currentPage = Math.min(page, Math.max(totalPages, 1));
+
   const visibleDresses = filteredDresses.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
@@ -156,16 +170,13 @@ export default function DressesCatalogPage() {
     setPage(1);
   };
 
-  const toggleFavorite = (dress) => {
-    updateDress(dress.id, { isFavorite: !dress.isFavorite });
-  };
-
   const confirmDelete = () => {
     if (!deleteTarget) return;
 
     const name = String(deleteTarget.name || "")
       .trim()
       .toLowerCase();
+
     const id = String(deleteTarget.id);
 
     const hasRental = (() => {
@@ -173,6 +184,7 @@ export default function DressesCatalogPage() {
         const rentals = JSON.parse(
           localStorage.getItem("smartstock_rentals") || "[]",
         );
+
         return rentals.some(
           (item) =>
             String(item.dressId || "") === id ||
@@ -190,6 +202,7 @@ export default function DressesCatalogPage() {
         const orders = JSON.parse(
           localStorage.getItem("smartstock_orders") || "[]",
         );
+
         return orders.some(
           (item) =>
             String(item.dressId || item.productId || "") === id ||
@@ -208,15 +221,24 @@ export default function DressesCatalogPage() {
       setDeleteMessage(
         "This dress has linked rental, order, or stock history records and cannot be deleted.",
       );
+
       return;
     }
 
     deleteDress(deleteTarget.id);
-    logStaffActivity(`Dress "${deleteTarget.name || deleteTarget.id}" deleted from catalog.`, "dress");
+
+    logStaffActivity(
+      `Dress "${deleteTarget.name || deleteTarget.id}" deleted from catalog.`,
+      "dress",
+    );
+
     setPage(1);
     setDeleteTarget(null);
     setDeleteMessage("");
-    if (selectedDress?.id === deleteTarget.id) setSelectedDress(null);
+
+    if (selectedDress?.id === deleteTarget.id) {
+      setSelectedDress(null);
+    }
   };
 
   return (
@@ -243,15 +265,18 @@ export default function DressesCatalogPage() {
               setPage(1);
             }}
           />
+
           <RecentAdditions
             dresses={dresses}
             onViewAll={() => {
               resetFilters();
               setSort("newest");
               setPage(1);
-              document
-                .getElementById("catalog-results")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+              document.getElementById("catalog-results")?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
             }}
             onSelect={setSelectedDress}
           />
@@ -317,6 +342,7 @@ export default function DressesCatalogPage() {
                   onView={setSelectedDress}
                   onEdit={(item) => {
                     setSelectedDress(null);
+
                     navigate(`/admin/dresses/${item.id}/edit`, {
                       state: { from: "catalog" },
                     });
@@ -325,7 +351,6 @@ export default function DressesCatalogPage() {
                     setDeleteTarget(item);
                     setDeleteMessage("");
                   }}
-                  onFavorite={toggleFavorite}
                 />
               ))}
             </div>
@@ -351,6 +376,7 @@ export default function DressesCatalogPage() {
         onClose={() => setSelectedDress(null)}
         onEdit={(item) => {
           setSelectedDress(null);
+
           navigate(`/admin/dresses/${item.id}/edit`, {
             state: { from: "catalog" },
           });

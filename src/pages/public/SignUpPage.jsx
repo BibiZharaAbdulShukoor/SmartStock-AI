@@ -1,433 +1,515 @@
-﻿import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+﻿import { useState } from "react";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  updateDoc,
-  setDoc,
-} from "firebase/firestore";
-
-import bgImage from "../../assets/images/reset.png";
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  UserRound,
+  ArrowRight,
+  ArrowLeft,
+  AlertCircle,
+  CheckCircle2,
+  Sparkles,
+  ShieldCheck,
+} from "lucide-react";
 import { auth, db } from "../../firebase/firebase";
-
-const BASE_W = 1930;
-const BASE_H = 1200;
-
-const paths = {
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
-    </>
-  ),
-  mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  eyeOff: (
-    <>
-      <path d="M3 3l18 18" />
-      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" />
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    </>
-  ),
-  invite: (
-    <>
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M19 8v6M16 11h6" />
-    </>
-  ),
-};
-
-function Icon({ name, size = 20 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {paths[name]}
-    </svg>
-  );
-}
-
-function Field({
-  label,
-  icon,
-  type = "text",
-  placeholder,
-  value,
-  onChange,
-  name,
-  error,
-  readOnly = false,
-}) {
-  const [visible, setVisible] = useState(false);
-  const isPassword = type === "password";
-  return (
-    <label className="block">
-      <span className="mb-[8px] block text-[26px] font-semibold leading-[34px] text-[var(--heading)]">
-        {label}
-      </span>
-      <span
-        className={`flex h-[80px] items-center gap-[16px] rounded-full border-[1.5px] bg-[var(--surface)] px-[32px] focus-within:ring-4 ${error ? "border-[#b3261e] focus-within:ring-[#b3261e]/20" : "border-[var(--border)] focus-within:border-[var(--primary)] focus-within:ring-[var(--primary)]/20"}`}
-      >
-        <span className="flex text-[var(--text-secondary)]">
-          <Icon name={icon} size={28} />
-        </span>
-        <input
-          name={name}
-          type={isPassword && visible ? "text" : type}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          required
-          readOnly={readOnly}
-          autoComplete={isPassword ? "new-password" : "email"}
-          className="min-w-0 flex-1 bg-transparent text-[28px] text-[var(--heading)] outline-none placeholder:text-[var(--text-secondary)]"
-        />
-        {isPassword && (
-          <button
-            type="button"
-            onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "Hide password" : "Show password"}
-            className="flex cursor-pointer p-1 text-[var(--primary)]"
-          >
-            <Icon name={visible ? "eye" : "eyeOff"} size={30} />
-          </button>
-        )}
-      </span>
-      {error && (
-        <p className="mt-[6px] text-[21px] leading-[28px] text-[#b3261e]">
-          {error}
-        </p>
-      )}
-    </label>
-  );
-}
+import logo from "../../assets/images/SmartStock-AI-Logo.png";
 
 export default function SignUpPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const inviteToken = searchParams.get("invite");
-  const [scale, setScale] = useState(1);
-  const [form, setForm] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    confirm: "",
-  });
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [message, setMessage] = useState({ type: "", text: "" });
   const [loading, setLoading] = useState(false);
-  const [invite, setInvite] = useState(null);
-  const [checkingInvite, setCheckingInvite] = useState(true);
 
-  useEffect(() => {
-    const update = () =>
-      setScale(
-        Math.min(
-          (window.innerWidth - 32) / BASE_W,
-          (window.innerHeight - 32) / BASE_H,
-          1.4,
-        ),
-      );
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    async function checkInvitation() {
-      if (!inviteToken) {
-        setErrors({
-          page: "This page is only available through an invitation link from your SmartStock administrator.",
-        });
-        setCheckingInvite(false);
-        return;
-      }
-      try {
-        const inviteRef = doc(db, "staffInvitations", inviteToken);
-        const inviteSnap = await getDoc(inviteRef);
-        if (!inviteSnap.exists())
-          throw new Error("This invitation is invalid or has expired.");
-        const data = inviteSnap.data();
-        const expired = data.expiresAt?.toDate
-          ? data.expiresAt.toDate().getTime() < Date.now()
-          : false;
-        if (data.status !== "pending" || expired || data.role !== "staff")
-          throw new Error(
-            "This invitation is no longer valid. Please contact your administrator.",
-          );
-        if (active) {
-          setInvite({ ...data, ref: inviteRef });
-          setForm((current) => ({
-            ...current,
-            fullName: data.fullName || "",
-            email: data.email || "",
-          }));
-        }
-      } catch (error) {
-        if (active)
-          setErrors({
-            page: error.message || "Could not verify this invitation.",
-          });
-      } finally {
-        if (active) setCheckingInvite(false);
-      }
-    }
-    checkInvitation();
-    return () => {
-      active = false;
-    };
-  }, [inviteToken]);
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: "", page: "" }));
-    setMessage("");
+  const inputStyle = {
+    width: "100%",
+    height: "52px",
+    paddingLeft: "58px",
+    paddingRight: "52px",
+    border: "1px solid var(--border)",
+    borderRadius: "15px",
+    background: "var(--background)",
+    color: "var(--heading)",
+    fontSize: "14px",
+    textAlign: "left",
+    outline: "none",
+    transition: "all 0.3s ease",
   };
+
+  // Common email domain typos
+  const incorrectDomains = {
+    // Gmail
+    "gmal.com": "gmail.com",
+    "gmil.com": "gmail.com",
+    "gmali.com": "gmail.com",
+    "gmai.com": "gmail.com",
+    "gmail.con": "gmail.com",
+    "gmail.co": "gmail.com",
+    "gmail.om": "gmail.com",
+    "gmail.cm": "gmail.com",
+    "gmail.coom": "gmail.com",
+    "gmail.comm": "gmail.com",
+    "gmail.comm": "gmail.com",
+
+    // Outlook
+    "outlok.com": "outlook.com",
+    "outloo.com": "outlook.com",
+    "outlook.con": "outlook.com",
+    "outlook.co": "outlook.com",
+    "outlook.cm": "outlook.com",
+
+    // Yahoo
+    "yaho.com": "yahoo.com",
+    "yahoo.con": "yahoo.com",
+    "yahoo.co": "yahoo.com",
+    "yahho.com": "yahoo.com",
+    "yhoo.com": "yahoo.com",
+  };
+
+  const validateEmail = (value) => {
+    const normalizedEmail = value.trim().toLowerCase();
+
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return {
+        valid: false,
+        message: "Please enter a valid email address.",
+      };
+    }
+
+    const domain = normalizedEmail.split("@")[1];
+
+    if (incorrectDomains[domain]) {
+      return {
+        valid: false,
+        message: `Invalid email domain. Did you mean ${incorrectDomains[domain]}?`,
+      };
+    }
+
+    if (
+      domain.startsWith(".") ||
+      domain.endsWith(".") ||
+      domain.includes("..")
+    ) {
+      return {
+        valid: false,
+        message: "Please enter a valid email domain.",
+      };
+    }
+
+    return {
+      valid: true,
+      message: "",
+    };
+  };
+
+  const passwordIsStrong = (value) =>
+    value.length >= 8 &&
+    /[a-z]/.test(value) &&
+    /[A-Z]/.test(value) &&
+    /[0-9]/.test(value) &&
+    /[^A-Za-z0-9]/.test(value);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setMessage("");
-    const nextErrors = {};
-    if (!invite) nextErrors.page = "A valid staff invitation is required.";
-    if (form.fullName.trim().length < 2)
-      nextErrors.fullName = "Please enter your full name.";
-    if (form.password.length < 8)
-      nextErrors.password = "Password must contain at least 8 characters.";
-    else if (
-      !/[a-z]/.test(form.password) ||
-      !/[A-Z]/.test(form.password) ||
-      !/[0-9]/.test(form.password) ||
-      !/[^A-Za-z0-9]/.test(form.password)
-    )
-      nextErrors.password =
-        "Use uppercase, lowercase, number, and special character.";
-    if (form.password !== form.confirm)
-      nextErrors.confirm = "Passwords do not match.";
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+
+    if (loading) return;
+
+    setMessage({ type: "", text: "" });
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedName = fullName.trim();
+
+    // Full name validation
+    if (normalizedName.length < 2) {
+      setMessage({
+        type: "error",
+        text: "Please enter your full name.",
+      });
+      return;
+    }
+
+    // Email validation
+    const emailValidation = validateEmail(normalizedEmail);
+
+    if (!emailValidation.valid) {
+      setMessage({
+        type: "error",
+        text: emailValidation.message,
+      });
+      return;
+    }
+
+    // Password validation
+    if (!passwordIsStrong(password)) {
+      setMessage({
+        type: "error",
+        text: "Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.",
+      });
+      return;
+    }
+
+    // Confirm password validation
+    if (password !== confirmPassword) {
+      setMessage({
+        type: "error",
+        text: "Passwords do not match.",
+      });
+      return;
+    }
 
     setLoading(true);
-    try {
-      const normalizedEmail = form.email.trim().toLowerCase();
-      if (
-        normalizedEmail !==
-        String(invite.email || "")
-          .trim()
-          .toLowerCase()
-      ) {
-        throw new Error("The email address does not match this invitation.");
-      }
 
+    try {
+      // Create Firebase Authentication account
       const credential = await createUserWithEmailAndPassword(
         auth,
         normalizedEmail,
-        form.password,
+        password,
       );
+
+      // Update Firebase display name
+      await updateProfile(credential.user, {
+        displayName: normalizedName,
+      });
+
+      // Create Firestore user profile
+      // Public users always receive the least-privileged role.
       await setDoc(doc(db, "users", credential.user.uid), {
         uid: credential.user.uid,
-        fullName: form.fullName.trim(),
+        fullName: normalizedName,
         email: normalizedEmail,
-        role: "staff",
+        role: "user",
         status: "active",
         createdAt: serverTimestamp(),
-        invitedAt: invite.createdAt || null,
       });
-      await updateDoc(invite.ref, {
-        status: "accepted",
-        acceptedAt: serverTimestamp(),
-        acceptedBy: credential.user.uid,
+
+      setMessage({
+        type: "success",
+        text: "Your account was created successfully. Redirecting...",
       });
-      setMessage(
-        "Your staff account is active. Redirecting to your dashboard...",
-      );
-      window.setTimeout(
-        () => navigate("/staff/dashboard", { replace: true }),
-        900,
-      );
+
+      window.setTimeout(() => {
+        navigate("/user/coming-soon", { replace: true });
+      }, 700);
     } catch (error) {
-      let friendly =
-        error.message || "Could not activate your account. Please try again.";
-      if (error.code === "auth/email-already-in-use")
-        friendly =
-          "An account already exists for this email. Please sign in or contact your administrator.";
-      if (error.code === "auth/weak-password")
-        friendly = "Please choose a stronger password.";
-      if (
-        error.code === "permission-denied" ||
-        error.code === "firestore/permission-denied"
-      )
-        friendly =
-          "Firebase permissions are not configured for invitation activation yet. Contact your administrator.";
-      setErrors({ page: friendly });
+      console.error("Signup error:", error);
+
+      const errorMessages = {
+        "auth/email-already-in-use":
+          "This email address already has an account. Please log in.",
+
+        "auth/invalid-email": "Please enter a valid email address.",
+
+        "auth/weak-password": "Please choose a stronger password.",
+
+        "auth/too-many-requests": "Too many attempts. Please try again later.",
+
+        "auth/network-request-failed":
+          "Network error. Check your internet connection.",
+
+        "auth/operation-not-allowed":
+          "Email and password registration is not enabled in Firebase.",
+
+        "permission-denied":
+          "Your account was created, but its profile could not be saved. Please contact support.",
+
+        "firestore/permission-denied":
+          "Your account was created, but its profile could not be saved. Please contact support.",
+      };
+
+      setMessage({
+        type: "error",
+        text: errorMessages[error.code] || "Sign up failed. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-[var(--background)] font-['Poppins',sans-serif] text-[var(--heading)] transition-colors duration-300">
-      <div style={{ width: BASE_W * scale, height: BASE_H * scale }}>
-        <div
-          className="theme-transition flex overflow-hidden rounded-[64px] bg-[var(--surface)] shadow-[var(--shadow)]"
-          style={{
-            width: BASE_W,
-            height: BASE_H,
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-          }}
-        >
-          <div
-            className="shrink-0 bg-center bg-no-repeat"
-            style={{
-              width: 780,
-              backgroundImage: `url(${bgImage})`,
-              backgroundSize: "100% 100%",
-            }}
-          />
-          <div className="flex flex-1 flex-col justify-center gap-[24px] overflow-y-auto px-[88px] py-[50px]">
-            <div className="flex items-center gap-[24px]">
-              <span className="flex h-[80px] w-[80px] shrink-0 items-center justify-center rounded-full bg-[var(--light-beige)] text-[var(--primary)]">
-                <Icon name="invite" size={40} />
-              </span>
-              <div>
-                <h2 className="font-['Playfair_Display',serif] text-[54px] font-semibold leading-[60px] text-[var(--heading)]">
-                  Activate Staff Account
-                </h2>
-                <p className="text-[24px] text-[var(--text-secondary)]">
-                  Accept your invitation and create a password
-                </p>
-              </div>
+    <main className="signup-page relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[var(--background)] px-4 py-8 sm:px-6">
+      <style>{`
+        @keyframes signupFadeUp {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes signupFloat {
+          0%,100% { transform: translateY(0); }
+          50% { transform: translateY(-9px); }
+        }
+
+        @keyframes signupPulse {
+          0%,100% { opacity:.25; transform:scale(1); }
+          50% { opacity:.55; transform:scale(1.12); }
+        }
+
+        .signup-card {
+          animation: signupFadeUp .8s ease-out both;
+        }
+
+        .signup-logo {
+          animation: signupFloat 5s ease-in-out infinite;
+        }
+
+        .signup-decoration {
+          animation: signupPulse 7s ease-in-out infinite;
+        }
+
+        .signup-input {
+          transition: all .3s ease !important;
+        }
+
+        .signup-input:focus {
+          border-color:var(--primary) !important;
+          box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 13%,transparent) !important;
+          background:var(--surface) !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .signup-page *,
+          .signup-page *::before,
+          .signup-page *::after {
+            animation-duration:.01ms !important;
+            animation-iteration-count:1 !important;
+            transition-duration:.01ms !important;
+          }
+        }
+      `}</style>
+
+      <div className="pointer-events-none absolute -right-40 -top-40 h-[450px] w-[450px] rounded-full bg-[var(--light-beige)] opacity-50 blur-3xl signup-decoration" />
+
+      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[450px] w-[450px] rounded-full bg-[var(--soft-gold)] opacity-30 blur-3xl signup-decoration" />
+
+      <div className="signup-card relative mx-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-[30px] border border-[var(--border)] bg-[var(--surface)] px-5 py-8 shadow-[var(--shadow)] sm:px-10 sm:py-10 lg:rounded-[36px] lg:px-12 lg:py-11">
+        <div className="absolute left-1/2 top-0 h-[3px] w-24 -translate-x-1/2 rounded-full bg-[var(--champagne)]" />
+
+        <div className="mb-5 flex w-full justify-start">
+          <Link
+            to="/login"
+            className="group inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-[12px] font-medium text-[var(--text-secondary)] transition-all duration-300 hover:-translate-x-1 hover:border-[var(--primary)] hover:bg-[var(--light-beige)] hover:text-[var(--primary-hover)]"
+          >
+            <ArrowLeft
+              size={16}
+              className="transition-transform duration-300 group-hover:-translate-x-1"
+            />
+            <span>Back to Login</span>
+          </Link>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-[400px] flex-col items-center gap-6">
+          <div className="flex w-full flex-col items-center text-center">
+            <div className="signup-logo relative">
+              <div className="absolute inset-0 rounded-full bg-[var(--light-beige)] opacity-50 blur-2xl" />
+
+              <img
+                src={logo}
+                alt="SmartStock AI Logo"
+                className="relative mb-4 h-[85px] w-[190px] object-contain"
+              />
             </div>
 
-            {checkingInvite ? (
-              <p className="text-[25px] text-[var(--text-secondary)]">
-                Verifying your invitation...
-              </p>
-            ) : errors.page && !invite ? (
-              <div className="rounded-[24px] border border-[#b3261e]/30 bg-[#b3261e]/5 p-[28px] text-[23px] text-[#b3261e]">
-                {errors.page}
-                <p className="mt-4 text-[20px] text-[var(--text-secondary)]">
-                  If you are a staff member, ask your administrator to send you
-                  a new invitation link.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="rounded-[24px] border border-[var(--border)] bg-[var(--light-beige)]/40 p-[24px] text-[22px] text-[var(--text-secondary)]">
-                  You have been invited to join SmartStock AI as a{" "}
-                  <strong className="text-[var(--primary)]">Staff</strong>{" "}
-                  member. Your role is assigned by the administrator.
-                </div>
-                <form
-                  onSubmit={handleSubmit}
-                  noValidate
-                  className="flex flex-col gap-[18px]"
-                >
-                  <Field
-                    label="Full Name"
-                    icon="user"
-                    name="fullName"
-                    placeholder="Enter your full name"
-                    value={form.fullName}
-                    onChange={handleChange}
-                    error={errors.fullName}
-                  />
-                  <Field
-                    label="Invited Email Address"
-                    icon="mail"
-                    type="email"
-                    name="email"
-                    placeholder="Your invited email"
-                    value={form.email}
-                    onChange={handleChange}
-                    error={errors.email}
-                    readOnly
-                  />
-                  <div className="grid grid-cols-2 items-start gap-[24px]">
-                    <Field
-                      label="Create Password"
-                      icon="lock"
-                      type="password"
-                      name="password"
-                      placeholder="Create a password"
-                      value={form.password}
-                      onChange={handleChange}
-                      error={errors.password}
-                    />
-                    <Field
-                      label="Confirm Password"
-                      icon="lock"
-                      type="password"
-                      name="confirm"
-                      placeholder="Confirm password"
-                      value={form.confirm}
-                      onChange={handleChange}
-                      error={errors.confirm}
-                    />
-                  </div>
-                  {errors.page && (
-                    <p className="rounded-xl bg-[#b3261e]/5 p-3 text-[20px] text-[#b3261e]">
-                      {errors.page}
-                    </p>
-                  )}
-                  {message && (
-                    <p className="rounded-xl bg-[var(--light-beige)] p-3 text-[20px] text-[var(--primary)]">
-                      {message}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={loading || !invite}
-                    className="mt-[8px] flex h-[82px] items-center justify-center rounded-full bg-[var(--primary)] text-[27px] font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {loading
-                      ? "Activating Account..."
-                      : "Activate Staff Account"}
-                  </button>
-                </form>
-              </>
-            )}
-            <p className="text-center text-[21px] text-[var(--text-secondary)]">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-semibold text-[var(--primary)] hover:underline"
-              >
-                Log in
-              </Link>
+            <div className="mb-3 flex items-center gap-3">
+              <div className="h-px w-8 bg-[var(--champagne)]" />
+
+              <span className="text-[10px] font-semibold uppercase tracking-[3px] text-[var(--primary)]">
+                SmartStock AI
+              </span>
+
+              <div className="h-px w-8 bg-[var(--champagne)]" />
+            </div>
+
+            <h1 className="font-serif text-[32px] font-medium leading-tight tracking-wide text-[var(--heading)] sm:text-[36px]">
+              Create Account
+            </h1>
+
+            <p className="mt-2 text-sm tracking-wide text-[var(--text-secondary)]">
+              Sign up to get started with SmartStock AI
             </p>
+
+            <div className="mt-5 flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2">
+              <ShieldCheck size={14} className="text-[var(--champagne)]" />
+
+              <span className="text-[10px] tracking-wide text-[var(--text-secondary)]">
+                Secure Account Registration
+              </span>
+
+              <Sparkles size={13} className="text-[var(--champagne)]" />
+            </div>
           </div>
+
+          <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
+            {/* Full Name */}
+            <div className="relative w-full">
+              <UserRound
+                size={21}
+                className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+              />
+
+              <input
+                type="text"
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                style={inputStyle}
+                className="signup-input"
+                required
+              />
+            </div>
+
+            {/* Email */}
+            <div className="relative w-full">
+              <Mail
+                size={21}
+                className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+              />
+
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email Address"
+                style={inputStyle}
+                className="signup-input"
+                required
+              />
+            </div>
+
+            {/* Password */}
+            <div className="relative w-full">
+              <Lock
+                size={21}
+                className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+              />
+
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Create Password"
+                style={inputStyle}
+                className="signup-input"
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition hover:text-[var(--primary)]"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={21} /> : <Eye size={21} />}
+              </button>
+            </div>
+
+            {/* Confirm Password */}
+            <div className="relative w-full">
+              <Lock
+                size={21}
+                className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+              />
+
+              <input
+                type={showConfirm ? "text" : "password"}
+                autoComplete="new-password"
+                dir="ltr"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm Password"
+                style={inputStyle}
+                className="signup-input"
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowConfirm((value) => !value)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] transition hover:text-[var(--primary)]"
+                aria-label={showConfirm ? "Hide password" : "Show password"}
+              >
+                {showConfirm ? <EyeOff size={21} /> : <Eye size={21} />}
+              </button>
+            </div>
+
+            {/* Password Requirements */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-[11px] leading-5 text-[var(--text-secondary)]">
+              Password must be at least 8 characters and include an uppercase
+              letter, lowercase letter, number, and special character.
+            </div>
+
+            {/* Message */}
+            {message.text && (
+              <div
+                className="flex animate-[signupFadeUp_.4s_ease-out] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-xs text-[var(--heading)]"
+                style={{
+                  borderColor:
+                    message.type === "success"
+                      ? "color-mix(in srgb,#22c55e 40%,var(--border))"
+                      : "color-mix(in srgb,#ef4444 40%,var(--border))",
+                }}
+              >
+                {message.type === "success" ? (
+                  <CheckCircle2 size={17} className="shrink-0 text-green-500" />
+                ) : (
+                  <AlertCircle size={17} className="shrink-0 text-red-500" />
+                )}
+
+                <span>{message.text}</span>
+              </div>
+            )}
+
+            {/* Sign Up Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="group mt-1 flex h-[52px] w-full items-center justify-center gap-3 rounded-full bg-[var(--primary)] text-[13px] font-semibold tracking-[1px] text-white shadow-[var(--shadow)] transition-all duration-300 hover:-translate-y-1 hover:bg-[var(--primary-hover)] hover:shadow-xl active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span>{loading ? "Creating Account..." : "Sign Up"}</span>
+
+              {!loading && (
+                <ArrowRight
+                  size={18}
+                  className="transition-transform duration-300 group-hover:translate-x-2"
+                />
+              )}
+            </button>
+          </form>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-8 w-full border-t border-[var(--border)] pt-5 text-center">
+          <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="font-semibold text-[var(--primary)] transition-colors hover:text-[var(--primary-hover)] hover:underline"
+            >
+              Login
+            </Link>
+          </p>
+
+          <p className="text-[10px] tracking-[0.5px] text-[var(--text-secondary)]">
+            © 2026 SmartStock AI. All rights reserved.
+          </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

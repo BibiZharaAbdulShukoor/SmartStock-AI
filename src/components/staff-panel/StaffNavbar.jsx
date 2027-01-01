@@ -1,90 +1,382 @@
-import { useEffect, useState } from "react";
-import { Bell, Menu, Search, ChevronDown, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
-import { getNotifications, getStaffProfile } from "../../services/staffService";
+import {
+  Search,
+  Menu,
+  ChevronDown,
+  User,
+  Settings,
+  LogOut,
+  Bell,
+  X,
+  Package,
+  ShoppingBag,
+  CalendarDays,
+  Users,
+  ClipboardList,
+  Check,
+  CheckCheck,
+  Clock,
+  ArrowRight,
+  Inbox,
+} from "lucide-react";
+
+import { signOut } from "firebase/auth";
+import { auth } from "../../firebase/firebase";
+
+import {
+  getStaffProfile,
+  getTasks,
+  getOrders,
+  getRentals,
+  getCustomers,
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "../../services/staffService";
 
 import ThemeSwitcher from "../ThemeSwitcher";
 
-export default function StaffNavbar({ onMenu }) {
-  const [profile, setProfile] = useState(() => getStaffProfile());
+// =====================================
+// PROFILE
+// =====================================
 
-  const [unread, setUnread] = useState(
-    () => getNotifications().filter((n) => !n.read).length,
-  );
+const getCurrentStaff = () => {
+  try {
+    const staff = getStaffProfile() || {};
+    const firebaseUser = auth.currentUser;
+
+    return {
+      ...staff,
+      name:
+        staff.fullName || staff.name || firebaseUser?.displayName || "Staff",
+      email: staff.email || firebaseUser?.email || "",
+      photoURL:
+        staff.photoURL ||
+        staff.photoUrl ||
+        staff.avatar ||
+        firebaseUser?.photoURL ||
+        "",
+      role: staff.role || "Staff Member",
+    };
+  } catch {
+    return {
+      name: "Staff",
+      email: "",
+      photoURL: "",
+      role: "Staff Member",
+    };
+  }
+};
+
+// =====================================
+// SEARCH DATA
+// =====================================
+
+const getSearchData = () => {
+  const tasks = getTasks();
+  const orders = getOrders();
+  const rentals = getRentals();
+  const customers = getCustomers();
+
+  return [
+    ...tasks.map((item) => ({
+      id: item.id,
+      title: item.title || "Untitled Task",
+      subtitle: `Task • ${item.status || "Pending"}`,
+      icon: ClipboardList,
+      path: "/staff/tasks",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...orders.map((item) => ({
+      id: item.id,
+      title: `Order #${item.id}`,
+      subtitle: `Order • ${item.customer || ""} • ${item.status || ""}`,
+      icon: ShoppingBag,
+      path: "/staff/orders",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...rentals.map((item) => ({
+      id: item.id,
+      title: item.customer || item.customerName || `Rental #${item.id}`,
+      subtitle: `Rental • ${item.dress || item.dressName || ""}`,
+      icon: CalendarDays,
+      path: "/staff/rentals",
+      searchText: Object.values(item).join(" "),
+    })),
+
+    ...customers.map((item) => ({
+      id: item.id,
+      title: item.name || item.fullName || "Unnamed Customer",
+      subtitle: `Customer • ${item.email || item.phone || ""}`,
+      icon: Users,
+      path: "/staff/customers",
+      searchText: Object.values(item).join(" "),
+    })),
+  ];
+};
+
+// =====================================
+// NOTIFICATION HELPERS
+// =====================================
+
+const getNotificationPath = (notification) => {
+  const type = String(notification.type || "").toLowerCase();
+
+  if (type === "task") return "/staff/tasks";
+  if (type === "order") return "/staff/orders";
+  if (type === "rental") return "/staff/rentals";
+  if (type === "customer") return "/staff/customers";
+
+  return "/staff/notifications";
+};
+
+const getNotificationIcon = (type) => {
+  switch (String(type || "").toLowerCase()) {
+    case "task":
+      return ClipboardList;
+    case "order":
+      return ShoppingBag;
+    case "rental":
+      return CalendarDays;
+    case "customer":
+      return Users;
+    case "inventory":
+      return Package;
+    default:
+      return Bell;
+  }
+};
+
+// =====================================
+// NAVBAR
+// =====================================
+
+export default function StaffNavbar({ onMenu }) {
+  const navigate = useNavigate();
+
+  const profileRef = useRef(null);
+  const notificationRef = useRef(null);
+  const searchRef = useRef(null);
+
+  const [profile, setProfile] = useState(getCurrentStaff);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
+  const [searchData, setSearchData] = useState(getSearchData);
+
+  const [notifications, setNotifications] = useState(getNotifications);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+
   // =====================================
-  // SYNC PROFILE AND NOTIFICATIONS
+  // SYNC DATA
   // =====================================
+
   useEffect(() => {
     const sync = () => {
-      const staffProfile = getStaffProfile();
-
-      // Update name immediately
-      setProfile({
-        ...staffProfile,
-        name: staffProfile.fullName || staffProfile.name || "Staff",
-      });
-
-      // Update unread notifications
-      setUnread(getNotifications().filter((n) => !n.read).length);
+      setProfile(getCurrentStaff());
+      setNotifications(getNotifications());
+      setSearchData(getSearchData());
     };
 
-    // Initial sync
     sync();
 
-    // Listen for staff data updates
-    window.addEventListener("smartstock-staff-updated", sync);
-
-    // Listen for profile name updates
-    window.addEventListener("smartstock-user-updated", sync);
-
-    // Listen for browser storage updates
     window.addEventListener("storage", sync);
+    window.addEventListener("smartstock-staff-updated", sync);
+    window.addEventListener("smartstock-user-updated", sync);
+    window.addEventListener("smartstock:data-updated", sync);
 
     return () => {
+      window.removeEventListener("storage", sync);
       window.removeEventListener("smartstock-staff-updated", sync);
       window.removeEventListener("smartstock-user-updated", sync);
-      window.removeEventListener("storage", sync);
+      window.removeEventListener("smartstock:data-updated", sync);
     };
   }, []);
 
+  // =====================================
+  // CLOSE MENUS ON OUTSIDE CLICK
+  // =====================================
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
+        setNotificationOpen(false);
+      }
+
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  // =====================================
+  // SEARCH RESULTS
+  // =====================================
+
+  const filteredResults = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    if (!query) return [];
+
+    return searchData
+      .filter((item) => {
+        const text =
+          `${item.title} ${item.subtitle} ${item.searchText}`.toLowerCase();
+
+        return text.includes(query);
+      })
+      .slice(0, 10);
+  }, [searchTerm, searchData]);
+
+  const handleSearchResult = (item) => {
+    navigate(item.path);
+
+    setSearchTerm("");
+    setSearchOpen(false);
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter" && filteredResults.length > 0) {
+      handleSearchResult(filteredResults[0]);
+    }
+
+    if (event.key === "Escape") {
+      setSearchOpen(false);
+    }
+  };
+
+  // =====================================
+  // NOTIFICATION COUNTS
+  // =====================================
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  // =====================================
+  // OPEN NOTIFICATION
+  // =====================================
+
+  const handleNotificationClick = (notification) => {
+    if (!notification.read) {
+      markNotificationRead(notification.id);
+      setNotifications(getNotifications());
+    }
+
+    setNotificationOpen(false);
+
+    navigate(getNotificationPath(notification));
+  };
+
+  // =====================================
+  // MARK ALL AS READ
+  // =====================================
+
+  const handleMarkAllRead = () => {
+    markAllNotificationsRead();
+    setNotifications(getNotifications());
+  };
+
+  // =====================================
+  // VIEW ALL NOTIFICATIONS
+  // =====================================
+
+  const handleViewAll = () => {
+    setNotificationOpen(false);
+    navigate("/staff/notifications");
+  };
+
+  // =====================================
+  // LOGOUT
+  // =====================================
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+
+      localStorage.removeItem("smartstock_current_user");
+      sessionStorage.removeItem("smartstock_current_user");
+
+      setProfileOpen(false);
+
+      navigate("/login?logout=staff", { replace: true });
+    } catch (error) {
+      console.error("Staff logout error:", error);
+      alert("Logout failed. Please try again.");
+    }
+  };
+
+  // =====================================
+  // USER INITIALS
+  // =====================================
+
+  const userInitials =
+    (profile.name || "Staff")
+      .trim()
+      .split(/\s+/)
+      .map((word) => word[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "S";
+
+  const menuItemStyle = {
+    color: "var(--text-secondary)",
+  };
+
+  const iconBoxStyle = {
+    backgroundColor: "var(--light-beige)",
+    color: "var(--primary)",
+  };
+
+  // =====================================
+  // RENDER
+  // =====================================
+
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-30 h-[58px] border-b transition-all duration-300 lg:left-[273px]"
+      className="fixed left-0 right-0 top-0 z-50 h-[58px] border-b backdrop-blur-xl transition-all duration-300 lg:left-[273px]"
       style={{
-        backgroundColor: "var(--surface)",
+        backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
         borderColor: "var(--border)",
-        boxShadow: "var(--shadow)",
       }}
     >
       <nav className="flex h-full w-full items-center justify-between px-4 sm:px-6">
-        {/* Left Side */}
+        {/* LEFT SIDE */}
+
         <div className="flex items-center gap-4">
-          {/* Mobile Sidebar Button */}
           <button
             type="button"
             onClick={onMenu}
             className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors lg:hidden"
             style={{ color: "var(--text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--light-beige)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
             aria-label="Open menu"
           >
             <Menu size={21} />
           </button>
 
-          {/* Desktop Search */}
-          <div className="relative hidden sm:block">
+          {/* DESKTOP SEARCH */}
+
+          <div className="relative hidden sm:block" ref={searchRef}>
             <div
-              className="flex h-[36px] w-[220px] shrink-0 items-center gap-3 rounded-full border px-3 transition-colors duration-300 md:w-[280px]"
+              className="flex h-[36px] w-[220px] items-center gap-3 rounded-full border px-3 transition-colors md:w-[280px]"
               style={{
                 backgroundColor: "var(--light-beige)",
                 borderColor: searchOpen ? "var(--primary)" : "var(--border)",
@@ -92,7 +384,6 @@ export default function StaffNavbar({ onMenu }) {
             >
               <Search
                 size={16}
-                strokeWidth={1.8}
                 className="shrink-0"
                 style={{ color: "var(--text-secondary)" }}
               />
@@ -105,8 +396,9 @@ export default function StaffNavbar({ onMenu }) {
                   setSearchOpen(true);
                 }}
                 onFocus={() => setSearchOpen(true)}
+                onKeyDown={handleSearchKeyDown}
                 placeholder="Search here..."
-                className="h-full w-full min-w-0 bg-transparent text-left text-xs outline-none"
+                className="h-full w-full min-w-0 bg-transparent text-xs outline-none"
                 style={{ color: "var(--heading)" }}
               />
 
@@ -123,9 +415,106 @@ export default function StaffNavbar({ onMenu }) {
                 </button>
               )}
             </div>
+
+            {/* SEARCH DROPDOWN */}
+
+            {searchOpen && searchTerm.trim() && (
+              <div
+                className="absolute left-0 top-full z-[100] mt-2 w-[300px] overflow-hidden rounded-xl border shadow-xl md:w-[350px]"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--border)",
+                  boxShadow: "var(--shadow)",
+                }}
+              >
+                <div
+                  className="border-b px-4 py-3 text-[11px] font-semibold"
+                  style={{
+                    color: "var(--text-secondary)",
+                    borderColor: "var(--border)",
+                  }}
+                >
+                  SEARCH RESULTS
+                </div>
+
+                {filteredResults.length > 0 ? (
+                  <div className="max-h-[350px] overflow-y-auto p-2">
+                    {filteredResults.map((item, index) => {
+                      const Icon = item.icon;
+
+                      return (
+                        <button
+                          key={`${item.path}-${item.id}-${index}`}
+                          type="button"
+                          onClick={() => handleSearchResult(item)}
+                          className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors"
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              "var(--light-beige)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              "transparent";
+                          }}
+                        >
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                            style={iconBoxStyle}
+                          >
+                            <Icon size={17} />
+                          </span>
+
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className="block truncate text-xs font-semibold"
+                              style={{ color: "var(--heading)" }}
+                            >
+                              {item.title}
+                            </span>
+
+                            <span
+                              className="mt-1 block truncate text-[10px]"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {item.subtitle}
+                            </span>
+                          </span>
+
+                          <ArrowRight
+                            size={14}
+                            style={{ color: "var(--text-secondary)" }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="px-4 py-8 text-center">
+                    <Search
+                      size={23}
+                      className="mx-auto mb-2"
+                      style={{ color: "var(--text-secondary)" }}
+                    />
+
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: "var(--heading)" }}
+                    >
+                      No results found
+                    </p>
+
+                    <p
+                      className="mt-1 text-[10px]"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      Try another name or keyword.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Mobile Title */}
           <p
             className="text-sm font-semibold sm:hidden"
             style={{ color: "var(--heading)" }}
@@ -134,116 +523,468 @@ export default function StaffNavbar({ onMenu }) {
           </p>
         </div>
 
-        {/* Right Side */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          {/* Mobile Search */}
+        {/* RIGHT SIDE */}
+
+        <div className="flex items-center gap-2 sm:gap-4">
+          {/* MOBILE SEARCH */}
+
           <button
             type="button"
             onClick={() => {
               setSearchOpen(!searchOpen);
               setSearchTerm("");
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors sm:hidden"
-            style={{ color: "var(--text-secondary)" }}
+            className="flex h-9 w-9 items-center justify-center rounded-lg sm:hidden"
+            style={{
+              color: "var(--text-secondary)",
+              backgroundColor: searchOpen
+                ? "var(--light-beige)"
+                : "transparent",
+            }}
             aria-label="Search"
           >
             <Search size={19} />
           </button>
 
-          {/* Dark / Light Mode */}
+          {/* THEME */}
+
           <ThemeSwitcher />
 
-          {/* Notification */}
-          <Link
-            to="/staff/notifications"
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
-            style={{ color: "var(--text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--light-beige)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
-            aria-label="Notifications"
-          >
-            <Bell size={20} strokeWidth={1.8} />
+          {/* NOTIFICATIONS */}
 
-            {unread > 0 && (
-              <span className="absolute right-1 top-1 size-2 rounded-full bg-rose-500 ring-2 ring-[var(--surface)]" />
+          <div className="relative" ref={notificationRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setNotificationOpen(!notificationOpen);
+                setProfileOpen(false);
+                setSearchOpen(false);
+              }}
+              className="relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
+              style={{
+                color: "var(--text-secondary)",
+                backgroundColor: notificationOpen
+                  ? "var(--light-beige)"
+                  : "transparent",
+              }}
+              aria-label="Open notifications"
+            >
+              <Bell size={20} strokeWidth={1.8} />
+
+              {unreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-[var(--surface)]">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* NOTIFICATION DROPDOWN */}
+
+            {notificationOpen && (
+              <div
+                className="absolute right-0 top-full z-[110] mt-3 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border shadow-xl sm:w-[390px]"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--border)",
+                  boxShadow: "var(--shadow)",
+                }}
+              >
+                {/* HEADER */}
+
+                <div
+                  className="flex items-center justify-between border-b px-4 py-3"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <div>
+                    <h3
+                      className="text-sm font-semibold"
+                      style={{ color: "var(--heading)" }}
+                    >
+                      Notifications
+                    </h3>
+
+                    <p
+                      className="mt-1 text-[10px]"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {unreadCount > 0
+                        ? `${unreadCount} unread notifications`
+                        : "You are all caught up"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="flex items-center gap-1 text-[10px] font-semibold"
+                        style={{ color: "var(--primary)" }}
+                      >
+                        <CheckCheck size={14} />
+                        Mark all read
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setNotificationOpen(false)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg"
+                      style={{ color: "var(--text-secondary)" }}
+                      aria-label="Close notifications"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* NOTIFICATION LIST */}
+
+                <div className="max-h-[390px] overflow-y-auto">
+                  {notifications.length > 0 ? (
+                    notifications.map((notification) => {
+                      const Icon = getNotificationIcon(notification.type);
+
+                      return (
+                        <button
+                          key={notification.id}
+                          type="button"
+                          onClick={() => handleNotificationClick(notification)}
+                          className="flex w-full items-start gap-3 border-b px-4 py-3 text-left transition-colors"
+                          style={{
+                            borderColor: "var(--border)",
+                            backgroundColor: notification.read
+                              ? "transparent"
+                              : "var(--light-beige)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              "var(--light-beige)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                              notification.read
+                                ? "transparent"
+                                : "var(--light-beige)";
+                          }}
+                        >
+                          <span
+                            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                            style={iconBoxStyle}
+                          >
+                            <Icon size={17} />
+                          </span>
+
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-start justify-between gap-2">
+                              <span
+                                className="text-xs font-semibold"
+                                style={{ color: "var(--heading)" }}
+                              >
+                                {notification.title || "Notification"}
+                              </span>
+
+                              {!notification.read && (
+                                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-rose-500" />
+                              )}
+                            </span>
+
+                            <span
+                              className="mt-1 block text-[11px] leading-5"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {notification.message || ""}
+                            </span>
+
+                            <span
+                              className="mt-2 flex items-center gap-1 text-[10px]"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              <Clock size={11} />
+                              {notification.time || "Recently"}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="px-5 py-10 text-center">
+                      <Inbox
+                        size={30}
+                        className="mx-auto mb-3"
+                        style={{ color: "var(--text-secondary)" }}
+                      />
+
+                      <p
+                        className="text-xs font-semibold"
+                        style={{ color: "var(--heading)" }}
+                      >
+                        No notifications yet
+                      </p>
+
+                      <p
+                        className="mt-1 text-[10px]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        New updates will appear here.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* VIEW ALL */}
+
+                <button
+                  type="button"
+                  onClick={handleViewAll}
+                  className="flex w-full items-center justify-center gap-2 border-t px-4 py-3 text-xs font-semibold transition-colors"
+                  style={{
+                    borderColor: "var(--border)",
+                    color: "var(--primary)",
+                    backgroundColor: "var(--surface)",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor =
+                      "var(--light-beige)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "var(--surface)";
+                  }}
+                >
+                  View All Notifications
+                  <ArrowRight size={14} />
+                </button>
+              </div>
             )}
-          </Link>
+          </div>
 
-          {/* Divider */}
+          {/* DIVIDER */}
+
           <div
             className="hidden h-8 w-px sm:block"
             style={{ backgroundColor: "var(--border)" }}
           />
 
-          {/* Profile */}
-          <Link
-            to="/staff/profile"
-            className="flex items-center gap-2 rounded-lg p-1 transition sm:gap-2.5"
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--light-beige)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-            }}
-          >
-            {/* Avatar */}
-            <div
-              className="flex h-[35px] w-[35px] items-center justify-center rounded-full border text-sm font-bold"
-              style={{
-                backgroundColor: "var(--light-beige)",
-                borderColor: "var(--border)",
-                color: "var(--primary)",
-              }}
-            >
-              {(profile.name || "Staff")
-                .split(" ")
-                .map((x) => x[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </div>
+          {/* PROFILE */}
 
-            {/* Name and Role */}
-            <div className="hidden sm:block">
-              <p
-                className="text-[12px] font-medium"
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(!profileOpen);
+                setNotificationOpen(false);
+                setSearchOpen(false);
+              }}
+              className="flex items-center gap-2 rounded-lg p-1 transition sm:gap-2.5"
+              style={{ color: "var(--heading)" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "var(--light-beige)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
+              aria-label="Open profile menu"
+            >
+              <div
+                className="flex h-[35px] w-[35px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
+                style={{
+                  backgroundColor: "var(--light-beige)",
+                  borderColor: "var(--border)",
+                  color: "var(--primary)",
+                }}
+              >
+                {profile.photoURL ? (
+                  <img
+                    src={profile.photoURL}
+                    alt={profile.name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  userInitials
+                )}
+              </div>
+
+              <span
+                className="hidden max-w-[120px] truncate text-[12px] font-medium sm:block"
                 style={{ color: "var(--heading)" }}
               >
-                {profile.name || "Staff"}
-              </p>
+                {profile.name}
+              </span>
 
-              <p
-                className="text-[10px]"
+              <ChevronDown
+                size={15}
+                className={`hidden transition-transform sm:block ${
+                  profileOpen ? "rotate-180" : ""
+                }`}
                 style={{ color: "var(--text-secondary)" }}
-              >
-                {profile.role || "Staff Member"}
-              </p>
-            </div>
+              />
+            </button>
 
-            <ChevronDown
-              size={15}
-              className="hidden sm:block"
-              style={{ color: "var(--text-secondary)" }}
-            />
-          </Link>
+            {/* PROFILE DROPDOWN */}
+
+            {profileOpen && (
+              <div
+                className="absolute right-0 top-full z-[110] mt-3 w-[250px] overflow-hidden rounded-2xl border shadow-xl"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--border)",
+                  boxShadow: "var(--shadow)",
+                }}
+              >
+                <div
+                  className="border-b p-3"
+                  style={{
+                    backgroundColor: "var(--light-beige)",
+                    borderColor: "var(--border)",
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border text-base font-bold"
+                      style={{
+                        backgroundColor: "var(--soft-gold)",
+                        borderColor: "var(--champagne)",
+                        color: "var(--primary)",
+                      }}
+                    >
+                      {profile.photoURL ? (
+                        <img
+                          src={profile.photoURL}
+                          alt={profile.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        userInitials
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <p
+                        className="truncate text-sm font-semibold"
+                        style={{ color: "var(--heading)" }}
+                      >
+                        {profile.name}
+                      </p>
+
+                      <p
+                        className="mt-1 truncate text-[10px]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {profile.email || "No email available"}
+                      </p>
+
+                      <span
+                        className="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] capitalize"
+                        style={{
+                          backgroundColor: "var(--soft-gold)",
+                          color: "var(--primary)",
+                        }}
+                      >
+                        {profile.role}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1 p-1">
+                  <Link
+                    to="/staff/profile"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
+                    style={menuItemStyle}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor =
+                        "var(--light-beige)";
+                      e.currentTarget.style.color = "var(--primary)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.color = "var(--text-secondary)";
+                    }}
+                  >
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={iconBoxStyle}
+                    >
+                      <User size={17} />
+                    </span>
+                    My Profile
+                  </Link>
+
+                  <Link
+                    to="/staff/settings"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
+                    style={menuItemStyle}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor =
+                        "var(--light-beige)";
+                      e.currentTarget.style.color = "var(--primary)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.color = "var(--text-secondary)";
+                    }}
+                  >
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={iconBoxStyle}
+                    >
+                      <Settings size={17} />
+                    </span>
+                    Settings
+                  </Link>
+
+                  <div
+                    className="my-1 border-t"
+                    style={{ borderColor: "var(--border)" }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
+                    style={{ color: "#D94B4B" }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor =
+                        "rgba(217, 75, 75, 0.08)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                    }}
+                  >
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={{
+                        backgroundColor: "rgba(217, 75, 75, 0.08)",
+                      }}
+                    >
+                      <LogOut size={17} />
+                    </span>
+                    Logout
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </nav>
 
-      {/* Mobile Search Panel */}
+      {/* MOBILE SEARCH */}
+
       {searchOpen && (
         <div
-          className="absolute left-0 right-0 top-full border-b p-3 sm:hidden"
+          className="absolute left-0 right-0 top-full z-[100] border-b p-3 sm:hidden"
           style={{
             backgroundColor: "var(--surface)",
             borderColor: "var(--border)",
           }}
         >
           <div
-            className="flex h-[36px] items-center gap-3 rounded-full border px-3"
+            className="flex h-[38px] items-center gap-3 rounded-full border px-3"
             style={{
               backgroundColor: "var(--light-beige)",
               borderColor: "var(--border)",
@@ -255,12 +996,71 @@ export default function StaffNavbar({ onMenu }) {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search here..."
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search tasks, orders, rentals..."
               className="w-full bg-transparent text-xs outline-none"
               style={{ color: "var(--heading)" }}
               autoFocus
             />
+
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setSearchOpen(false);
+              }}
+              aria-label="Close search"
+            >
+              <X size={15} style={{ color: "var(--text-secondary)" }} />
+            </button>
           </div>
+
+          {searchTerm.trim() && (
+            <div
+              className="mt-2 max-h-[280px] overflow-y-auto rounded-xl border p-1"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              {filteredResults.length > 0 ? (
+                filteredResults.map((item, index) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <button
+                      key={`${item.path}-${item.id}-${index}`}
+                      type="button"
+                      onClick={() => handleSearchResult(item)}
+                      className="flex w-full items-center gap-3 rounded-lg p-3 text-left"
+                      style={{ color: "var(--heading)" }}
+                    >
+                      <Icon size={17} style={{ color: "var(--primary)" }} />
+
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold">
+                          {item.title}
+                        </span>
+                        <span
+                          className="mt-1 block truncate text-[10px]"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {item.subtitle}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              ) : (
+                <p
+                  className="px-3 py-5 text-center text-xs"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  No results found
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </header>

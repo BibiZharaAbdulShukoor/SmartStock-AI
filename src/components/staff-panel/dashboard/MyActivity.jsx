@@ -69,10 +69,7 @@ export default function MyActivity() {
     window.addEventListener("smartstock-staff-updated", refreshActivities);
 
     return () => {
-      window.removeEventListener(
-        "smartstock-staff-updated",
-        refreshActivities
-      );
+      window.removeEventListener("smartstock-staff-updated", refreshActivities);
     };
   }, [refreshActivities]);
 

@@ -1,9 +1,9 @@
-﻿import { customers as initialCustomers } from "./customers";
+﻿﻿import { customers as initialCustomers } from "./customers";
 
 const STORAGE_KEY = "smartstock_customers";
 
 const initialCustomersById = new Map(
-  initialCustomers.map((customer) => [String(customer.id), customer])
+  initialCustomers.map((customer) => [String(customer.id), customer]),
 );
 
 // Keep customer segments separate from customer statuses
@@ -63,9 +63,7 @@ export const subscribeCustomers = (listener) => {
 
 export const updateCustomers = (updater) => {
   const updatedCustomers =
-    typeof updater === "function"
-      ? updater(customerList)
-      : updater;
+    typeof updater === "function" ? updater(customerList) : updater;
 
   customerList = updatedCustomers.map(normalizeCustomer);
 
@@ -74,8 +72,5 @@ export const updateCustomers = (updater) => {
 };
 
 export const addCustomer = (customer) => {
-  updateCustomers((previousCustomers) => [
-    customer,
-    ...previousCustomers,
-  ]);
+  updateCustomers((previousCustomers) => [customer, ...previousCustomers]);
 };

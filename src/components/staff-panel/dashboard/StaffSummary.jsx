@@ -9,20 +9,50 @@ import {
 } from "lucide-react";
 import { getTasks, getRentals } from "../../../services/staffService";
 import { getMyOrders } from "../../../services/staffOrderService";
-import {
-  getCustomers,
-  subscribeCustomers,
-} from "../../../data/customerStore";
+import { getCustomers, subscribeCustomers } from "../../../data/customerStore";
 
 const items = [
-  { key: "tasks", label: "My Tasks", sub: "Tasks assigned to you", icon: ClipboardList, to: "/staff/tasks" },
-  { key: "orders", label: "My Orders", sub: "Orders to take care of", icon: ShoppingBag, to: "/staff/orders" },
-  { key: "rentals", label: "My Rentals", sub: "Active rental records", icon: CalendarDays, to: "/staff/rentals" },
-  { key: "completed", label: "Completed Tasks", sub: "Tasks completed", icon: CheckCircle2, to: "/staff/tasks" },
-  { key: "customers", label: "My Customers", sub: "Customers in the system", icon: Users, to: "/staff/customers" },
+  {
+    key: "tasks",
+    label: "My Tasks",
+    sub: "Tasks assigned to you",
+    icon: ClipboardList,
+    to: "/staff/tasks",
+  },
+  {
+    key: "orders",
+    label: "My Orders",
+    sub: "Orders to take care of",
+    icon: ShoppingBag,
+    to: "/staff/orders",
+  },
+  {
+    key: "rentals",
+    label: "My Rentals",
+    sub: "Active rental records",
+    icon: CalendarDays,
+    to: "/staff/rentals",
+  },
+  {
+    key: "completed",
+    label: "Completed Tasks",
+    sub: "Tasks completed",
+    icon: CheckCircle2,
+    to: "/staff/tasks",
+  },
+  {
+    key: "customers",
+    label: "My Customers",
+    sub: "Customers in the system",
+    icon: Users,
+    to: "/staff/customers",
+  },
 ];
 
-const normalize = (value) => String(value || "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
 
 function getDashboardSummary() {
   const tasks = getTasks();
@@ -30,10 +60,19 @@ function getDashboardSummary() {
   const rentals = getRentals();
 
   return {
-    tasks: tasks.filter((task) => normalize(task.status) !== "completed").length,
-    orders: orders.filter((order) => !["delivered", "completed", "cancelled", "returned"].includes(normalize(order.orderStatus || order.status))).length,
-    rentals: rentals.filter((rental) => !["returned", "cancelled"].includes(normalize(rental.status))).length,
-    completed: tasks.filter((task) => normalize(task.status) === "completed").length,
+    tasks: tasks.filter((task) => normalize(task.status) !== "completed")
+      .length,
+    orders: orders.filter(
+      (order) =>
+        !["delivered", "completed", "cancelled", "returned"].includes(
+          normalize(order.orderStatus || order.status),
+        ),
+    ).length,
+    rentals: rentals.filter(
+      (rental) => !["returned", "cancelled"].includes(normalize(rental.status)),
+    ).length,
+    completed: tasks.filter((task) => normalize(task.status) === "completed")
+      .length,
     customers: getCustomers().length,
   };
 }

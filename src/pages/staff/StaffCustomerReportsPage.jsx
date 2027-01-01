@@ -1,13 +1,28 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, Download, Users, UserPlus, UserCheck, Crown,
-  FileBarChart2
+  ArrowLeft,
+  Download,
+  Users,
+  UserPlus,
+  UserCheck,
+  Crown,
+  FileBarChart2,
 } from "lucide-react";
 import {
-  ResponsiveContainer, PieChart, Pie, Cell, Tooltip,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  LineChart, Line, Legend
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  LineChart,
+  Line,
+  Legend,
 } from "recharts";
 import StaffPageHeader from "../../components/staff-panel/common/StaffPageHeader";
 import { getCustomers } from "../../data/customerStore";
@@ -26,11 +41,28 @@ const matchesOrder = (order, customer) => {
   const id = order.customerId || linked.id || linked.customerId;
   if (id && String(id) === String(customer.id)) return true;
 
-  const email = String(order.customerEmail || linked.email || "").trim().toLowerCase();
-  if (email && email === String(customer.email || "").trim().toLowerCase()) return true;
+  const email = String(order.customerEmail || linked.email || "")
+    .trim()
+    .toLowerCase();
+  if (
+    email &&
+    email ===
+      String(customer.email || "")
+        .trim()
+        .toLowerCase()
+  )
+    return true;
 
-  const name = String(order.customerName || linked.name || "").trim().toLowerCase();
-  return Boolean(name && name === String(customer.name || "").trim().toLowerCase());
+  const name = String(order.customerName || linked.name || "")
+    .trim()
+    .toLowerCase();
+  return Boolean(
+    name &&
+    name ===
+      String(customer.name || "")
+        .trim()
+        .toLowerCase(),
+  );
 };
 
 export default function StaffCustomerReportsPage() {
@@ -59,21 +91,38 @@ export default function StaffCustomerReportsPage() {
     });
 
     const rows = customers.map((customer) => {
-      const customerOrders = orders.filter((order) => matchesOrder(order, customer));
+      const customerOrders = orders.filter((order) =>
+        matchesOrder(order, customer),
+      );
       const spent = customerOrders.reduce(
         (sum, order) =>
-          sum + (Number(order.total ?? order.totalAmount ?? order.grandTotal ?? order.subtotal) || 0),
-        0
+          sum +
+          (Number(
+            order.total ??
+              order.totalAmount ??
+              order.grandTotal ??
+              order.subtotal,
+          ) || 0),
+        0,
       );
       return {
         ...customer,
         orderCount: customerOrders.length || Number(customer.totalOrders || 0),
-        spending: customerOrders.length ? spent : Number(customer.totalSpent || 0),
+        spending: customerOrders.length
+          ? spent
+          : Number(customer.totalSpent || 0),
       };
     });
 
     const daily = range === "This Week" || range === "This Month";
-    const count = range === "This Week" ? 7 : range === "This Month" ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() : range === "Last 3 Months" ? 3 : 12;
+    const count =
+      range === "This Week"
+        ? 7
+        : range === "This Month"
+          ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+          : range === "Last 3 Months"
+            ? 3
+            : 12;
     const trend = Array.from({ length: count }, (_, index) => {
       const pointDate = new Date(start);
       if (daily) pointDate.setDate(start.getDate() + index);
@@ -81,8 +130,11 @@ export default function StaffCustomerReportsPage() {
       const customersCount = filtered.filter((customer) => {
         const date = new Date(customer.joinDate || customer.createdAt || 0);
         return daily
-          ? date.getFullYear() === pointDate.getFullYear() && date.getMonth() === pointDate.getMonth() && date.getDate() === pointDate.getDate()
-          : date.getFullYear() === pointDate.getFullYear() && date.getMonth() === pointDate.getMonth();
+          ? date.getFullYear() === pointDate.getFullYear() &&
+              date.getMonth() === pointDate.getMonth() &&
+              date.getDate() === pointDate.getDate()
+          : date.getFullYear() === pointDate.getFullYear() &&
+              date.getMonth() === pointDate.getMonth();
       }).length;
       return {
         month: daily
@@ -100,14 +152,31 @@ export default function StaffCustomerReportsPage() {
     const statuses = ["Active", "Pending", "Inactive"].map((status) => ({
       name: status,
       value: customers.filter(
-        (customer) => String(customer.status || "Active").toLowerCase() === status.toLowerCase()
+        (customer) =>
+          String(customer.status || "Active").toLowerCase() ===
+          status.toLowerCase(),
       ).length,
     }));
 
     const spending = [
-      { name: "VIP", amount: rows.filter((c) => c.segment === "VIP").reduce((s, c) => s + c.spending, 0) },
-      { name: "Regular", amount: rows.filter((c) => c.segment === "Regular").reduce((s, c) => s + c.spending, 0) },
-      { name: "New", amount: rows.filter((c) => c.segment === "New").reduce((s, c) => s + c.spending, 0) },
+      {
+        name: "VIP",
+        amount: rows
+          .filter((c) => c.segment === "VIP")
+          .reduce((s, c) => s + c.spending, 0),
+      },
+      {
+        name: "Regular",
+        amount: rows
+          .filter((c) => c.segment === "Regular")
+          .reduce((s, c) => s + c.spending, 0),
+      },
+      {
+        name: "New",
+        amount: rows
+          .filter((c) => c.segment === "New")
+          .reduce((s, c) => s + c.spending, 0),
+      },
     ];
 
     return {
@@ -122,19 +191,30 @@ export default function StaffCustomerReportsPage() {
         .sort((a, b) =>
           topSort === "orders"
             ? b.orderCount - a.orderCount
-            : b.spending - a.spending
+            : b.spending - a.spending,
         )
         .slice(0, 5),
     };
   }, [range, topSort]);
 
   const active = data.customers.filter(
-    (customer) => String(customer.status || "Active").toLowerCase() === "active"
+    (customer) =>
+      String(customer.status || "Active").toLowerCase() === "active",
   ).length;
-  const vip = data.customers.filter((customer) => customer.segment === "VIP").length;
+  const vip = data.customers.filter(
+    (customer) => customer.segment === "VIP",
+  ).length;
 
   const exportReport = () => {
-    const headers = ["Customer ID", "Name", "Email", "Type", "Orders", "Total Spent", "Status"];
+    const headers = [
+      "Customer ID",
+      "Name",
+      "Email",
+      "Type",
+      "Orders",
+      "Total Spent",
+      "Status",
+    ];
     const lines = data.filtered.map((customer) => [
       customer.id,
       customer.name,
@@ -145,9 +225,15 @@ export default function StaffCustomerReportsPage() {
       customer.status || "Active",
     ]);
     const csv = [headers, ...lines]
-      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .map((row) =>
+        row
+          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+          .join(","),
+      )
       .join("\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }),
+    );
     const link = document.createElement("a");
     link.href = url;
     link.download = "staff-customer-report.csv";
@@ -175,9 +261,11 @@ export default function StaffCustomerReportsPage() {
             onChange={(event) => setRange(event.target.value)}
             className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm"
           >
-            {["This Week", "This Month", "Last 3 Months", "This Year"].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
+            {["This Week", "This Month", "Last 3 Months", "This Year"].map(
+              (item) => (
+                <option key={item}>{item}</option>
+              ),
+            )}
           </select>
           <button
             onClick={exportReport}
@@ -190,21 +278,36 @@ export default function StaffCustomerReportsPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Total Customers", value: data.customers.length, icon: Users },
-          { label: "New Customers", value: data.filtered.length, icon: UserPlus },
+          {
+            label: "Total Customers",
+            value: data.customers.length,
+            icon: Users,
+          },
+          {
+            label: "New Customers",
+            value: data.filtered.length,
+            icon: UserPlus,
+          },
           { label: "Active Customers", value: active, icon: UserCheck },
           { label: "VIP Customers", value: vip, icon: Crown },
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+            <div
+              key={item.label}
+              className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+            >
               <div className="flex items-center justify-start gap-4">
                 <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#e9ede5] text-[#5f6f5c]">
                   <Icon size={21} />
                 </div>
                 <div className="min-w-0 text-left">
-                  <p className="text-sm font-medium text-[var(--text-secondary)]">{item.label}</p>
-                  <p className="mt-1 text-2xl font-bold text-[var(--heading)]">{item.value}</p>
+                  <p className="text-sm font-medium text-[var(--text-secondary)]">
+                    {item.label}
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-[var(--heading)]">
+                    {item.value}
+                  </p>
                 </div>
               </div>
             </div>
@@ -214,31 +317,91 @@ export default function StaffCustomerReportsPage() {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <section className="rounded-2xl border border-[var(--border)] bg-white p-5">
-          <h2 className="font-bold text-[var(--heading)]">Customer Registration Trends</h2>
-          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">New registrations by month in the selected period.</p>
+          <h2 className="font-bold text-[var(--heading)]">
+            Customer Registration Trends
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">
+            New registrations by month in the selected period.
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.trend}>
-                <CartesianGrid stroke="#e9ede5" strokeDasharray="4 5" vertical={false} />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#879184", fontSize: 12 }} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#879184", fontSize: 12 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #d9ded5", borderRadius: "12px", boxShadow: "0 8px 24px rgba(37,45,39,0.08)" }} />
-                <Line type="monotone" dataKey="customers" name="New customers" stroke="#71856b" strokeWidth={3} dot={{ r: 4, fill: "#71856b", stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                <CartesianGrid
+                  stroke="#e9ede5"
+                  strokeDasharray="4 5"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="month"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879184", fontSize: 12 }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879184", fontSize: 12 }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#fff",
+                    border: "1px solid #d9ded5",
+                    borderRadius: "12px",
+                    boxShadow: "0 8px 24px rgba(37,45,39,0.08)",
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="customers"
+                  name="New customers"
+                  stroke="#71856b"
+                  strokeWidth={3}
+                  dot={{
+                    r: 4,
+                    fill: "#71856b",
+                    stroke: "#fff",
+                    strokeWidth: 2,
+                  }}
+                  activeDot={{ r: 6 }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </section>
 
         <section className="rounded-2xl border border-[var(--border)] bg-white p-5">
-          <h2 className="font-bold text-[var(--heading)]">Customer Type Distribution</h2>
-          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">Breakdown by customer segment.</p>
+          <h2 className="font-bold text-[var(--heading)]">
+            Customer Type Distribution
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">
+            Breakdown by customer segment.
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data.types} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={4} stroke="#fff" strokeWidth={3}>
-                  {data.types.map((entry, index) => <Cell key={entry.name} fill={COLORS[index]} />)}
+                <Pie
+                  data={data.types}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={58}
+                  outerRadius={88}
+                  paddingAngle={4}
+                  stroke="#fff"
+                  strokeWidth={3}
+                >
+                  {data.types.map((entry, index) => (
+                    <Cell key={entry.name} fill={COLORS[index]} />
+                  ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #d9ded5", borderRadius: "12px", boxShadow: "0 8px 24px rgba(37,45,39,0.08)" }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#fff",
+                    border: "1px solid #d9ded5",
+                    borderRadius: "12px",
+                    boxShadow: "0 8px 24px rgba(37,45,39,0.08)",
+                  }}
+                />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -246,15 +409,37 @@ export default function StaffCustomerReportsPage() {
         </section>
 
         <section className="rounded-2xl border border-[var(--border)] bg-white p-5">
-          <h2 className="font-bold text-[var(--heading)]">Customer Status Overview</h2>
-          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">Current customer account statuses.</p>
+          <h2 className="font-bold text-[var(--heading)]">
+            Customer Status Overview
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">
+            Current customer account statuses.
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data.statuses} dataKey="value" nameKey="name" innerRadius={55} outerRadius={86} paddingAngle={4} stroke="#fff" strokeWidth={3}>
-                  {data.statuses.map((entry, index) => <Cell key={entry.name} fill={COLORS[index]} />)}
+                <Pie
+                  data={data.statuses}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={55}
+                  outerRadius={86}
+                  paddingAngle={4}
+                  stroke="#fff"
+                  strokeWidth={3}
+                >
+                  {data.statuses.map((entry, index) => (
+                    <Cell key={entry.name} fill={COLORS[index]} />
+                  ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #d9ded5", borderRadius: "12px", boxShadow: "0 8px 24px rgba(37,45,39,0.08)" }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#fff",
+                    border: "1px solid #d9ded5",
+                    borderRadius: "12px",
+                    boxShadow: "0 8px 24px rgba(37,45,39,0.08)",
+                  }}
+                />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -262,16 +447,38 @@ export default function StaffCustomerReportsPage() {
         </section>
 
         <section className="rounded-2xl border border-[var(--border)] bg-white p-5">
-          <h2 className="font-bold text-[var(--heading)]">Customer Spending Overview</h2>
-          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">Recorded spending grouped by customer type.</p>
+          <h2 className="font-bold text-[var(--heading)]">
+            Customer Spending Overview
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-[var(--text-secondary)]">
+            Recorded spending grouped by customer type.
+          </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.spending}>
-                <CartesianGrid stroke="#e9ede5" strokeDasharray="4 5" vertical={false} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#879184", fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#879184", fontSize: 12 }} />
+                <CartesianGrid
+                  stroke="#e9ede5"
+                  strokeDasharray="4 5"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879184", fontSize: 12 }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879184", fontSize: 12 }}
+                />
                 <Tooltip formatter={(value) => money(value)} />
-                <Bar dataKey="amount" name="Spending" fill="#a78b70" radius={[9, 9, 0, 0]} />
+                <Bar
+                  dataKey="amount"
+                  name="Spending"
+                  fill="#a78b70"
+                  radius={[9, 9, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -282,7 +489,14 @@ export default function StaffCustomerReportsPage() {
         <div className="mb-4 flex items-center gap-2">
           <FileBarChart2 size={19} className="text-[var(--primary)]" />
           <h2 className="font-bold text-[var(--heading)]">Top Customers</h2>
-          <select value={topSort} onChange={event => setTopSort(event.target.value)} className="ml-auto rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm"><option value="spending">Highest Spending</option><option value="orders">Most Orders</option></select>
+          <select
+            value={topSort}
+            onChange={(event) => setTopSort(event.target.value)}
+            className="ml-auto rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm"
+          >
+            <option value="spending">Highest Spending</option>
+            <option value="orders">Most Orders</option>
+          </select>
         </div>
         {data.top.length ? (
           <div className="overflow-x-auto">
@@ -297,21 +511,32 @@ export default function StaffCustomerReportsPage() {
               </thead>
               <tbody>
                 {data.top.map((customer, index) => (
-                  <tr key={customer.id} className="border-b border-[var(--border)] last:border-0">
+                  <tr
+                    key={customer.id}
+                    className="border-b border-[var(--border)] last:border-0"
+                  >
                     <td className="py-3 font-semibold">#{index + 1}</td>
                     <td className="py-3">
-                      <p className="font-semibold text-[var(--heading)]">{customer.name}</p>
-                      <p className="text-xs text-[var(--text-secondary)]">{customer.email}</p>
+                      <p className="font-semibold text-[var(--heading)]">
+                        {customer.name}
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {customer.email}
+                      </p>
                     </td>
                     <td className="py-3">{customer.orderCount}</td>
-                    <td className="py-3 text-right font-semibold">{money(customer.spending)}</td>
+                    <td className="py-3 text-right font-semibold">
+                      {money(customer.spending)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-[var(--text-secondary)]">No customer records available.</p>
+          <p className="py-8 text-center text-sm text-[var(--text-secondary)]">
+            No customer records available.
+          </p>
         )}
       </section>
     </div>

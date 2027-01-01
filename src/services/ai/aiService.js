@@ -1,99 +1,171 @@
-/**
- * AI Service
- *
- * Current version:
- * Demo responses only.
- *
- * Future version:
- * React -> Backend API -> Supabase -> OpenRouter -> AI Response
- *
- * Important:
- * Never put the OpenRouter API key in frontend code.
- */
+import { getDresses } from "../storage/dressStorage";
 
-function createDemoAnswer(question) {
-  const normalized = question.toLowerCase();
+const API_URL = import.meta.env.VITE_AI_API_URL;
 
-  // Inventory Questions
-  if (
-    normalized.includes("stock") ||
-    normalized.includes("restock") ||
-    normalized.includes("inventory")
-  ) {
-    return {
-      text: "Here are the dresses that need attention based on this sample inventory preview:",
+const normalize = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-      tableTitle: "Low Stock Dresses",
+function getSearchableText(dress) {
+  return normalize(
+    [
+      dress.name,
+      dress.category,
+      dress.size,
+      ...(dress.sizes || []),
+      dress.color,
+      ...(dress.colors || []),
+      dress.sku,
+      dress.description,
+    ].join(" "),
+  );
+}
 
-      rows: [
-        {
-          name: "Lavender Dream Dress",
-          stock: 3,
-        },
-        {
-          name: "Emerald Evening Gown",
-          stock: 5,
-        },
-        {
-          name: "Golden Party Dress",
-          stock: 8,
-        },
-      ],
+export function findMatchingDresses(question, source = getDresses()) {
+  const dresses = Array.isArray(source) ? source : [];
+  const query = normalize(question);
+  const words = query.split(" ").filter((word) => word.length > 1);
 
-      insight:
-        "Consider reviewing Lavender Dream Dress first. Confirm stock levels before placing any replenishment order.",
+  if (!words.length) return [];
 
-      sources: ["Inventory"],
-    };
+  return dresses
+    .map((dress) => {
+      const searchable = getSearchableText(dress);
+      let score = 0;
+
+      words.forEach((word) => {
+        if (searchable.includes(word)) score += 2;
+      });
+
+      if (normalize(dress.name).includes(query)) score += 10;
+
+      return { dress, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map(({ dress }) => ({
+      id: dress.id,
+      name: dress.name,
+      image: dress.image || "",
+      category: dress.category || "",
+      size: dress.size || (dress.sizes || []).join(", "),
+      color: dress.color || (dress.colors || []).join(", "),
+      price: dress.price ?? null,
+      quantity: Number(dress.quantity) || 0,
+      sku: dress.sku || "",
+      description: dress.description || "",
+      availability:
+        Number(dress.quantity) <= 0
+          ? "Out of stock"
+          : Number(dress.quantity) <= 5
+            ? "Low stock"
+            : "In stock",
+    }));
+}
+
+async function postAI(path, body, token) {
+  if (!API_URL) {
+    throw new Error("VITE_AI_API_URL is missing from your .env file.");
   }
 
-  // Sales Questions
-  if (normalized.includes("sales") || normalized.includes("selling")) {
-    return {
-      text: "Your sample sales overview is ready. Evening dresses are performing well in this period. To make a real decision, connect the assistant to verified sales records.",
+  let response;
 
-      insight:
-        "Compare revenue and units sold together before changing your buying plan.",
-
-      sources: ["Sales", "Orders"],
-    };
+  try {
+    response = await fetch(`${API_URL.replace(/\/$/, "")}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(
+      "Cannot connect to SmartStock AI. Check your internet connection.",
+    );
   }
 
-  // Orders Questions
-  if (normalized.includes("order") || normalized.includes("pending")) {
-    return {
-      text: "The design preview shows 8 orders awaiting confirmation. This is sample content only; the connected version will retrieve current order statuses from your database.",
+  const raw = await response.text();
+  let data = {};
 
-      insight:
-        "Review payment and customer details before confirming an order.",
-
-      sources: ["Orders"],
-    };
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error("The AI server returned an invalid response.");
   }
 
-  // Default Answer
+  if (!response.ok) {
+    throw new Error(data.error || `AI request failed (${response.status}).`);
+  }
+
+  if (!data.answer || typeof data.answer !== "string") {
+    throw new Error("The AI did not return an answer. Please try again.");
+  }
+
+  return data;
+}
+
+function cleanHistory(history = []) {
+  return (Array.isArray(history) ? history : [])
+    .filter(
+      (message) =>
+        ["user", "assistant"].includes(message.role) &&
+        typeof message.content === "string" &&
+        message.content.trim(),
+    )
+    .slice(-12)
+    .map(({ role, content }) => ({
+      role,
+      content: content.slice(0, 5000),
+    }));
+}
+
+export async function sendCustomerAIMessage(question, history = []) {
+  const matches = findMatchingDresses(question);
+
+  const result = await postAI("/customerChat", {
+    question: question.trim(),
+    history: cleanHistory(history),
+    products: matches,
+  });
+
   return {
-    text: "I can help review sales, inventory, customers, orders and rentals. This page is currently a UI preview, so its sample figures are not connected to your boutique records.",
-
-    insight:
-      "Connect a secured backend and authorized data sources before relying on AI-generated business insights.",
-
-    sources: ["Inventory", "Sales", "Customers", "Orders", "Rentals"],
+    ...result,
+    products: matches,
   };
 }
 
-/**
- * Send user question to AI service.
- *
- * @param {string} question
- * @returns {Promise<object>}
- */
-export async function sendAIMessage(question) {
-  if (!question?.trim()) {
-    throw new Error("Please enter a question.");
+export async function sendAdminAIMessage(question, firebaseUser, history = []) {
+  if (!firebaseUser) {
+    throw new Error("Please sign in again.");
   }
 
-  // Demo response.
-  // Later replace this with a request to your protected backend.
-  return createDemoAnswer(question.trim());
+  const token = await firebaseUser.getIdToken();
+
+  const dresses = getDresses().map((dress) => ({
+    id: dress.id,
+    name: dress.name,
+    category: dress.category,
+    size: dress.size || (dress.sizes || []).join(", "),
+    color: dress.color || (dress.colors || []).join(", "),
+    price: dress.price ?? null,
+    quantity: Number(dress.quantity) || 0,
+    sku: dress.sku || "",
+  }));
+
+  return postAI(
+    "/adminAssistant",
+    {
+      question: question.trim(),
+      history: cleanHistory(history),
+      dresses,
+    },
+    token,
+  );
 }

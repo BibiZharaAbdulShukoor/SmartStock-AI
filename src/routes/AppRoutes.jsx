@@ -1,16 +1,17 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 
-import { auth, db } from "../firebase/firebase";
+import { auth, authPersistence, db } from "../firebase/firebase";
 
 // ================= PUBLIC PAGES =================
 import LandingPage from "../pages/public/LandingPage";
 import LoginPage from "../pages/public/LoginPage";
-import ResetPasswordPage from "../pages/public/ResetPasswordPage";
+import SignUpPage from "../pages/public/SignUpPage";
 import ForgotPasswordPage from "../pages/public/ForgotPasswordPage";
+import UserComingSoonPage from "../pages/public/UserComingSoonPage";
 
 // ================= ADMIN LAYOUT =================
 import AdminLayout from "../Layouts/AdminLayout";
@@ -18,6 +19,7 @@ import ProtectedRoute from "./ProtectedRoute";
 
 // ================= DASHBOARD =================
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminAIAssistantPage from "../pages/admin/AdminAIAssistantPage";
 
 // ================= ADMIN PROFILE =================
 import AdminProfilePage from "../pages/admin/AdminProfilePage";
@@ -74,10 +76,80 @@ import NotificationSettingsPage from "../pages/admin/NotificationSettingsPage";
 import { StaffPanelRoutes, AdminStaffRoutes } from "./StaffRoute";
 
 // =====================================
+// ROLE REDIRECT HELPER
+// =====================================
+function getRoleRedirect(role) {
+  const normalizedRole = String(role || "").toLowerCase();
+
+  if (normalizedRole === "admin" || normalizedRole === "manager") {
+    return "/admin/dashboard";
+  }
+
+  if (normalizedRole === "staff") {
+    return "/staff/dashboard";
+  }
+
+  if (normalizedRole === "user") {
+    return "/user/coming-soon";
+  }
+
+  return null;
+}
+
+// =====================================
+// GET FIRESTORE USER PROFILE
+// =====================================
+async function getCurrentUserProfile(firebaseUser) {
+  if (!firebaseUser) {
+    return null;
+  }
+
+  const userRef = doc(db, "users", firebaseUser.uid);
+  const userSnapshot = await getDoc(userRef);
+
+  if (!userSnapshot.exists()) {
+    return null;
+  }
+
+  const profile = userSnapshot.data();
+
+  const role = String(profile.role || "").toLowerCase();
+  const status = String(profile.status || "").toLowerCase();
+
+  if (status !== "active") {
+    return null;
+  }
+
+  if (!["admin", "manager", "staff", "user"].includes(role)) {
+    return null;
+  }
+
+  const currentUser = {
+    id: firebaseUser.uid,
+    name: profile.fullName || profile.name || "SmartStock User",
+    fullName: profile.fullName || profile.name || "SmartStock User",
+    email: firebaseUser.email || profile.email || "",
+    role,
+    status,
+  };
+
+  sessionStorage.setItem(
+    "smartstock_current_user",
+    JSON.stringify(currentUser),
+  );
+
+  // Remove any old persistent user session.
+  localStorage.removeItem("smartstock_current_user");
+
+  return currentUser;
+}
+
+// =====================================
 // REDIRECT LOGGED-IN USERS FROM LOGIN
 // =====================================
 function LoginRedirect() {
   const location = useLocation();
+
   const isStaffLogout =
     new URLSearchParams(location.search).get("logout") === "staff";
 
@@ -91,49 +163,57 @@ function LoginRedirect() {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
+    let isMounted = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!isMounted) {
+        return;
+      }
+
+      if (!firebaseUser) {
+        sessionStorage.removeItem("smartstock_current_user");
+        localStorage.removeItem("smartstock_current_user");
+
         setRedirectPath(null);
         setLoading(false);
         return;
       }
 
       try {
-        const userRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userRef);
+        await authPersistence;
 
-        if (!userSnap.exists()) {
+        const currentUser = await getCurrentUserProfile(firebaseUser);
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (!currentUser) {
           setRedirectPath(null);
           setLoading(false);
           return;
         }
 
-        const userData = userSnap.data();
-        const role = userData.role;
-        const status = userData.status;
+        const destination = getRoleRedirect(currentUser.role);
 
-        if (status !== "active") {
-          setRedirectPath(null);
-          setLoading(false);
-          return;
-        }
-
-        if (role === "admin" || role === "manager") {
-          setRedirectPath("/admin/dashboard");
-        } else if (role === "staff") {
-          setRedirectPath("/staff/dashboard");
-        } else {
-          setRedirectPath(null);
-        }
+        setRedirectPath(destination);
       } catch (error) {
         console.error("Login redirect error:", error);
-        setRedirectPath(null);
-      }
 
-      setLoading(false);
+        if (isMounted) {
+          setRedirectPath(null);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     });
 
-    return () => unsubscribe();
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, [isStaffLogout]);
 
   if (loading) {
@@ -152,6 +232,82 @@ function LoginRedirect() {
 }
 
 // =====================================
+// REDIRECT LOGGED-IN USERS FROM LANDING
+// =====================================
+function LandingRedirect() {
+  const [loading, setLoading] = useState(true);
+  const [redirectPath, setRedirectPath] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!isMounted) {
+        return;
+      }
+
+      if (!firebaseUser) {
+        sessionStorage.removeItem("smartstock_current_user");
+        localStorage.removeItem("smartstock_current_user");
+
+        setRedirectPath(null);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        await authPersistence;
+
+        const currentUser = await getCurrentUserProfile(firebaseUser);
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (!currentUser) {
+          setRedirectPath(null);
+          setLoading(false);
+          return;
+        }
+
+        const destination = getRoleRedirect(currentUser.role);
+
+        setRedirectPath(destination);
+      } catch (error) {
+        console.error("Landing redirect error:", error);
+
+        if (isMounted) {
+          setRedirectPath(null);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F3]">
+        <p className="text-[#5F6F5C] font-medium">Checking login...</p>
+      </div>
+    );
+  }
+
+  if (redirectPath) {
+    return <Navigate to={redirectPath} replace />;
+  }
+
+  return <LandingPage />;
+}
+
+// =====================================
 // APP ROUTES
 // =====================================
 function AppRoutes() {
@@ -160,10 +316,9 @@ function AppRoutes() {
       {/* ================= PUBLIC ROUTES ================= */}
 
       <Route path="/" element={<LandingPage />} />
-
       <Route path="/login" element={<LoginRedirect />} />
 
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/signup" element={<SignUpPage />} />
 
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
@@ -177,11 +332,15 @@ function AppRoutes() {
 
           <Route path="dashboard" element={<AdminDashboard />} />
 
-          {/* ================= ADMIN PROFILE ================= */}
+          {/* AI Assistant */}
+
+          <Route path="ai-assistant" element={<AdminAIAssistantPage />} />
+
+          {/* Admin Profile */}
 
           <Route path="profile" element={<AdminProfilePage />} />
 
-          {/* ================= DRESS MANAGEMENT ================= */}
+          {/* Dress Management */}
 
           <Route path="dresses" element={<DressManagement />} />
 
@@ -193,7 +352,7 @@ function AppRoutes() {
 
           <Route path="dresses/:id" element={<DressDetails />} />
 
-          {/* ================= INVENTORY ================= */}
+          {/* Inventory */}
 
           <Route path="inventory" element={<InventoryPage />} />
 
@@ -207,13 +366,13 @@ function AppRoutes() {
             element={<StockDetailsPage />}
           />
 
-          {/* ================= CATEGORIES ================= */}
+          {/* Categories */}
 
           <Route path="categories" element={<CategoriesPage />} />
 
           <Route path="categories/list" element={<CategoryListPage />} />
 
-          {/* ================= RENTALS ================= */}
+          {/* Rentals */}
 
           <Route path="rentals" element={<RentalsPage />} />
 
@@ -225,7 +384,7 @@ function AppRoutes() {
 
           <Route path="rentals/:id" element={<RentalDetailsPage />} />
 
-          {/* ================= CUSTOMERS ================= */}
+          {/* Customers */}
 
           <Route path="customers" element={<CustomersPage />} />
 
@@ -247,7 +406,7 @@ function AppRoutes() {
 
           <Route path="customers/:id" element={<CustomerDetailsPage />} />
 
-          {/* ================= ORDERS ================= */}
+          {/* Orders */}
 
           <Route path="orders" element={<OrdersPage />} />
 
@@ -263,7 +422,7 @@ function AppRoutes() {
 
           <Route path="orders/:id" element={<OrderDetailsPage />} />
 
-          {/* ================= REPORTS ================= */}
+          {/* Reports */}
 
           <Route path="reports" element={<ReportsPage />} />
 
@@ -271,7 +430,7 @@ function AppRoutes() {
 
           <Route path="reports/activities" element={<AllActivitiesPage />} />
 
-          {/* ================= NOTIFICATIONS ================= */}
+          {/* Notifications */}
 
           <Route path="notifications" element={<NotificationsPage />} />
 
@@ -280,10 +439,16 @@ function AppRoutes() {
             element={<NotificationSettingsPage />}
           />
 
-          {/* ================= ADMIN STAFF MANAGEMENT ================= */}
+          {/* Admin Staff Management */}
 
           {AdminStaffRoutes}
         </Route>
+      </Route>
+
+      {/* ================= USER FRONTEND PLACEHOLDER ================= */}
+
+      <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
+        <Route path="/user/coming-soon" element={<UserComingSoonPage />} />
       </Route>
 
       {/* ================= STAFF PANEL ================= */}
