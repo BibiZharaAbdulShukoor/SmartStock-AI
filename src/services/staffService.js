@@ -390,7 +390,77 @@ export function updateStaffProfile(patch) {
 export function getTasks() {
   return read().tasks;
 }
+// =====================================
+// ADMIN ASSIGNED TASKS
+// =====================================
 
+export function getAssignedTasks() {
+  const staff = getStaffProfile();
+
+  if (!staff?.id) return [];
+
+  const staffId = String(staff.id);
+
+  // Read orders assigned by admin
+  let orders = [];
+
+  try {
+    const rawOrders = localStorage.getItem("smartstock_orders");
+    orders = rawOrders ? JSON.parse(rawOrders) : [];
+  } catch (error) {
+    console.error("Error reading assigned orders:", error);
+  }
+
+  // Read rentals assigned by admin
+  const rentals = readSharedRentals();
+
+  const assignedOrders = (Array.isArray(orders) ? orders : [])
+    .filter(
+      (order) =>
+        String(order.assignedStaffId || "") === staffId && !order.isArchived,
+    )
+    .map((order) => ({
+      id: `order-${order.id || order.orderNumber}`,
+      originalId: order.id || order.orderNumber,
+      title: `Prepare Order #${order.orderNumber || order.id}`,
+      description:
+        order.customerName ||
+        order.customer?.name ||
+        order.customer ||
+        "Customer order",
+      date:
+        order.dueDate ||
+        order.pickupDate ||
+        order.orderDate ||
+        order.createdAt ||
+        "",
+      priority: order.priority || "Medium",
+      status: order.orderStatus || order.status || "Pending",
+      type: "Order",
+      target: "/staff/orders",
+    }));
+
+  const assignedRentals = rentals
+    .filter((rental) => String(rental.assignedStaffId || "") === staffId)
+    .map((rental) => ({
+      id: `rental-${rental.id}`,
+      originalId: rental.id,
+      title: `Prepare Rental #${rental.id}`,
+      description:
+        rental.customerName ||
+        rental.customer?.name ||
+        rental.customer ||
+        rental.dressName ||
+        "Rental reservation",
+      date: rental.pickupDate || rental.reservationDate || "",
+      priority: rental.priority || "Medium",
+      status: rental.status || "Pending",
+      type: "Rental",
+      target: "/staff/rentals",
+    }));
+
+  return [...assignedOrders, ...assignedRentals];
+}
 export function updateTask(id, patch) {
   const data = read();
 
