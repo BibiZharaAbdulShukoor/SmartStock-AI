@@ -1,5 +1,4 @@
-﻿
-import {
+﻿import {
   Coins,
   Shirt,
   AlertTriangle,
@@ -18,200 +17,242 @@ function formatCurrency(value) {
 
 // Inventory Statistics Component.
 function InventoryStats({ summary = {} }) {
-  // Keep the original inventory calculations.
+  // Original inventory calculations - unchanged.
   const stats = [
     {
       title: "Total Stock Value",
       value: formatCurrency(summary.totalStockValue),
       description: "Total value of available stock",
       icon: Coins,
-      accent: "#5F6F5C",
-      iconBackground: "rgba(95, 111, 92, 0.13)",
     },
     {
       title: "Total Items",
       value: Number(summary.totalItems || 0).toLocaleString("en-US"),
       description: "Total available dress units",
       icon: Shirt,
-      accent: "#3F5345",
-      iconBackground: "rgba(63, 83, 69, 0.12)",
     },
     {
       title: "Low Stock Items",
       value: Number(summary.lowStockItems || 0).toLocaleString("en-US"),
       description: "Dresses needing attention",
       icon: AlertTriangle,
-      accent: "#A5B69D",
-      iconBackground: "rgba(165, 182, 157, 0.18)",
     },
     {
       title: "Out of Stock",
       value: Number(summary.outOfStock || 0).toLocaleString("en-US"),
       description: "Dresses with zero quantity",
       icon: PackageX,
-      accent: "#5F6F5C",
-      iconBackground: "rgba(95, 111, 92, 0.13)",
     },
   ];
 
   return (
     <section
       aria-label="Inventory statistics"
-      className="
-        grid
-        grid-cols-1
-        gap-5
-        sm:grid-cols-2
-        xl:grid-cols-4
-      "
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
-      {stats.map((stat) => {
+      <style>
+        {`
+          @keyframes inventoryCardEnter {
+            from {
+              opacity: 0;
+              transform: translateY(16px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
+          @keyframes inventoryWaveMove {
+            0%, 100% {
+              transform: translateX(0);
+            }
+            50% {
+              transform: translateX(-15px);
+            }
+          }
+
+          @keyframes inventoryIconFloat {
+            0%, 100% {
+              transform: translateY(0);
+            }
+            50% {
+              transform: translateY(-3px);
+            }
+          }
+
+          .inventory-stat-card {
+            animation: inventoryCardEnter 650ms ease both;
+            transition:
+              transform 350ms ease,
+              box-shadow 350ms ease,
+              border-color 350ms ease;
+          }
+
+          .inventory-stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 12px 28px color-mix(in srgb, var(--primary) 16%, transparent);
+          }
+
+          .inventory-stat-card:hover .inventory-stat-icon {
+            animation: inventoryIconFloat 1.5s ease-in-out infinite;
+          }
+
+          .inventory-wave-one {
+            animation: inventoryWaveMove 5s ease-in-out infinite;
+          }
+
+          .inventory-wave-two {
+            animation: inventoryWaveMove 7s ease-in-out infinite reverse;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .inventory-stat-card,
+            .inventory-stat-icon,
+            .inventory-wave-one,
+            .inventory-wave-two {
+              animation: none !important;
+              transition: none !important;
+            }
+          }
+        `}
+      </style>
+
+      {stats.map((stat, index) => {
         const Icon = stat.icon;
 
         return (
           <article
             key={stat.title}
             className="
-              group
+              inventory-stat-card
               relative
-              isolate
+              flex
+              h-[155px]
+              min-w-0
+              flex-col
               overflow-hidden
               rounded-2xl
               border
-              border-[var(--border)]
-              bg-[var(--surface)]
-              p-5
-              shadow-sm
-              transition-all
-              duration-300
-              hover:-translate-y-1
-              hover:shadow-md
+              p-4
             "
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+              boxShadow: "var(--shadow)",
+              animationDelay: `${index * 100}ms`,
+            }}
           >
-            {/* Decorative background circle */}
+            {/* Background Glow */}
             <div
               className="
                 pointer-events-none
                 absolute
                 -right-8
                 -top-10
-                h-32
-                w-32
+                h-28
+                w-28
                 rounded-full
-                opacity-[0.05]
-                transition-transform
-                duration-500
-                group-hover:scale-150
+                blur-2xl
               "
-              style={{ backgroundColor: stat.accent }}
+              style={{
+                backgroundColor: "var(--primary)",
+                opacity: 0.08,
+              }}
             />
 
-            {/* Top row */}
-            <div className="relative flex items-start justify-between">
-              <div className="min-w-0">
-                <p
-                  className="
-                    text-sm
-                    font-medium
-                    tracking-wide
-                    text-[var(--text-secondary)]
-                  "
-                >
-                  {stat.title}
-                </p>
-
-                {/* Main statistic value */}
-                <h3
-                  className="
-                    mt-3
-                    break-words
-                    text-3xl
-                    font-bold
-                    tracking-tight
-                    text-[var(--heading)]
-                    sm:text-[2rem]
-                  "
-                >
-                  {stat.value}
-                </h3>
-              </div>
-
-              {/* Statistic icon */}
-              <div
-                className="
-                  flex
-                  h-12
-                  w-12
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-2xl
-                  transition-all
-                  duration-300
-                  group-hover:rotate-6
-                  group-hover:scale-110
-                "
-                style={{
-                  color: stat.accent,
-                  backgroundColor: stat.iconBackground,
-                }}
-              >
-                <Icon size={23} strokeWidth={1.7} />
-              </div>
-            </div>
-
-            {/* Bottom row */}
+            {/* Icon */}
             <div
               className="
+                inventory-stat-icon
                 relative
-                mt-5
+                z-10
                 flex
+                h-11
+                w-11
+                shrink-0
                 items-center
-                justify-between
-                border-t
-                border-[var(--border)]
-                pt-3
+                justify-center
+                rounded-xl
               "
+              style={{
+                backgroundColor: "var(--light-beige)",
+                color: "var(--primary)",
+              }}
             >
+              <Icon size={24} strokeWidth={1.8} />
+            </div>
+
+            {/* Statistic Information */}
+            <div className="relative z-10 mt-3 min-w-0">
               <p
-                className="
-                  text-xs
-                  font-medium
-                  text-[var(--text-secondary)]
-                "
+                className="truncate text-xs font-medium"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {stat.title}
+              </p>
+
+              <h3
+                className="mt-1.5 break-words text-[25px] font-bold leading-none tracking-tight"
+                style={{ color: "var(--heading)" }}
+              >
+                {stat.value}
+              </h3>
+
+              <p
+                className="mt-1.5 truncate text-[10px] font-medium"
+                style={{ color: "var(--primary)" }}
               >
                 {stat.description}
               </p>
-
-              <ArrowUpRight
-                size={16}
-                className="
-                  shrink-0
-                  opacity-70
-                  transition-all
-                  duration-300
-                  group-hover:-translate-y-0.5
-                  group-hover:translate-x-0.5
-                  group-hover:opacity-100
-                "
-                style={{ color: stat.accent }}
-              />
             </div>
 
-            {/* Bottom accent */}
-            <div
+            {/* Decorative Animated Waves */}
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[52px] overflow-hidden">
+              <svg
+                viewBox="0 0 300 65"
+                preserveAspectRatio="none"
+                className="absolute bottom-0 h-full w-[115%]"
+                fill="none"
+              >
+                <path
+                  className="inventory-wave-one"
+                  d="M0 43 C45 25 65 55 110 38 C155 20 180 50 220 31 C255 15 275 24 300 8 V65 H0 Z"
+                  fill="var(--primary)"
+                  opacity="0.09"
+                />
+
+                <path
+                  className="inventory-wave-two"
+                  d="M0 52 C40 38 70 60 115 45 C160 30 190 52 230 39 C265 28 280 34 300 22 V65 H0 Z"
+                  fill="var(--primary)"
+                  opacity="0.13"
+                />
+
+                <path
+                  className="inventory-wave-one"
+                  d="M0 60 C50 48 75 62 120 53 C165 43 190 58 235 48 C265 42 285 48 300 40 V65 H0 Z"
+                  fill="var(--primary)"
+                  opacity="0.18"
+                />
+              </svg>
+            </div>
+
+            {/* Hover Arrow */}
+            <ArrowUpRight
+              size={17}
               className="
+                pointer-events-none
                 absolute
-                bottom-0
-                left-5
-                h-[2px]
-                w-0
-                rounded-full
+                right-3
+                top-3
+                opacity-40
                 transition-all
-                duration-500
-                group-hover:w-16
+                duration-300
+                group-hover:-translate-y-0.5
               "
-              style={{ backgroundColor: stat.accent }}
+              style={{ color: "var(--primary)" }}
             />
           </article>
         );
@@ -221,5 +262,3 @@ function InventoryStats({ summary = {} }) {
 }
 
 export default InventoryStats;
-
-

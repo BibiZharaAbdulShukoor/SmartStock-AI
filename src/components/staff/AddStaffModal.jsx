@@ -151,7 +151,7 @@ export default function AddStaffModal({ open, onClose, onSave }) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/45 p-4">
       <form
         onSubmit={submit}
-        className="my-auto w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="my-auto w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-white shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">

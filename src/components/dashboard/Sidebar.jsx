@@ -6,7 +6,6 @@ import {
   Tags,
   Users,
   UserRound,
-  Archive,
   CalendarDays,
   ShoppingCart,
   ChartNoAxesColumnIncreasing,
@@ -138,6 +137,7 @@ function Sidebar({ isOpen, onClose }) {
 
   return (
     <>
+      {/* Mobile Overlay */}
       {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
@@ -145,54 +145,58 @@ function Sidebar({ isOpen, onClose }) {
         />
       )}
 
+      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[273px] flex-col overflow-hidden overscroll-contain border-r backdrop-blur-xl transition-transform duration-300
-        ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        className={`
+          fixed inset-y-0 left-0 z-50
+          flex h-screen w-[145px] flex-col
+          overflow-hidden overscroll-contain
+          rounded-r-[38px] border-r
+          transition-transform duration-300
+          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+        `}
         style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--surface) 72%, transparent)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
+          backgroundColor: "var(--sidebar)",
           borderColor: "var(--border)",
           boxShadow: "var(--shadow)",
         }}
       >
         {/* Logo */}
-        <div className="relative flex h-[175px] shrink-0 items-center justify-center px-5">
+        <div className="relative flex h-[105px] shrink-0 items-center justify-center px-3">
           <Link
-            to="/"
+            to={logoDestination}
             onClick={onClose}
-            aria-label="Go to Landing Page"
+            aria-label="Go to Dashboard"
             className="flex items-center justify-center"
           >
             <img
               src={logo}
               alt="SmartStock AI"
-              className="w-[175px] cursor-pointer object-contain"
+              className="w-[112px] cursor-pointer object-contain"
             />
           </Link>
 
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 rounded-lg p-2 transition-colors hover:bg-[var(--light-beige)] lg:hidden"
+            className="absolute right-2 top-2 rounded-lg p-1.5 transition-colors hover:bg-[var(--light-beige)] lg:hidden"
             style={{ color: "var(--text-secondary)" }}
             aria-label="Close sidebar"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Scrollable Menu */}
-        <div className="box-border w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-          <nav className="flex flex-col gap-2">
+        {/* Navigation Menu */}
+        <div className="box-border min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-2 pb-5 pt-2">
+          <nav className="flex flex-col items-center gap-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
 
               if (item.children) {
                 const isActive = location.pathname.startsWith(item.path);
 
-                const isOpen =
+                const isExpanded =
                   item.title === "Dresses"
                     ? dressesOpen
                     : item.title === "Inventory"
@@ -201,7 +205,7 @@ function Sidebar({ isOpen, onClose }) {
                         ? categoriesOpen
                         : customersOpen;
 
-                const setOpen =
+                const setExpanded =
                   item.title === "Dresses"
                     ? setDressesOpen
                     : item.title === "Inventory"
@@ -211,11 +215,14 @@ function Sidebar({ isOpen, onClose }) {
                         : setCustomersOpen;
 
                 return (
-                  <div key={item.path}>
+                  <div
+                    key={item.path}
+                    className="flex w-full flex-col items-center"
+                  >
                     <button
                       type="button"
                       onClick={() => {
-                        setOpen((prev) => !prev);
+                        setExpanded((prev) => !prev);
 
                         if (item.title === "Customers" || !isActive) {
                           navigate(item.path);
@@ -223,28 +230,37 @@ function Sidebar({ isOpen, onClose }) {
                       }}
                       style={{
                         background: isActive
-                          ? "var(--gold-gradient)"
+                          ? "var(--light-beige)"
                           : "transparent",
-                        color: isActive ? "#ffffff" : "var(--heading)",
+                        color: isActive ? "var(--primary)" : "var(--heading)",
                         boxShadow: isActive ? "var(--shadow)" : "none",
                       }}
-                      className="mx-2 flex min-h-[46px] w-[calc(100%-16px)] items-center gap-4 rounded-xl px-4 transition-all duration-200"
+                      className="
+                        group relative flex min-h-[65px] w-[105px]
+                        flex-col items-center justify-center gap-1.5
+                        rounded-[20px] px-2 py-2
+                        transition-all duration-200
+                        hover:bg-[var(--light-beige)]
+                      "
                     >
-                      <Icon size={22} strokeWidth={1.7} className="shrink-0" />
+                      <Icon size={22} strokeWidth={1.7} />
 
-                      <span className="flex-1 text-left text-[15px] font-medium">
+                      <span className="text-center text-[11px] font-medium leading-tight">
                         {item.title}
                       </span>
 
-                      {isOpen ? (
-                        <ChevronDown size={17} />
-                      ) : (
-                        <ChevronRight size={17} />
-                      )}
+                      <span className="absolute right-2 top-2">
+                        {isExpanded ? (
+                          <ChevronDown size={12} />
+                        ) : (
+                          <ChevronRight size={12} />
+                        )}
+                      </span>
                     </button>
 
-                    {isOpen && (
-                      <div className="ml-7 mt-2 flex flex-col gap-1 border-l-2 border-[var(--border)] pl-3">
+                    {/* Submenu */}
+                    {isExpanded && (
+                      <div className="ml-2 mt-1 flex w-[105px] flex-col gap-1 border-l-2 border-[var(--border)] pl-2">
                         {item.children.map((child) => {
                           const ChildIcon = child.icon;
 
@@ -262,10 +278,17 @@ function Sidebar({ isOpen, onClose }) {
                                   ? "var(--primary)"
                                   : "var(--text-secondary)",
                               })}
-                              className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-200"
+                              className="
+                                flex min-h-[38px] items-center gap-2
+                                rounded-lg px-2 text-[10px] font-medium
+                                transition-all duration-200
+                                hover:bg-[var(--light-beige)]
+                              "
                             >
-                              <ChildIcon size={17} />
-                              <span>{child.title}</span>
+                              <ChildIcon size={14} />
+                              <span className="leading-tight">
+                                {child.title}
+                              </span>
                             </NavLink>
                           );
                         })}
@@ -281,35 +304,27 @@ function Sidebar({ isOpen, onClose }) {
                   to={item.path}
                   onClick={onClose}
                   style={({ isActive }) => ({
-                    background: isActive
-                      ? "var(--gold-gradient)"
-                      : "transparent",
-                    color: isActive ? "#ffffff" : "var(--heading)",
+                    background: isActive ? "var(--light-beige)" : "transparent",
+                    color: isActive ? "var(--primary)" : "var(--heading)",
                     boxShadow: isActive ? "var(--shadow)" : "none",
                   })}
-                  onMouseEnter={(e) => {
-                    const active =
-                      e.currentTarget.getAttribute("aria-current") === "page";
-
-                    if (!active) {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--light-beige)";
-                      e.currentTarget.style.color = "var(--primary)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    const active =
-                      e.currentTarget.getAttribute("aria-current") === "page";
-
-                    if (!active) {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                      e.currentTarget.style.color = "var(--heading)";
-                    }
-                  }}
-                  className="mx-2 box-border flex min-h-[46px] w-[calc(100%-16px)] shrink-0 items-center gap-4 rounded-xl px-4 transition-all duration-200"
+                  className="
+                    group flex min-h-[65px] w-[105px] shrink-0
+                    flex-col items-center justify-center gap-1.5
+                    rounded-[20px] px-2 py-2
+                    transition-all duration-200
+                    hover:bg-[var(--light-beige)]
+                  "
                 >
-                  <Icon size={22} strokeWidth={1.7} className="shrink-0" />
-                  <span className="text-[15px] font-medium">{item.title}</span>
+                  <Icon
+                    size={22}
+                    strokeWidth={1.7}
+                    className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+                  />
+
+                  <span className="text-center text-[11px] font-medium leading-tight">
+                    {item.title}
+                  </span>
                 </NavLink>
               );
             })}

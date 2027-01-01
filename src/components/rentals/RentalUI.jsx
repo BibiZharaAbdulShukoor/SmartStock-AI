@@ -92,48 +92,136 @@ export function RentalHeader() {
     </div>
   );
 }
-
 // SUMMARY
 export function RentalSummary({ metrics = {} }) {
   const data = [
-    ["Total Reservations", metrics.totalReservations ?? 0, CalendarDays],
-    ["Active Rentals", metrics.activeRentals ?? 0, Shirt],
-    ["Upcoming Returns", metrics.upcomingReturns ?? 0, Clock3],
-    [
-      "Total Rental Revenue",
-      `$${(metrics.totalRevenue ?? 0).toLocaleString()}`,
-      DollarSign,
-    ],
-  ];
-
-  const colors = [
-    "bg-[var(--light-beige)] text-[var(--primary)]",
-    "bg-[var(--soft-gold)] text-[var(--primary)]",
-    "bg-[var(--light-beige)] text-[var(--primary)]",
-    "bg-[var(--soft-gold)] text-[var(--primary)]",
+    {
+      label: "Total Reservations",
+      value: metrics.totalReservations ?? 0,
+      Icon: CalendarDays,
+      description: "All reservations",
+    },
+    {
+      label: "Active Rentals",
+      value: metrics.activeRentals ?? 0,
+      Icon: Shirt,
+      description: "Currently rented",
+    },
+    {
+      label: "Upcoming Returns",
+      value: metrics.upcomingReturns ?? 0,
+      Icon: Clock3,
+      description: "Expected returns",
+    },
+    {
+      label: "Total Rental Revenue",
+      value: `$${(metrics.totalRevenue ?? 0).toLocaleString()}`,
+      Icon: DollarSign,
+      description: "Revenue from rentals",
+    },
   ];
 
   return (
-    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {data.map(([label, value, Icon], index) => (
-        <div key={label} className={`${panel} flex items-center gap-4 p-4`}>
-          <div
-            className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${colors[index]}`}
-          >
-            <Icon size={30} />
+    <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {data.map(({ label, value, Icon, description }, index) => (
+        <div
+          key={label}
+          className="
+            group relative isolate min-h-[155px] overflow-hidden
+            rounded-2xl border border-[var(--border)]
+            bg-[var(--surface)] p-5
+            shadow-[var(--shadow)]
+            transition-all duration-500 ease-out
+            hover:-translate-y-1.5
+            hover:shadow-[0_12px_30px_rgba(95,111,92,0.13)]
+            animate-[rentalCardEnter_0.65s_ease-out_both]
+          "
+          style={{
+            animationDelay: `${index * 100}ms`,
+          }}
+        >
+          {/* Decorative Waves */}
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-0 h-[65px] overflow-hidden">
+            <svg
+              className="absolute bottom-0 h-full w-[200%] transition-transform duration-700 group-hover:-translate-x-5"
+              viewBox="0 0 600 100"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M0 55 C100 20 150 85 250 50 C350 15 450 75 600 35 L600 100 L0 100Z"
+                fill="var(--primary)"
+                opacity="0.07"
+              />
+
+              <path
+                d="M0 70 C120 35 180 95 300 60 C420 25 500 80 600 50 L600 100 L0 100Z"
+                fill="var(--primary)"
+                opacity="0.09"
+              />
+
+              <path
+                d="M0 85 C100 60 200 95 300 75 C400 55 500 90 600 70 L600 100 L0 100Z"
+                fill="var(--primary)"
+                opacity="0.13"
+              />
+            </svg>
           </div>
 
-          <div>
-            <p className="text-sm text-[var(--text-secondary)]">{label}</p>
-            <p className="font-serif text-2xl font-bold text-[var(--heading)]">
-              {value}
-            </p>
-            <p className="text-xs font-semibold text-[var(--primary)]">
-              Updated from reservations
+          {/* Card Content */}
+          <div className="relative z-10 flex h-full flex-col justify-between">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-[var(--text-secondary)]">
+                  {label}
+                </p>
+
+                <h3 className="mt-2 font-serif text-3xl font-bold text-[var(--heading)]">
+                  {value}
+                </h3>
+              </div>
+
+              <div
+                className="
+                  flex h-12 w-12 shrink-0 items-center justify-center
+                  rounded-2xl bg-[var(--light-beige)]
+                  text-[var(--primary)]
+                  transition-all duration-500
+                  group-hover:-translate-y-1
+                  group-hover:rotate-6
+                  group-hover:scale-110
+                "
+              >
+                <Icon size={25} strokeWidth={1.8} />
+              </div>
+            </div>
+
+            <p className="mt-5 flex items-center gap-2 text-xs font-medium text-[var(--primary)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+              {description}
             </p>
           </div>
         </div>
       ))}
+
+      <style>{`
+        @keyframes rentalCardEnter {
+          from {
+            opacity: 0;
+            transform: translateY(16px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .group {
+            animation: none !important;
+            transition: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

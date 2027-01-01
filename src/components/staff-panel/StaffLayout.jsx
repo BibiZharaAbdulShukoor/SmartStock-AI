@@ -31,7 +31,7 @@ export default function StaffLayout() {
       <StaffSidebar open={open} onClose={() => setOpen(false)} />
 
       {/* Main Layout */}
-      <div className="min-h-screen min-w-0 lg:pl-[273px]">
+      <div className="min-h-screen min-w-0 lg:pl-[145px]">
         {/* Navbar */}
         <StaffNavbar onMenu={() => setOpen(true)} />
 

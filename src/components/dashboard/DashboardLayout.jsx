@@ -2,7 +2,6 @@ import { useState } from "react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import { Outlet } from "react-router-dom";
-import dashboardBG from "../../assets/images/dashboard-overview-bg.png";
 
 function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -10,26 +9,13 @@ function DashboardLayout() {
   return (
     <div
       className="min-h-screen w-full transition-colors duration-300"
-      style={{
-        backgroundColor: "var(--background)",
-        backgroundImage: `
-          linear-gradient(
-            var(--dashboard-overlay),
-            var(--dashboard-overlay)
-          ),
-          url(${dashboardBG})
-        `,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        backgroundAttachment: "fixed",
-      }}
+      style={{ background: "transparent" }}
     >
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main Content */}
-      <div className="min-h-screen min-w-0 lg:ml-[273px]">
+      <div className="min-h-screen min-w-0 lg:ml-[145px]">
         {/* Navbar */}
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
