@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useState, useEffect } from "react";
 import {
   browserSessionPersistence,
   setPersistence,
@@ -23,8 +23,45 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+const BRANDING_STORAGE_KEY = "smartstock_dashboard_branding";
+
+const getSavedBranding = () => {
+  try {
+    const savedBranding = localStorage.getItem(BRANDING_STORAGE_KEY);
+
+    return savedBranding
+      ? JSON.parse(savedBranding)
+      : {
+          dashboardName: "SmartStock AI",
+          dashboardLogo: "",
+        };
+  } catch {
+    return {
+      dashboardName: "SmartStock AI",
+      dashboardLogo: "",
+    };
+  }
+};
+
 export default function LoginPage() {
   const navigate = useNavigate();
+
+  // Dashboard Branding
+  const [branding, setBranding] = useState(getSavedBranding);
+
+  useEffect(() => {
+    const updateBranding = () => {
+      setBranding(getSavedBranding());
+    };
+
+    window.addEventListener("smartstock-branding-updated", updateBranding);
+    window.addEventListener("storage", updateBranding);
+
+    return () => {
+      window.removeEventListener("smartstock-branding-updated", updateBranding);
+      window.removeEventListener("storage", updateBranding);
+    };
+  }, []);
 
   // Form States
   const [email, setEmail] = useState("");
@@ -401,8 +438,8 @@ export default function LoginPage() {
               <div className="absolute inset-0 rounded-full bg-[var(--light-beige)] opacity-50 blur-2xl" />
 
               <img
-                src={logo}
-                alt="SmartStock AI Logo"
+                src={branding.dashboardLogo || logo}
+                alt={`${branding.dashboardName || "SmartStock AI"} Logo`}
                 className="relative mb-4 h-[85px] w-[190px] object-contain"
               />
             </div>
@@ -411,7 +448,7 @@ export default function LoginPage() {
               <div className="h-px w-8 bg-[var(--champagne)]" />
 
               <span className="text-[10px] font-semibold uppercase tracking-[3px] text-[var(--primary)]">
-                SmartStock AI
+                {branding.dashboardName || "SmartStock AI"}
               </span>
 
               <div className="h-px w-8 bg-[var(--champagne)]" />

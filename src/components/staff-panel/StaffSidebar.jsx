@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import { NavLink, Link } from "react-router-dom";
 
 import {
@@ -13,6 +15,48 @@ import {
 } from "lucide-react";
 
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
+
+// =====================================
+// BRANDING STORAGE KEY
+// =====================================
+
+const BRANDING_STORAGE_KEY = "smartstock_dashboard_branding";
+
+// =====================================
+// GET SAVED BRANDING
+// =====================================
+
+function getSavedBranding() {
+  try {
+    const saved = localStorage.getItem(BRANDING_STORAGE_KEY);
+
+    if (!saved) {
+      return {
+        dashboardName: "SmartStock AI",
+        dashboardLogo: "",
+      };
+    }
+
+    const parsed = JSON.parse(saved);
+
+    return {
+      dashboardName: parsed.dashboardName?.trim() || "SmartStock AI",
+
+      dashboardLogo: parsed.dashboardLogo || "",
+    };
+  } catch (error) {
+    console.error("Staff sidebar branding error:", error);
+
+    return {
+      dashboardName: "SmartStock AI",
+      dashboardLogo: "",
+    };
+  }
+}
+
+// =====================================
+// STAFF MENU LINKS
+// =====================================
 
 const links = [
   {
@@ -57,10 +101,40 @@ const links = [
   },
 ];
 
+// =====================================
+// STAFF SIDEBAR
+// =====================================
+
 export default function StaffSidebar({ open = false, onClose = () => {} }) {
+  // Branding state
+  const [branding, setBranding] = useState(getSavedBranding);
+
+  // =====================================
+  // LISTEN FOR BRANDING UPDATES
+  // =====================================
+
+  useEffect(() => {
+    const updateBranding = () => {
+      setBranding(getSavedBranding());
+    };
+
+    window.addEventListener("smartstock-branding-updated", updateBranding);
+
+    window.addEventListener("storage", updateBranding);
+
+    return () => {
+      window.removeEventListener("smartstock-branding-updated", updateBranding);
+
+      window.removeEventListener("storage", updateBranding);
+    };
+  }, []);
+
   return (
     <>
-      {/* Mobile Overlay */}
+      {/* =====================================
+          MOBILE OVERLAY
+      ===================================== */}
+
       {open && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
@@ -68,7 +142,10 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
         />
       )}
 
-      {/* Sidebar */}
+      {/* =====================================
+          SIDEBAR
+      ===================================== */}
+
       <aside
         className={`
           fixed inset-y-0 left-0 z-50
@@ -84,22 +161,39 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           boxShadow: "var(--shadow)",
         }}
       >
-        {/* Logo */}
-        <div className="relative flex h-[105px] shrink-0 items-center justify-center px-3">
+        {/* =====================================
+            LOGO AND DASHBOARD NAME
+        ===================================== */}
+
+        <div className="relative flex min-h-[105px] shrink-0 flex-col items-center justify-center gap-1 px-3">
           <Link
             to="/"
             onClick={onClose}
             aria-label="Go to Landing Page"
-            className="flex items-center justify-center"
+            className="flex w-full flex-col items-center justify-center gap-1"
           >
             <img
-              src={logo}
-              alt="SmartStock AI"
-              className="w-[112px] cursor-pointer object-contain"
+              src={branding.dashboardLogo || logo}
+              alt={branding.dashboardName}
+              className="max-h-[65px] w-[112px] cursor-pointer object-contain"
+              onError={(e) => {
+                e.currentTarget.src = logo;
+              }}
             />
+
+            {branding.dashboardName !== "SmartStock AI" && (
+              <span
+                className="max-w-full truncate text-center text-[10px] font-semibold"
+                style={{ color: "var(--heading)" }}
+                title={branding.dashboardName}
+              >
+                {branding.dashboardName}
+              </span>
+            )}
           </Link>
 
           {/* Mobile Close Button */}
+
           <button
             type="button"
             onClick={onClose}
@@ -111,7 +205,10 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
           </button>
         </div>
 
-        {/* Navigation Menu */}
+        {/* =====================================
+            NAVIGATION MENU
+        ===================================== */}
+
         <div className="box-border min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-2 pb-5 pt-2">
           <nav className="flex flex-col items-center gap-2">
             {links.map(({ to, label, icon: Icon }) => (
@@ -122,7 +219,9 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
                 onClick={onClose}
                 style={({ isActive }) => ({
                   background: isActive ? "var(--light-beige)" : "transparent",
+
                   color: isActive ? "var(--primary)" : "var(--heading)",
+
                   boxShadow: isActive ? "var(--shadow)" : "none",
                 })}
                 onMouseEnter={(e) => {
@@ -132,6 +231,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
                   if (!isActive) {
                     e.currentTarget.style.backgroundColor =
                       "var(--light-beige)";
+
                     e.currentTarget.style.color = "var(--primary)";
                   }
                 }}
@@ -141,6 +241,7 @@ export default function StaffSidebar({ open = false, onClose = () => {} }) {
 
                   if (!isActive) {
                     e.currentTarget.style.backgroundColor = "transparent";
+
                     e.currentTarget.style.color = "var(--heading)";
                   }
                 }}

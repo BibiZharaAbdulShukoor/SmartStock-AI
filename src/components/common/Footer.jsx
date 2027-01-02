@@ -1,9 +1,55 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import logo from "../../assets/images/SmartStock-AI-Logo.png";
+
+const BRANDING_STORAGE_KEY = "smartstock_dashboard_branding";
 
 function Footer() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+
+  // Dynamic Branding
+  const [branding, setBranding] = useState({
+    dashboardName: "SmartStock AI",
+    dashboardLogo: "",
+  });
+
+  useEffect(() => {
+    const loadBranding = () => {
+      try {
+        const savedBranding = localStorage.getItem(BRANDING_STORAGE_KEY);
+
+        if (savedBranding) {
+          const parsedBranding = JSON.parse(savedBranding);
+
+          setBranding({
+            dashboardName:
+              parsedBranding.dashboardName?.trim() || "SmartStock AI",
+            dashboardLogo: parsedBranding.dashboardLogo || "",
+          });
+        } else {
+          setBranding({
+            dashboardName: "SmartStock AI",
+            dashboardLogo: "",
+          });
+        }
+      } catch (error) {
+        console.error("Failed to load footer branding:", error);
+      }
+    };
+
+    loadBranding();
+
+    window.addEventListener("smartstock-branding-updated", loadBranding);
+    window.addEventListener("storage", loadBranding);
+
+    return () => {
+      window.removeEventListener("smartstock-branding-updated", loadBranding);
+      window.removeEventListener("storage", loadBranding);
+    };
+  }, []);
+
+  const dashboardName = branding.dashboardName || "SmartStock AI";
+  const dashboardLogo = branding.dashboardLogo || logo;
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -93,8 +139,8 @@ function Footer() {
               className="mb-3 flex items-center gap-[10px] text-inherit no-underline"
             >
               <img
-                src={logo}
-                alt="SmartStock AI - Bridal & Evening Wear"
+                src={dashboardLogo}
+                alt={`${dashboardName} Logo`}
                 className="block h-auto w-[150px] max-w-full shrink-0 object-contain"
               />
             </a>
@@ -276,7 +322,7 @@ function Footer() {
       <div className="w-full border-t border-[var(--border)]">
         <div className="mx-auto flex min-h-[45px] w-full max-w-[1600px] items-center justify-between gap-5 px-[5.5%] py-[7px] max-[1100px]:px-[4%] max-[650px]:flex-col max-[650px]:gap-4 max-[650px]:px-[15px] max-[650px]:py-5 max-[650px]:text-center">
           <p className="m-0 whitespace-nowrap text-[12px] text-[var(--text-secondary)] max-[650px]:whitespace-normal">
-            © 2026 SmartStock AI. All rights reserved.
+            © 2026 {dashboardName}. All rights reserved.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 max-[650px]:gap-2">

@@ -8,73 +8,89 @@ function DashboardLayout() {
 
   return (
     <div
-      className="min-h-screen w-full transition-colors duration-300"
-      style={{ background: "transparent" }}
+      className="relative min-h-screen w-full overflow-x-hidden transition-colors duration-300"
+      style={{
+        backgroundColor: "var(--background)",
+        color: "var(--heading)",
+      }}
     >
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      {/* Main Content */}
+      {/* Main Layout */}
       <div className="min-h-screen min-w-0 lg:ml-[145px]">
         {/* Navbar */}
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
-        {/* Dashboard Content */}
+        {/* Main Content Area */}
         <main
-          className="transition-colors duration-300"
+          className="relative flex min-h-screen flex-col transition-colors duration-300"
           style={{
-            width: "100%",
-            minHeight: "100vh",
-            paddingTop: "52px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
+            paddingTop: "30px",
           }}
         >
+          {/* Subtle Background Decoration */}
           <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 h-[360px] w-[360px] rounded-full opacity-[0.07] blur-3xl"
             style={{
-              width: "100%",
-              padding: "20px 28px",
-              boxSizing: "border-box",
+              background:
+                "radial-gradient(circle, var(--champagne), transparent 70%)",
             }}
-          >
-            <div className="flex min-h-[calc(100vh-72px)] flex-col">
-              <div className="flex-1">
-                <Outlet />
-              </div>
+          />
 
-              {/* Footer */}
-              <footer
-                className="mt-8 rounded-2xl border px-6 py-6 transition-colors duration-300"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  borderColor: "var(--border)",
-                  boxShadow: "var(--shadow)",
-                }}
-              >
-                <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-                  <p
-                    className="text-xs font-medium"
-                    style={{ color: "var(--text-secondary)" }}
+          {/* Page Container */}
+          <div className="relative mx-auto flex w-full max-w-[1800px] flex-1 flex-col px-4 pb-5 pt-2 sm:px-6 sm:pb-6 sm:pt-3 xl:px-9 2xl:px-11">
+            {/* Page Content */}
+            <div className="min-w-0 flex-1">
+              <Outlet />
+            </div>
+
+            {/* Luxury Footer */}
+            <footer
+              className="mt-12 border-t pt-6 transition-colors duration-300 sm:mt-16 sm:pt-7"
+              style={{
+                borderColor: "var(--border)",
+              }}
+            >
+              <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                {/* Copyright */}
+                <p
+                  className="text-center text-[11px] font-medium tracking-wide sm:text-left"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  © 2027{" "}
+                  <span
+                    className="font-bold tracking-wide"
+                    style={{ color: "var(--primary)" }}
                   >
-                    © 2026{" "}
-                    <span
-                      className="font-semibold"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      SmartStock AI
-                    </span>
-                    . All rights reserved.
-                  </p>
+                    SmartStock AI
+                  </span>
+                  <span className="mx-1.5 opacity-50">·</span>
+                  All rights reserved.
+                </p>
+
+                {/* Brand Slogan */}
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-px w-7"
+                    style={{ backgroundColor: "var(--champagne)" }}
+                  />
 
                   <p
-                    className="text-xs"
+                    className="text-[10px] font-semibold uppercase tracking-[0.2em]"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     Elegance in Every Detail
                   </p>
+
+                  <span
+                    className="h-px w-7"
+                    style={{ backgroundColor: "var(--champagne)" }}
+                  />
                 </div>
-              </footer>
-            </div>
+              </div>
+            </footer>
           </div>
         </main>
       </div>

@@ -13,7 +13,6 @@ import MyCustomersPage from "../pages/staff/MyCustomersPage";
 import MyNotificationsPage from "../pages/staff/MyNotificationsPage";
 import MyPerformancePage from "../pages/staff/MyPerformancePage";
 import MyProfilePage from "../pages/staff/MyProfilePage";
-import StaffSettingsPage from "../pages/staff/StaffSettingsPage";
 import DressesCatalogPage from "../pages/staff/DressesCatalogPage";
 import StaffOrderCalendarPage from "../pages/staff/StaffOrderCalendarPage";
 import StaffOrderReportsPage from "../pages/staff/StaffOrderReportsPage";
@@ -56,8 +55,6 @@ export const StaffPanelRoutes = (
         <Route path="performance" element={<MyPerformancePage />} />
 
         <Route path="profile" element={<MyProfilePage />} />
-
-        <Route path="settings" element={<StaffSettingsPage />} />
       </Route>
     </Route>
   </>

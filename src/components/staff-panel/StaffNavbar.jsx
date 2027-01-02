@@ -6,7 +6,6 @@ import {
   Menu,
   ChevronDown,
   User,
-  Settings,
   LogOut,
   Bell,
   X,
@@ -15,7 +14,6 @@ import {
   CalendarDays,
   Users,
   ClipboardList,
-  Check,
   CheckCheck,
   Clock,
   ArrowRight,
@@ -352,189 +350,219 @@ export default function StaffNavbar({ onMenu }) {
 
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-50 h-[58px] border-b backdrop-blur-xl transition-all duration-300 lg:left-[273px]"
+      className="fixed left-0 right-0 top-0 z-50 h-[68px] transition-all duration-300 lg:left-[273px]"
       style={{
-        backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
-        borderColor: "var(--border)",
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
       }}
     >
-      <nav className="flex h-full w-full items-center justify-between px-4 sm:px-6">
-        {/* LEFT SIDE */}
+      <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-7 lg:px-9">
+        {/* =====================================
+            LEFT SIDE - PAGE TITLE
+        ===================================== */}
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
+          {/* MOBILE MENU */}
+
           <button
             type="button"
             onClick={onMenu}
-            className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors lg:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors lg:hidden"
             style={{ color: "var(--text-secondary)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "var(--light-beige)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "transparent";
+            }}
             aria-label="Open menu"
           >
             <Menu size={21} />
           </button>
 
-          {/* DESKTOP SEARCH */}
+          {/* PAGE TITLE */}
 
-          <div className="relative hidden sm:block" ref={searchRef}>
-            <div
-              className="flex h-[36px] w-[220px] items-center gap-3 rounded-full border px-3 transition-colors md:w-[280px]"
+          <div>
+            <h1
+              className="text-[21px] font-semibold tracking-tight"
               style={{
-                backgroundColor: "var(--light-beige)",
-                borderColor: searchOpen ? "var(--primary)" : "var(--border)",
+                color: "var(--heading)",
+                fontFamily: "Georgia, serif",
               }}
             >
-              <Search
-                size={16}
-                className="shrink-0"
-                style={{ color: "var(--text-secondary)" }}
-              />
+              Staff Panel
+            </h1>
+          </div>
+        </div>
 
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setSearchOpen(true);
+        {/* =====================================
+            CENTER - DESKTOP SEARCH
+        ===================================== */}
+
+        <div
+          className="relative hidden flex-1 sm:block sm:max-w-[340px] lg:max-w-[380px]"
+          ref={searchRef}
+        >
+          <div
+            className="flex h-[42px] w-full items-center gap-3 rounded-xl border px-4 transition-all duration-300"
+            style={{
+              backgroundColor: "var(--light-beige)",
+              borderColor: searchOpen ? "var(--primary)" : "var(--border)",
+              boxShadow: searchOpen ? "var(--glow)" : "none",
+            }}
+          >
+            <Search
+              size={18}
+              strokeWidth={1.7}
+              className="shrink-0"
+              style={{ color: "var(--text-secondary)" }}
+            />
+
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setSearchOpen(true);
+              }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search tasks, orders..."
+              className="h-full w-full min-w-0 bg-transparent text-left text-[12px] outline-none"
+              style={{ color: "var(--heading)" }}
+            />
+
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setSearchOpen(false);
                 }}
-                onFocus={() => setSearchOpen(true)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search here..."
-                className="h-full w-full min-w-0 bg-transparent text-xs outline-none"
-                style={{ color: "var(--heading)" }}
-              />
-
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm("");
-                    setSearchOpen(false);
-                  }}
-                  aria-label="Clear search"
-                >
-                  <X size={15} style={{ color: "var(--text-secondary)" }} />
-                </button>
-              )}
-            </div>
-
-            {/* SEARCH DROPDOWN */}
-
-            {searchOpen && searchTerm.trim() && (
-              <div
-                className="absolute left-0 top-full z-[100] mt-2 w-[300px] overflow-hidden rounded-xl border shadow-xl md:w-[350px]"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  borderColor: "var(--border)",
-                  boxShadow: "var(--shadow)",
-                }}
+                aria-label="Clear search"
               >
-                <div
-                  className="border-b px-4 py-3 text-[11px] font-semibold"
-                  style={{
-                    color: "var(--text-secondary)",
-                    borderColor: "var(--border)",
-                  }}
-                >
-                  SEARCH RESULTS
-                </div>
-
-                {filteredResults.length > 0 ? (
-                  <div className="max-h-[350px] overflow-y-auto p-2">
-                    {filteredResults.map((item, index) => {
-                      const Icon = item.icon;
-
-                      return (
-                        <button
-                          key={`${item.path}-${item.id}-${index}`}
-                          type="button"
-                          onClick={() => handleSearchResult(item)}
-                          className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors"
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor =
-                              "var(--light-beige)";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor =
-                              "transparent";
-                          }}
-                        >
-                          <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                            style={iconBoxStyle}
-                          >
-                            <Icon size={17} />
-                          </span>
-
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className="block truncate text-xs font-semibold"
-                              style={{ color: "var(--heading)" }}
-                            >
-                              {item.title}
-                            </span>
-
-                            <span
-                              className="mt-1 block truncate text-[10px]"
-                              style={{ color: "var(--text-secondary)" }}
-                            >
-                              {item.subtitle}
-                            </span>
-                          </span>
-
-                          <ArrowRight
-                            size={14}
-                            style={{ color: "var(--text-secondary)" }}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="px-4 py-8 text-center">
-                    <Search
-                      size={23}
-                      className="mx-auto mb-2"
-                      style={{ color: "var(--text-secondary)" }}
-                    />
-
-                    <p
-                      className="text-xs font-medium"
-                      style={{ color: "var(--heading)" }}
-                    >
-                      No results found
-                    </p>
-
-                    <p
-                      className="mt-1 text-[10px]"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      Try another name or keyword.
-                    </p>
-                  </div>
-                )}
-              </div>
+                <X size={15} style={{ color: "var(--text-secondary)" }} />
+              </button>
             )}
           </div>
 
-          <p
-            className="text-sm font-semibold sm:hidden"
-            style={{ color: "var(--heading)" }}
-          >
-            Staff Panel
-          </p>
+          {/* DESKTOP SEARCH RESULTS */}
+
+          {searchOpen && searchTerm.trim() && (
+            <div
+              className="absolute left-0 top-full z-[100] mt-3 w-full overflow-hidden rounded-2xl border backdrop-blur-xl"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              <div
+                className="border-b px-4 py-3 text-[10px] font-semibold tracking-widest"
+                style={{
+                  color: "var(--text-secondary)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                SEARCH RESULTS
+              </div>
+
+              {filteredResults.length > 0 ? (
+                <div className="max-h-[320px] overflow-y-auto p-2">
+                  {filteredResults.map((item, index) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <button
+                        key={`${item.path}-${item.id}-${index}`}
+                        type="button"
+                        onClick={() => handleSearchResult(item)}
+                        className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors"
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor =
+                            "var(--light-beige)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "transparent";
+                        }}
+                      >
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={iconBoxStyle}
+                        >
+                          <Icon size={17} />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className="block truncate text-xs font-semibold"
+                            style={{ color: "var(--heading)" }}
+                          >
+                            {item.title}
+                          </span>
+
+                          <span
+                            className="mt-1 block truncate text-[10px]"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {item.subtitle}
+                          </span>
+                        </span>
+
+                        <ArrowRight
+                          size={14}
+                          style={{ color: "var(--text-secondary)" }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="px-4 py-8 text-center">
+                  <Search
+                    size={23}
+                    className="mx-auto mb-2"
+                    style={{ color: "var(--text-secondary)" }}
+                  />
+
+                  <p
+                    className="text-xs font-medium"
+                    style={{ color: "var(--heading)" }}
+                  >
+                    No results found
+                  </p>
+
+                  <p
+                    className="mt-1 text-[10px]"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Try searching with another name.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* RIGHT SIDE */}
+        {/* =====================================
+            RIGHT SIDE - ACTIONS
+        ===================================== */}
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* MOBILE SEARCH */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-4">
+          {/* MOBILE SEARCH BUTTON */}
 
           <button
             type="button"
             onClick={() => {
               setSearchOpen(!searchOpen);
               setSearchTerm("");
+              setProfileOpen(false);
+              setNotificationOpen(false);
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg sm:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors sm:hidden"
             style={{
               color: "var(--text-secondary)",
               backgroundColor: searchOpen
@@ -546,9 +574,11 @@ export default function StaffNavbar({ onMenu }) {
             <Search size={19} />
           </button>
 
-          {/* THEME */}
+          {/* THEME SWITCHER */}
 
-          <ThemeSwitcher />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300">
+            <ThemeSwitcher />
+          </div>
 
           {/* NOTIFICATIONS */}
 
@@ -560,7 +590,7 @@ export default function StaffNavbar({ onMenu }) {
                 setProfileOpen(false);
                 setSearchOpen(false);
               }}
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors"
               style={{
                 color: "var(--text-secondary)",
                 backgroundColor: notificationOpen
@@ -572,7 +602,7 @@ export default function StaffNavbar({ onMenu }) {
               <Bell size={20} strokeWidth={1.8} />
 
               {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-[var(--surface)]">
+                <span className="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-[var(--surface)]">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
@@ -765,7 +795,9 @@ export default function StaffNavbar({ onMenu }) {
             style={{ backgroundColor: "var(--border)" }}
           />
 
-          {/* PROFILE */}
+          {/* =====================================
+              PROFILE
+          ===================================== */}
 
           <div className="relative" ref={profileRef}>
             <button
@@ -775,7 +807,7 @@ export default function StaffNavbar({ onMenu }) {
                 setNotificationOpen(false);
                 setSearchOpen(false);
               }}
-              className="flex items-center gap-2 rounded-lg p-1 transition sm:gap-2.5"
+              className="flex items-center gap-2 rounded-xl p-1.5 transition-all duration-300 sm:gap-3"
               style={{ color: "var(--heading)" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = "var(--light-beige)";
@@ -785,8 +817,10 @@ export default function StaffNavbar({ onMenu }) {
               }}
               aria-label="Open profile menu"
             >
+              {/* AVATAR */}
+
               <div
-                className="flex h-[35px] w-[35px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
+                className="flex h-[37px] w-[37px] items-center justify-center overflow-hidden rounded-full border text-sm font-bold"
                 style={{
                   backgroundColor: "var(--light-beige)",
                   borderColor: "var(--border)",
@@ -807,8 +841,10 @@ export default function StaffNavbar({ onMenu }) {
                 )}
               </div>
 
+              {/* USER NAME */}
+
               <span
-                className="hidden max-w-[120px] truncate text-[12px] font-medium sm:block"
+                className="hidden max-w-[130px] truncate text-[12px] font-medium sm:block"
                 style={{ color: "var(--heading)" }}
               >
                 {profile.name}
@@ -816,7 +852,7 @@ export default function StaffNavbar({ onMenu }) {
 
               <ChevronDown
                 size={15}
-                className={`hidden transition-transform sm:block ${
+                className={`hidden transition-transform duration-300 sm:block ${
                   profileOpen ? "rotate-180" : ""
                 }`}
                 style={{ color: "var(--text-secondary)" }}
@@ -827,21 +863,24 @@ export default function StaffNavbar({ onMenu }) {
 
             {profileOpen && (
               <div
-                className="absolute right-0 top-full z-[110] mt-3 w-[250px] overflow-hidden rounded-2xl border shadow-xl"
+                className="absolute right-0 top-full z-[110] mt-3 w-[260px] overflow-hidden rounded-2xl border backdrop-blur-xl transition-colors duration-300"
                 style={{
-                  backgroundColor: "var(--surface)",
+                  backgroundColor:
+                    "color-mix(in srgb, var(--surface) 92%, transparent)",
                   borderColor: "var(--border)",
                   boxShadow: "var(--shadow)",
                 }}
               >
+                {/* PROFILE HEADER */}
+
                 <div
-                  className="border-b p-3"
+                  className="mx-1 mb-2 mt-1 rounded-xl border-b"
                   style={{
                     backgroundColor: "var(--light-beige)",
                     borderColor: "var(--border)",
                   }}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 p-4">
                     <div
                       className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border text-base font-bold"
                       style={{
@@ -855,6 +894,9 @@ export default function StaffNavbar({ onMenu }) {
                           src={profile.photoURL}
                           alt={profile.name}
                           className="h-full w-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                         />
                       ) : (
                         userInitials
@@ -863,21 +905,21 @@ export default function StaffNavbar({ onMenu }) {
 
                     <div className="min-w-0">
                       <p
-                        className="truncate text-sm font-semibold"
+                        className="truncate text-[14px] font-semibold"
                         style={{ color: "var(--heading)" }}
                       >
                         {profile.name}
                       </p>
 
                       <p
-                        className="mt-1 truncate text-[10px]"
+                        className="mt-1 truncate text-[11px]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         {profile.email || "No email available"}
                       </p>
 
                       <span
-                        className="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] capitalize"
+                        className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium capitalize"
                         style={{
                           backgroundColor: "var(--soft-gold)",
                           color: "var(--primary)",
@@ -889,11 +931,15 @@ export default function StaffNavbar({ onMenu }) {
                   </div>
                 </div>
 
-                <div className="space-y-1 p-1">
+                {/* DROPDOWN LINKS */}
+
+                <div className="space-y-1 p-2">
+                  {/* MY PROFILE */}
+
                   <Link
                     to="/staff/profile"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
+                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 hover:pl-4"
                     style={menuItemStyle}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor =
@@ -914,39 +960,19 @@ export default function StaffNavbar({ onMenu }) {
                     My Profile
                   </Link>
 
-                  <Link
-                    to="/staff/settings"
-                    onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
-                    style={menuItemStyle}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--light-beige)";
-                      e.currentTarget.style.color = "var(--primary)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                      e.currentTarget.style.color = "var(--text-secondary)";
-                    }}
-                  >
-                    <span
-                      className="flex h-8 w-8 items-center justify-center rounded-lg"
-                      style={iconBoxStyle}
-                    >
-                      <Settings size={17} />
-                    </span>
-                    Settings
-                  </Link>
+                  {/* DIVIDER */}
 
                   <div
-                    className="my-1 border-t"
+                    className="my-2 border-t"
                     style={{ borderColor: "var(--border)" }}
                   />
+
+                  {/* LOGOUT */}
 
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-colors"
+                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all duration-200 hover:pl-4"
                     style={{ color: "#D94B4B" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor =
@@ -960,6 +986,7 @@ export default function StaffNavbar({ onMenu }) {
                       className="flex h-8 w-8 items-center justify-center rounded-lg"
                       style={{
                         backgroundColor: "rgba(217, 75, 75, 0.08)",
+                        color: "#D94B4B",
                       }}
                     >
                       <LogOut size={17} />
@@ -973,7 +1000,9 @@ export default function StaffNavbar({ onMenu }) {
         </div>
       </nav>
 
-      {/* MOBILE SEARCH */}
+      {/* =====================================
+          MOBILE SEARCH PANEL
+      ===================================== */}
 
       {searchOpen && (
         <div
@@ -981,10 +1010,11 @@ export default function StaffNavbar({ onMenu }) {
           style={{
             backgroundColor: "var(--surface)",
             borderColor: "var(--border)",
+            boxShadow: "var(--shadow)",
           }}
         >
           <div
-            className="flex h-[38px] items-center gap-3 rounded-full border px-3"
+            className="flex h-[42px] items-center gap-3 rounded-xl border px-3"
             style={{
               backgroundColor: "var(--light-beige)",
               borderColor: "var(--border)",
@@ -1032,8 +1062,15 @@ export default function StaffNavbar({ onMenu }) {
                       key={`${item.path}-${item.id}-${index}`}
                       type="button"
                       onClick={() => handleSearchResult(item)}
-                      className="flex w-full items-center gap-3 rounded-lg p-3 text-left"
+                      className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors"
                       style={{ color: "var(--heading)" }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor =
+                          "var(--light-beige)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = "transparent";
+                      }}
                     >
                       <Icon size={17} style={{ color: "var(--primary)" }} />
 
@@ -1041,6 +1078,7 @@ export default function StaffNavbar({ onMenu }) {
                         <span className="block truncate text-xs font-semibold">
                           {item.title}
                         </span>
+
                         <span
                           className="mt-1 block truncate text-[10px]"
                           style={{ color: "var(--text-secondary)" }}
@@ -1048,6 +1086,11 @@ export default function StaffNavbar({ onMenu }) {
                           {item.subtitle}
                         </span>
                       </span>
+
+                      <ArrowRight
+                        size={14}
+                        style={{ color: "var(--text-secondary)" }}
+                      />
                     </button>
                   );
                 })
