@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
 import {
   UserRound,
   Mail,
@@ -12,9 +14,12 @@ import {
   EyeOff,
   KeyRound,
   CheckCircle2,
+  Building2,
+  ImagePlus,
+  Trash2,
+  Palette,
+  AlertCircle,
 } from "lucide-react";
-
-import { Link } from "react-router-dom";
 
 import {
   updateProfile,
@@ -27,13 +32,39 @@ import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
 import { auth, db } from "../../firebase/firebase";
 
+// ================= STORAGE KEYS =================
+
+const BRANDING_STORAGE_KEY = "smartstock_dashboard_branding";
+
+// ================= DEFAULT BRANDING =================
+
+const defaultBranding = {
+  dashboardName: "SmartStock AI",
+  dashboardLogo: "",
+};
+
+// ================= MAIN COMPONENT =================
+
 function AdminProfilePage() {
+  // ================= PROFILE STATES =================
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
 
-  const [successMessage, setSuccessMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    photoURL: "",
+    role: "",
+  });
+
+  // ================= PASSWORD STATES =================
+
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const [passwordSuccess, setPasswordSuccess] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -42,72 +73,87 @@ function AdminProfilePage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
-    photoURL: "",
-    role: "admin",
-  });
-
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
 
-  // ================= LOAD PROFILE =================
+  // ================= BRANDING STATES =================
+
+  const [branding, setBranding] = useState(defaultBranding);
+
+  const [savingBranding, setSavingBranding] = useState(false);
+  const [brandingSuccess, setBrandingSuccess] = useState("");
+  const [brandingError, setBrandingError] = useState("");
+
+  // ================= LOAD DATA =================
+
   useEffect(() => {
-    let mounted = true;
-
-    const loadProfile = async () => {
-      const user = auth.currentUser;
-
-      if (!user) {
-        if (mounted) {
-          setErrorMessage("User is not authenticated.");
-          setLoading(false);
-        }
-        return;
-      }
-
+    const loadData = async () => {
       try {
-        const snap = await getDoc(doc(db, "users", user.uid));
+        const user = auth.currentUser;
 
-        const data = snap.exists() ? snap.data() : {};
-
-        const profile = {
-          fullName: data.fullName || data.name || user.displayName || "",
-          email: user.email || data.email || "",
-          phone: data.phone || data.phoneNumber || "",
-          photoURL: data.photoURL || user.photoURL || "",
-          role: data.role || "admin",
-        };
-
-        if (mounted) {
-          setFormData(profile);
+        if (!user) {
+          setError("User is not signed in.");
+          return;
         }
-      } catch (error) {
-        console.error("Profile loading error:", error);
 
-        if (mounted) {
-          setErrorMessage("Failed to load profile. Please refresh the page.");
+        // Load Firebase profile
+        const userRef = doc(db, "users", user.uid);
+        const userSnap = await getDoc(userRef);
+
+        let profileData = {};
+
+        if (userSnap.exists()) {
+          profileData = userSnap.data();
         }
+
+        setFormData({
+          fullName:
+            profileData.fullName || profileData.name || user.displayName || "",
+
+          email: user.email || profileData.email || "",
+
+          phone: profileData.phone || "",
+
+          photoURL: user.photoURL || profileData.photoURL || "",
+
+          role: profileData.role || "admin",
+        });
+
+        // Load dashboard branding from LocalStorage
+        try {
+          const savedBranding = localStorage.getItem(BRANDING_STORAGE_KEY);
+
+          if (savedBranding) {
+            const parsedBranding = JSON.parse(savedBranding);
+
+            setBranding({
+              dashboardName:
+                parsedBranding.dashboardName || defaultBranding.dashboardName,
+
+              dashboardLogo: parsedBranding.dashboardLogo || "",
+            });
+          }
+        } catch (brandingLoadError) {
+          console.error("Error loading dashboard branding:", brandingLoadError);
+
+          setBranding(defaultBranding);
+        }
+      } catch (err) {
+        console.error("Profile loading error:", err);
+        setError("Failed to load profile information.");
       } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     };
 
-    loadProfile();
-
-    return () => {
-      mounted = false;
-    };
+    loadData();
   }, []);
 
-  // ================= FORM CHANGE =================
+  // ================= PROFILE INPUT CHANGE =================
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -115,96 +161,85 @@ function AdminProfilePage() {
       ...prev,
       [name]: value,
     }));
-
-    setSuccessMessage("");
-    setErrorMessage("");
   };
 
   // ================= SAVE PROFILE =================
+
   const handleSave = async (e) => {
     e.preventDefault();
+
+    setError("");
+    setSuccess("");
 
     const user = auth.currentUser;
 
     if (!user) {
-      setErrorMessage("Please login again.");
+      setError("Please sign in to your account first.");
       return;
     }
 
     if (!formData.fullName.trim()) {
-      setErrorMessage("Full name is required.");
+      setError("Please enter your full name.");
       return;
     }
 
-    setSaving(true);
-    setSuccessMessage("");
-    setErrorMessage("");
-
     try {
-      const updatedName = formData.fullName.trim();
+      setSaving(true);
 
-      // Update Firebase Auth display name
+      // Update Firebase Auth
       await updateProfile(user, {
-        displayName: updatedName,
+        displayName: formData.fullName.trim(),
       });
 
-      // Update Firestore profile
+      // Update Firestore
+      const userRef = doc(db, "users", user.uid);
+
       await setDoc(
-        doc(db, "users", user.uid),
+        userRef,
         {
-          fullName: updatedName,
-          name: updatedName,
+          fullName: formData.fullName.trim(),
+          name: formData.fullName.trim(),
           phone: formData.phone.trim(),
           updatedAt: serverTimestamp(),
         },
         { merge: true },
       );
 
-      const savedUser = {
+      // Update local user data
+      const updatedUser = {
         uid: user.uid,
-        id: user.uid,
-        fullName: updatedName,
-        name: updatedName,
-        email: user.email || formData.email,
+        fullName: formData.fullName.trim(),
+        name: formData.fullName.trim(),
+        email: formData.email,
         phone: formData.phone.trim(),
-        photoURL: formData.photoURL || user.photoURL || "",
         role: formData.role,
-        status: "active",
       };
 
       localStorage.setItem(
         "smartstock_current_user",
-        JSON.stringify(savedUser),
+        JSON.stringify(updatedUser),
       );
 
       sessionStorage.setItem(
         "smartstock_current_user",
-        JSON.stringify(savedUser),
+        JSON.stringify(updatedUser),
       );
 
-      setFormData((prev) => ({
-        ...prev,
-        fullName: updatedName,
-        phone: formData.phone.trim(),
-      }));
-
+      // Notify other components
       window.dispatchEvent(new Event("smartstock-user-updated"));
 
-      setSuccessMessage("Profile updated successfully!");
-    } catch (error) {
-      console.error("Profile update error:", error);
+      setSuccess("Profile information updated successfully.");
+    } catch (err) {
+      console.error("Profile save error:", err);
 
-      setErrorMessage(
-        error.code === "permission-denied"
-          ? "Permission denied. Check Firestore Rules and the admin role/status."
-          : error.message || "Failed to update profile. Please try again.",
-      );
+      setError("Failed to save profile information. Please try again.");
     } finally {
       setSaving(false);
     }
   };
 
-  // ================= PASSWORD FORM CHANGE =================
+  // ================= PASSWORD INPUT CHANGE =================
+
   const handlePasswordChange = (e) => {
     const { name, value } = e.target;
 
@@ -212,161 +247,249 @@ function AdminProfilePage() {
       ...prev,
       [name]: value,
     }));
-
-    setPasswordError("");
-    setPasswordSuccess("");
   };
 
   // ================= CHANGE PASSWORD =================
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
-
-    const user = auth.currentUser;
 
     setPasswordError("");
     setPasswordSuccess("");
 
-    if (!user) {
-      return setPasswordError("Please login again.");
-    }
+    const user = auth.currentUser;
 
-    if (!user.email) {
-      return setPasswordError("Your account does not have an email address.");
+    if (!user || !user.email) {
+      setPasswordError("Valid user account not found.");
+      return;
     }
 
     const { currentPassword, newPassword, confirmPassword } = passwordData;
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      return setPasswordError("Please fill in all password fields.");
+      setPasswordError("Please fill in all password fields.");
+      return;
     }
 
     if (newPassword.length < 6) {
-      return setPasswordError(
-        "New password must be at least 6 characters long.",
-      );
+      setPasswordError("New password must be at least 6 characters long.");
+      return;
     }
 
     if (newPassword !== confirmPassword) {
-      return setPasswordError(
-        "New password and confirm password do not match.",
-      );
+      setPasswordError("New password and confirmation password do not match.");
+      return;
     }
 
     if (currentPassword === newPassword) {
-      return setPasswordError(
-        "New password must be different from the current password.",
+      setPasswordError(
+        "New password must be different from your current password.",
       );
+      return;
     }
 
-    setChangingPassword(true);
-
     try {
+      setChangingPassword(true);
+
       const credential = EmailAuthProvider.credential(
         user.email,
         currentPassword,
       );
 
+      // Reauthenticate user
       await reauthenticateWithCredential(user, credential);
 
+      // Update password
       await updatePassword(user, newPassword);
+
+      setPasswordSuccess("Password changed successfully.");
 
       setPasswordData({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
-
-      setPasswordSuccess("Password changed successfully!");
-    } catch (error) {
-      console.error("Password change error:", error);
+    } catch (err) {
+      console.error("Password change error:", err);
 
       if (
-        [
-          "auth/wrong-password",
-          "auth/invalid-credential",
-          "auth/invalid-login-credentials",
-        ].includes(error.code)
+        err.code === "auth/wrong-password" ||
+        err.code === "auth/invalid-credential"
       ) {
-        setPasswordError("Current password is incorrect.");
-      } else if (error.code === "auth/weak-password") {
-        setPasswordError("Your new password is too weak.");
-      } else if (error.code === "auth/requires-recent-login") {
+        setPasswordError("Incorrect current password.");
+      } else if (err.code === "auth/weak-password") {
         setPasswordError(
-          "Please logout and login again before changing your password.",
+          "New password is too weak. Please choose a stronger password.",
         );
+      } else if (err.code === "auth/requires-recent-login") {
+        setPasswordError("Please sign in again before changing your password.");
       } else {
-        setPasswordError(
-          error.message || "Failed to change password. Please try again.",
-        );
+        setPasswordError("Failed to change password. Please try again.");
       }
     } finally {
       setChangingPassword(false);
     }
   };
 
-  // ================= STYLES =================
-  const fieldWrap = {
-    backgroundColor: "var(--background)",
-    borderColor: "var(--border)",
+  // ================= BRANDING INPUT CHANGE =================
+
+  const handleBrandingChange = (e) => {
+    const { name, value } = e.target;
+
+    setBranding((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
-  const muted = {
-    color: "var(--text-secondary)",
+  // ================= LOGO UPLOAD =================
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    setBrandingError("");
+    setBrandingSuccess("");
+
+    // Only allow image files
+    if (!file.type.startsWith("image/")) {
+      setBrandingError("Please select a valid image file.");
+      e.target.value = "";
+      return;
+    }
+
+    // Maximum size: 1 MB
+    if (file.size > 1024 * 1024) {
+      setBrandingError("Logo file size must not exceed 1 MB.");
+
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setBranding((prev) => ({
+        ...prev,
+        dashboardLogo: reader.result,
+      }));
+    };
+
+    reader.onerror = () => {
+      setBrandingError("Failed to read the logo file. Please try again.");
+    };
+
+    reader.readAsDataURL(file);
+
+    // Allow selecting the same file again
+    e.target.value = "";
   };
 
-  const heading = {
-    color: "var(--heading)",
+  // ================= REMOVE LOGO =================
+
+  const handleRemoveLogo = () => {
+    setBranding((prev) => ({
+      ...prev,
+      dashboardLogo: "",
+    }));
+
+    setBrandingSuccess("");
+    setBrandingError("");
   };
 
-  const cardStyle = {
-    backgroundColor: "var(--surface)",
-    borderColor: "var(--border)",
-    boxShadow: "var(--shadow)",
+  // ================= SAVE BRANDING =================
+
+  const handleSaveBranding = (e) => {
+    e.preventDefault();
+
+    setBrandingError("");
+    setBrandingSuccess("");
+
+    if (!branding.dashboardName.trim()) {
+      setBrandingError("Please enter a dashboard name.");
+      return;
+    }
+
+    try {
+      setSavingBranding(true);
+
+      const updatedBranding = {
+        dashboardName: branding.dashboardName.trim(),
+        dashboardLogo: branding.dashboardLogo || "",
+      };
+
+      localStorage.setItem(
+        BRANDING_STORAGE_KEY,
+        JSON.stringify(updatedBranding),
+      );
+
+      setBranding(updatedBranding);
+
+      // Notify Navbar, Sidebar and other components
+      window.dispatchEvent(new Event("smartstock-branding-updated"));
+
+      setBrandingSuccess("Dashboard name and logo updated successfully.");
+    } catch (err) {
+      console.error("Branding save error:", err);
+
+      setBrandingError(
+        "Failed to save branding settings. LocalStorage may be full.",
+      );
+    } finally {
+      setSavingBranding(false);
+    }
   };
 
-  const inputClass = "w-full bg-transparent text-sm outline-none";
+  // ================= LOADING UI =================
 
-  // ================= LOADING =================
   if (loading) {
     return (
-      <div
-        className="flex min-h-[70vh] items-center justify-center"
-        style={{ color: "var(--primary)" }}
-      >
-        <Loader2 size={30} className="animate-spin" />
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2
+            size={32}
+            className="animate-spin"
+            style={{ color: "var(--primary)" }}
+          />
+
+          <p style={{ color: "var(--text-secondary)" }}>Loading profile...</p>
+        </div>
       </div>
     );
   }
 
-  // ================= PROFILE PAGE =================
+  // ================= MAIN UI =================
+
   return (
     <div
-      className="min-h-screen px-4 pb-8 pt-6 sm:px-6 lg:px-8"
+      className="min-h-screen p-4 md:p-6 lg:p-8"
       style={{
+        background: "var(--background)",
         color: "var(--heading)",
       }}
     >
-      <div className="mx-auto max-w-5xl">
-        {/* ================= HEADER ================= */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto">
+        {/* ================= PAGE HEADER ================= */}
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <div className="mb-2 flex items-center gap-2">
-              <UserRound size={24} style={{ color: "var(--primary)" }} />
+            <h1 className="text-2xl md:text-3xl font-bold">My Profile</h1>
 
-              <h1 className="text-2xl font-bold">My Profile</h1>
-            </div>
-
-            <p className="text-sm" style={muted}>
-              Manage your personal information and account details.
+            <p
+              className="text-sm mt-2"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Manage your personal information and dashboard settings.
             </p>
           </div>
 
           <Link
             to="/admin/dashboard"
-            className="flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:opacity-80"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all hover:opacity-80"
             style={{
-              borderColor: "var(--border)",
-              backgroundColor: "var(--surface)",
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
               color: "var(--heading)",
             }}
           >
@@ -376,252 +499,589 @@ function AdminProfilePage() {
         </div>
 
         {/* ================= MAIN GRID ================= */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
-          {/* ================= PROFILE CARD ================= */}
-          <div className="h-fit rounded-2xl border p-6" style={cardStyle}>
-            <div className="flex flex-col items-center text-center">
-              {/* ADMIN INITIAL - NO PHOTO UPLOAD */}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* ================= LEFT PROFILE CARD ================= */}
+
+          <div className="lg:col-span-1">
+            <div
+              className="rounded-2xl p-6 text-center sticky top-6"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              {/* Avatar */}
+
               <div
-                className="mb-4 flex h-28 w-28 items-center justify-center rounded-full border-4"
+                className="w-24 h-24 mx-auto rounded-full flex items-center justify-center text-3xl font-bold mb-4"
                 style={{
-                  backgroundColor: "var(--light-beige)",
-                  borderColor: "var(--champagne)",
+                  background: "var(--light-beige)",
+                  color: "var(--primary)",
+                  border: "3px solid var(--champagne)",
                 }}
               >
-                <span
-                  className="text-5xl font-bold uppercase"
-                  style={{ color: "var(--primary)" }}
-                >
-                  {formData.fullName.trim().charAt(0) || "A"}
-                </span>
+                {formData.fullName
+                  ? formData.fullName.charAt(0).toUpperCase()
+                  : "A"}
               </div>
 
-              <h2 className="text-lg font-bold">
-                {formData.fullName || "Admin User"}
+              <h2 className="text-xl font-bold break-words">
+                {formData.fullName || "Admin"}
               </h2>
 
-              <p className="mt-1 text-sm" style={muted}>
+              <p
+                className="text-sm mt-1 break-all"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 {formData.email}
               </p>
 
-              <span
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize"
+              <div
+                className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full text-xs font-semibold capitalize"
                 style={{
-                  backgroundColor: "var(--light-beige)",
+                  background: "var(--light-beige)",
                   color: "var(--primary)",
                 }}
               >
-                <ShieldCheck size={14} />
-                {formData.role}
-              </span>
-            </div>
+                <ShieldCheck size={15} />
+                {formData.role || "Admin"}
+              </div>
 
-            <div
-              className="mt-6 border-t pt-5"
-              style={{ borderColor: "var(--border)" }}
-            >
-              <p className="text-xs leading-6" style={muted}>
-                Your profile information is stored securely in your SmartStock
-                AI account.
-              </p>
+              <div
+                className="mt-6 pt-5 text-left space-y-4"
+                style={{
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center"
+                    style={{
+                      background: "var(--light-beige)",
+                      color: "var(--primary)",
+                    }}
+                  >
+                    <Mail size={17} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p
+                      className="text-xs"
+                      style={{
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      Email Address
+                    </p>
+
+                    <p className="text-sm font-medium break-all">
+                      {formData.email}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center"
+                    style={{
+                      background: "var(--light-beige)",
+                      color: "var(--primary)",
+                    }}
+                  >
+                    <Phone size={17} />
+                  </div>
+
+                  <div>
+                    <p
+                      className="text-xs"
+                      style={{
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      Phone Number
+                    </p>
+
+                    <p className="text-sm font-medium">
+                      {formData.phone || "Not provided"}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* ================= RIGHT CONTENT ================= */}
-          <div className="space-y-6">
-            {/* ================= PERSONAL INFORMATION ================= */}
-            <div className="rounded-2xl border p-5 sm:p-7" style={cardStyle}>
-              <div className="mb-6">
-                <h2 className="text-lg font-bold">Personal Information</h2>
 
-                <p className="mt-1 text-sm" style={muted}>
-                  Update your personal details below.
-                </p>
+          <div className="lg:col-span-2 space-y-6">
+            {/* ================= PERSONAL INFORMATION ================= */}
+
+            <section
+              className="rounded-2xl p-5 md:p-6"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              <div className="flex items-center gap-3 mb-6">
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{
+                    background: "var(--light-beige)",
+                    color: "var(--primary)",
+                  }}
+                >
+                  <UserRound size={21} />
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold">Personal Information</h2>
+
+                  <p
+                    className="text-xs mt-1"
+                    style={{
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Update your personal details.
+                  </p>
+                </div>
               </div>
 
-              <form onSubmit={handleSave} className="space-y-5">
-                {/* FULL NAME */}
-                <div>
-                  <label
-                    className="mb-2 block text-sm font-semibold"
-                    style={heading}
-                  >
-                    Full Name
-                  </label>
-
-                  <div
-                    className="flex h-12 items-center gap-3 rounded-xl border px-3"
-                    style={fieldWrap}
-                  >
-                    <UserRound size={18} style={muted} />
-
-                    <input
-                      type="text"
-                      name="fullName"
-                      value={formData.fullName}
-                      onChange={handleChange}
-                      placeholder="Enter your full name"
-                      className={inputClass}
-                      style={heading}
-                      required
-                    />
-                  </div>
+              {success && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(34,197,94,0.10)",
+                    color: "#16a34a",
+                  }}
+                >
+                  <CheckCircle2 size={18} />
+                  {success}
                 </div>
+              )}
 
-                {/* EMAIL */}
-                <div>
-                  <label
-                    className="mb-2 block text-sm font-semibold"
-                    style={heading}
-                  >
-                    Email Address
-                  </label>
-
-                  <div
-                    className="flex h-12 items-center gap-3 rounded-xl border px-3"
-                    style={{
-                      backgroundColor: "var(--light-beige)",
-                      borderColor: "var(--border)",
-                    }}
-                  >
-                    <Mail size={18} style={muted} />
-
-                    <input
-                      type="email"
-                      value={formData.email}
-                      readOnly
-                      className={`${inputClass} cursor-not-allowed`}
-                      style={muted}
-                    />
-                  </div>
+              {error && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(239,68,68,0.10)",
+                    color: "#dc2626",
+                  }}
+                >
+                  <AlertCircle size={18} />
+                  {error}
                 </div>
+              )}
 
-                {/* PHONE */}
-                <div>
-                  <label
-                    className="mb-2 block text-sm font-semibold"
-                    style={heading}
-                  >
-                    Phone Number
-                  </label>
+              <form onSubmit={handleSave}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Full Name */}
 
-                  <div
-                    className="flex h-12 items-center gap-3 rounded-xl border px-3"
-                    style={fieldWrap}
-                  >
-                    <Phone size={18} style={muted} />
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Full Name
+                    </label>
 
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      placeholder="Enter your phone number"
-                      className={inputClass}
-                      style={heading}
-                    />
-                  </div>
-                </div>
+                    <div className="relative">
+                      <UserRound
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
 
-                {/* ROLE */}
-                <div>
-                  <label
-                    className="mb-2 block text-sm font-semibold"
-                    style={heading}
-                  >
-                    Account Role
-                  </label>
-
-                  <div
-                    className="flex h-12 items-center gap-3 rounded-xl border px-3"
-                    style={{
-                      backgroundColor: "var(--light-beige)",
-                      borderColor: "var(--border)",
-                    }}
-                  >
-                    <ShieldCheck
-                      size={18}
-                      style={{ color: "var(--primary)" }}
-                    />
-
-                    <input
-                      type="text"
-                      value={formData.role}
-                      readOnly
-                      className={`${inputClass} cursor-not-allowed capitalize`}
-                      style={muted}
-                    />
-                  </div>
-                </div>
-
-                {/* SUCCESS MESSAGE */}
-                {successMessage && (
-                  <div
-                    className="rounded-xl border px-4 py-3 text-sm font-medium"
-                    style={{
-                      backgroundColor: "rgba(95,111,92,0.10)",
-                      borderColor: "var(--primary)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 size={17} />
-                      {successMessage}
+                      <input
+                        type="text"
+                        name="fullName"
+                        value={formData.fullName}
+                        onChange={handleChange}
+                        placeholder="Enter your full name"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl outline-none text-sm"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
                     </div>
                   </div>
-                )}
 
-                {/* ERROR MESSAGE */}
-                {errorMessage && (
-                  <div
-                    className="rounded-xl border px-4 py-3 text-sm font-medium"
-                    style={{
-                      backgroundColor: "rgba(217,75,75,0.08)",
-                      borderColor: "#D94B4B",
-                      color: "#D94B4B",
-                    }}
-                  >
-                    {errorMessage}
+                  {/* Email */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Email Address
+                    </label>
+
+                    <div className="relative">
+                      <Mail
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type="email"
+                        value={formData.email}
+                        disabled
+                        className="w-full pl-10 pr-4 py-3 rounded-xl outline-none text-sm opacity-70 cursor-not-allowed"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+                    </div>
+
+                    <p
+                      className="text-xs mt-1"
+                      style={{
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      Email address cannot be changed here.
+                    </p>
                   </div>
-                )}
 
-                {/* SAVE BUTTON */}
-                <div
-                  className="flex justify-end border-t pt-5"
-                  style={{ borderColor: "var(--border)" }}
-                >
+                  {/* Phone */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Phone Number
+                    </label>
+
+                    <div className="relative">
+                      <Phone
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleChange}
+                        placeholder="Enter phone number"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl outline-none text-sm"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Role */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Account Role
+                    </label>
+
+                    <div className="relative">
+                      <ShieldCheck
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type="text"
+                        value={formData.role}
+                        disabled
+                        className="w-full pl-10 pr-4 py-3 rounded-xl outline-none text-sm opacity-70 cursor-not-allowed capitalize"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end mt-6">
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex min-w-[150px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
                     style={{
                       background: "var(--gold-gradient)",
-                      boxShadow: "var(--shadow)",
                     }}
                   >
                     {saving ? (
-                      <>
-                        <Loader2 size={17} className="animate-spin" />
-                        Saving...
-                      </>
+                      <Loader2 size={17} className="animate-spin" />
                     ) : (
-                      <>
-                        <Save size={17} />
-                        Save Changes
-                      </>
+                      <Save size={17} />
                     )}
+
+                    {saving ? "Saving..." : "Save Changes"}
                   </button>
                 </div>
               </form>
-            </div>
+            </section>
+
+            {/* ================= DASHBOARD BRANDING ================= */}
+
+            <section
+              className="rounded-2xl p-5 md:p-6"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              <div className="flex items-center gap-3 mb-6">
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{
+                    background: "var(--light-beige)",
+                    color: "var(--primary)",
+                  }}
+                >
+                  <Palette size={21} />
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold">Dashboard Branding</h2>
+
+                  <p
+                    className="text-xs mt-1"
+                    style={{
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Customize your dashboard name and logo.
+                  </p>
+                </div>
+              </div>
+
+              {/* Branding Messages */}
+
+              {brandingSuccess && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(34,197,94,0.10)",
+                    color: "#16a34a",
+                  }}
+                >
+                  <CheckCircle2 size={18} />
+                  {brandingSuccess}
+                </div>
+              )}
+
+              {brandingError && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(239,68,68,0.10)",
+                    color: "#dc2626",
+                  }}
+                >
+                  <AlertCircle size={18} />
+                  {brandingError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveBranding}>
+                {/* Dashboard Name */}
+
+                <div className="mb-6">
+                  <label className="block text-sm font-medium mb-2">
+                    Dashboard Name
+                  </label>
+
+                  <div className="relative">
+                    <Building2
+                      size={18}
+                      className="absolute left-3 top-1/2 -translate-y-1/2"
+                      style={{
+                        color: "var(--text-secondary)",
+                      }}
+                    />
+
+                    <input
+                      type="text"
+                      name="dashboardName"
+                      value={branding.dashboardName}
+                      onChange={handleBrandingChange}
+                      placeholder="Enter dashboard name"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl outline-none text-sm"
+                      style={{
+                        background: "var(--background)",
+                        border: "1px solid var(--border)",
+                        color: "var(--heading)",
+                      }}
+                    />
+                  </div>
+
+                  <p
+                    className="text-xs mt-2"
+                    style={{
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    This name can be displayed in your dashboard navigation and
+                    header.
+                  </p>
+                </div>
+
+                {/* Dashboard Logo */}
+
+                <div>
+                  <label className="block text-sm font-medium mb-3">
+                    Dashboard Logo
+                  </label>
+
+                  <div
+                    className="rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5"
+                    style={{
+                      background: "var(--background)",
+                      border: "1px dashed var(--border)",
+                    }}
+                  >
+                    {/* Logo Preview */}
+
+                    <div
+                      className="w-28 h-28 shrink-0 rounded-xl flex items-center justify-center overflow-hidden"
+                      style={{
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      {branding.dashboardLogo ? (
+                        <img
+                          src={branding.dashboardLogo}
+                          alt="Dashboard Logo"
+                          className="w-full h-full object-contain p-2"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2">
+                          <ImagePlus
+                            size={30}
+                            style={{
+                              color: "var(--text-secondary)",
+                            }}
+                          />
+
+                          <span
+                            className="text-xs"
+                            style={{
+                              color: "var(--text-secondary)",
+                            }}
+                          >
+                            No Logo
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Upload Controls */}
+
+                    <div className="flex-1 text-center sm:text-left">
+                      <p className="text-sm font-semibold mb-2">
+                        Upload your dashboard logo
+                      </p>
+
+                      <p
+                        className="text-xs mb-4"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        PNG, JPG, JPEG or WebP. Maximum size: 1 MB.
+                      </p>
+
+                      <div className="flex flex-wrap justify-center sm:justify-start gap-3">
+                        <label
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium cursor-pointer transition-all hover:opacity-80"
+                          style={{
+                            background: "var(--light-beige)",
+                            color: "var(--primary)",
+                            border: "1px solid var(--border)",
+                          }}
+                        >
+                          <ImagePlus size={17} />
+                          Choose Logo
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg,image/webp"
+                            onChange={handleLogoUpload}
+                            className="hidden"
+                          />
+                        </label>
+
+                        {branding.dashboardLogo && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveLogo}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all hover:opacity-80"
+                            style={{
+                              background: "rgba(239,68,68,0.10)",
+                              color: "#dc2626",
+                              border: "1px solid rgba(239,68,68,0.20)",
+                            }}
+                          >
+                            <Trash2 size={16} />
+                            Remove Logo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Save Branding */}
+
+                <div className="flex justify-end mt-6">
+                  <button
+                    type="submit"
+                    disabled={savingBranding}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
+                    style={{
+                      background: "var(--gold-gradient)",
+                    }}
+                  >
+                    {savingBranding ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <Save size={17} />
+                    )}
+
+                    {savingBranding ? "Saving..." : "Save Branding"}
+                  </button>
+                </div>
+              </form>
+            </section>
 
             {/* ================= CHANGE PASSWORD ================= */}
-            <div className="rounded-2xl border p-5 sm:p-7" style={cardStyle}>
-              <div className="mb-6 flex items-center gap-3">
+
+            <section
+              className="rounded-2xl p-5 md:p-6"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                boxShadow: "var(--shadow)",
+              }}
+            >
+              <div className="flex items-center gap-3 mb-6">
                 <div
-                  className="flex h-11 w-11 items-center justify-center rounded-xl"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center"
                   style={{
-                    backgroundColor: "var(--light-beige)",
+                    background: "var(--light-beige)",
                     color: "var(--primary)",
                   }}
                 >
@@ -631,156 +1091,211 @@ function AdminProfilePage() {
                 <div>
                   <h2 className="text-lg font-bold">Change Password</h2>
 
-                  <p className="mt-1 text-sm" style={muted}>
-                    Update your account password securely.
+                  <p
+                    className="text-xs mt-1"
+                    style={{
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Keep your account secure with a strong password.
                   </p>
                 </div>
               </div>
 
-              <form onSubmit={handleChangePassword} className="space-y-5">
-                {[
-                  {
-                    label: "Current Password",
-                    name: "currentPassword",
-                    show: showCurrentPassword,
-                    toggle: () => setShowCurrentPassword((v) => !v),
-                    placeholder: "Enter current password",
-                    auto: "current-password",
-                    icon: KeyRound,
-                  },
-                  {
-                    label: "New Password",
-                    name: "newPassword",
-                    show: showNewPassword,
-                    toggle: () => setShowNewPassword((v) => !v),
-                    placeholder: "Enter new password",
-                    auto: "new-password",
-                    icon: LockKeyhole,
-                  },
-                  {
-                    label: "Confirm New Password",
-                    name: "confirmPassword",
-                    show: showConfirmPassword,
-                    toggle: () => setShowConfirmPassword((v) => !v),
-                    placeholder: "Confirm new password",
-                    auto: "new-password",
-                    icon: LockKeyhole,
-                  },
-                ].map((field) => {
-                  const Icon = field.icon;
-
-                  return (
-                    <div key={field.name}>
-                      <label
-                        className="mb-2 block text-sm font-semibold"
-                        style={heading}
-                      >
-                        {field.label}
-                      </label>
-
-                      <div
-                        className="flex h-12 items-center gap-3 rounded-xl border px-3"
-                        style={fieldWrap}
-                      >
-                        <Icon size={18} style={muted} />
-
-                        <input
-                          type={field.show ? "text" : "password"}
-                          name={field.name}
-                          value={passwordData[field.name]}
-                          onChange={handlePasswordChange}
-                          placeholder={field.placeholder}
-                          className={inputClass}
-                          style={heading}
-                          autoComplete={field.auto}
-                          minLength={
-                            field.name !== "currentPassword" ? 6 : undefined
-                          }
-                          required
-                        />
-
-                        <button
-                          type="button"
-                          onClick={field.toggle}
-                          aria-label={`Toggle ${field.label} visibility`}
-                        >
-                          {field.show ? (
-                            <EyeOff size={18} style={muted} />
-                          ) : (
-                            <Eye size={18} style={muted} />
-                          )}
-                        </button>
-                      </div>
-
-                      {field.name === "newPassword" && (
-                        <p className="mt-1 text-xs" style={muted}>
-                          Minimum 6 characters.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {/* PASSWORD SUCCESS */}
-                {passwordSuccess && (
-                  <div
-                    className="rounded-xl border px-4 py-3 text-sm font-medium"
-                    style={{
-                      backgroundColor: "rgba(95,111,92,0.10)",
-                      borderColor: "var(--primary)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 size={17} />
-                      {passwordSuccess}
-                    </div>
-                  </div>
-                )}
-
-                {/* PASSWORD ERROR */}
-                {passwordError && (
-                  <div
-                    className="rounded-xl border px-4 py-3 text-sm font-medium"
-                    style={{
-                      backgroundColor: "rgba(217,75,75,0.08)",
-                      borderColor: "#D94B4B",
-                      color: "#D94B4B",
-                    }}
-                  >
-                    {passwordError}
-                  </div>
-                )}
-
-                {/* CHANGE PASSWORD BUTTON */}
+              {passwordSuccess && (
                 <div
-                  className="flex justify-end border-t pt-5"
-                  style={{ borderColor: "var(--border)" }}
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(34,197,94,0.10)",
+                    color: "#16a34a",
+                  }}
                 >
+                  <CheckCircle2 size={18} />
+                  {passwordSuccess}
+                </div>
+              )}
+
+              {passwordError && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl mb-5 text-sm"
+                  style={{
+                    background: "rgba(239,68,68,0.10)",
+                    color: "#dc2626",
+                  }}
+                >
+                  <AlertCircle size={18} />
+                  {passwordError}
+                </div>
+              )}
+
+              <form onSubmit={handleChangePassword}>
+                <div className="space-y-5">
+                  {/* Current Password */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Current Password
+                    </label>
+
+                    <div className="relative">
+                      <KeyRound
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type={showCurrentPassword ? "text" : "password"}
+                        name="currentPassword"
+                        value={passwordData.currentPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Enter current password"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl outline-none text-sm"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowCurrentPassword(!showCurrentPassword)
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {showCurrentPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* New Password */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      New Password
+                    </label>
+
+                    <div className="relative">
+                      <LockKeyhole
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        name="newPassword"
+                        value={passwordData.newPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Enter new password"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl outline-none text-sm"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {showNewPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Confirm Password */}
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Confirm New Password
+                    </label>
+
+                    <div className="relative">
+                      <LockKeyhole
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      />
+
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        value={passwordData.confirmPassword}
+                        onChange={handlePasswordChange}
+                        placeholder="Confirm new password"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl outline-none text-sm"
+                        style={{
+                          background: "var(--background)",
+                          border: "1px solid var(--border)",
+                          color: "var(--heading)",
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowConfirmPassword(!showConfirmPassword)
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2"
+                        style={{
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end mt-6">
                   <button
                     type="submit"
                     disabled={changingPassword}
-                    className="flex min-w-[180px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
                     style={{
-                      backgroundColor: "var(--primary)",
-                      boxShadow: "var(--shadow)",
+                      background: "var(--gold-gradient)",
                     }}
                   >
                     {changingPassword ? (
-                      <>
-                        <Loader2 size={17} className="animate-spin" />
-                        Updating Password...
-                      </>
+                      <Loader2 size={17} className="animate-spin" />
                     ) : (
-                      <>
-                        <LockKeyhole size={17} />
-                        Change Password
-                      </>
+                      <LockKeyhole size={17} />
                     )}
+
+                    {changingPassword ? "Updating..." : "Update Password"}
                   </button>
                 </div>
               </form>
-            </div>
+            </section>
           </div>
         </div>
       </div>

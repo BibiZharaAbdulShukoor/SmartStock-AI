@@ -1,5 +1,9 @@
 const STORAGE_KEY = "smartstock_staff_data_v1";
 
+// =====================================
+// SEED DATA
+// =====================================
+
 const seedData = {
   staff: {
     id: "STF-001",
@@ -139,32 +143,7 @@ const seedData = {
     },
   ],
 
-  activity: [
-    {
-      id: "A-1",
-      text: "Order #1248 marked as Preparing.",
-      time: "Today, 10:35 AM",
-      type: "order",
-    },
-    {
-      id: "A-2",
-      text: "Rental #R102 preparation started.",
-      time: "Today, 09:50 AM",
-      type: "rental",
-    },
-    {
-      id: "A-3",
-      text: "Customer Amina Rahimi viewed.",
-      time: "Yesterday, 04:20 PM",
-      type: "customer",
-    },
-    {
-      id: "A-4",
-      text: "Inventory check task updated.",
-      time: "Yesterday, 02:15 PM",
-      type: "task",
-    },
-  ],
+  activity: [],
 
   notifications: [
     {
@@ -204,6 +183,27 @@ const seedData = {
 };
 
 // =====================================
+// CURRENT USER
+// =====================================
+
+function getCurrentUser() {
+  try {
+    const raw =
+      sessionStorage.getItem("smartstock_current_user") ||
+      localStorage.getItem("smartstock_current_user");
+
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+
+    return parsed?.user || parsed?.profile || parsed;
+  } catch (error) {
+    console.error("Current user read error:", error);
+    return null;
+  }
+}
+
+// =====================================
 // STORAGE
 // =====================================
 
@@ -212,8 +212,11 @@ function read() {
     const raw = localStorage.getItem(STORAGE_KEY);
 
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seedData));
-      return structuredClone(seedData);
+      const initial = structuredClone(seedData);
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+
+      return initial;
     }
 
     const saved = JSON.parse(raw);
@@ -243,9 +246,7 @@ function read() {
         ? saved.customers
         : structuredClone(seedData.customers),
 
-      activity: Array.isArray(saved.activity)
-        ? saved.activity
-        : structuredClone(seedData.activity),
+      activity: Array.isArray(saved.activity) ? saved.activity : [],
 
       notifications: Array.isArray(saved.notifications)
         ? saved.notifications
@@ -262,31 +263,116 @@ function read() {
 }
 
 function write(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 
-  window.dispatchEvent(new Event("smartstock-staff-updated"));
+    window.dispatchEvent(new Event("smartstock-staff-updated"));
 
-  return data;
+    return data;
+  } catch (error) {
+    console.error("Staff storage write error:", error);
+    return data;
+  }
 }
 
 // =====================================
-// HELPERS
+// ACTIVITY ACTOR
 // =====================================
 
-function addActivity(data, text, type) {
+function getActor() {
+  const user = getCurrentUser();
+  const savedStaff = read().staff;
+
+  const userId = user?.uid || user?.id || "";
+
+  const isSameStaff = userId && String(userId) === String(savedStaff?.id);
+
+  const name =
+    user?.fullName ||
+    user?.displayName ||
+    user?.name ||
+    user?.username ||
+    (isSameStaff ? savedStaff?.name : "") ||
+    user?.email ||
+    "Unknown User";
+
+  return {
+    id: userId,
+    name,
+    email: user?.email || "",
+    role: user?.role || "staff",
+  };
+}
+
+// =====================================
+// DATE FORMAT
+// =====================================
+
+function formatActivityDate(timestamp) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  }).format(new Date(timestamp));
+}
+
+// =====================================
+// ACTIVITY LOG
+// =====================================
+
+function addActivity(data, text, type = "info") {
   data.activity = Array.isArray(data.activity) ? data.activity : [];
 
-  data.activity.unshift({
-    id: `A-${Date.now()}`,
+  const timestamp = new Date().toISOString();
+  const actor = getActor();
+
+  const activity = {
+    id: `A-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+
+    title: text,
     text,
-    timestamp: new Date().toISOString(),
-    time: "Just now",
+    description: `${type} activity`,
+
+    actor: actor.name,
+    actorName: actor.name,
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+
     type,
-  });
+
+    timestamp,
+    createdAt: timestamp,
+
+    time: formatActivityDate(timestamp),
+  };
+
+  data.activity.unshift(activity);
+  data.activity = data.activity.slice(0, 100);
+
+  return activity;
+}
+
+export function logStaffActivity(text, type = "info") {
+  const data = read();
+
+  const activity = addActivity(data, text, type);
+
+  write(data);
+
+  return activity;
+}
+
+export function getActivity() {
+  return read().activity;
 }
 
 // =====================================
-// NOTIFICATION CREATION
+// NOTIFICATIONS
 // =====================================
 
 export function addStaffNotification({
@@ -296,10 +382,6 @@ export function addStaffNotification({
   target = "",
 }) {
   const data = read();
-
-  data.notifications = Array.isArray(data.notifications)
-    ? data.notifications
-    : [];
 
   const notification = {
     id: `N-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -319,6 +401,35 @@ export function addStaffNotification({
   return notification;
 }
 
+export function getNotifications() {
+  return read().notifications;
+}
+
+export function markNotificationRead(id) {
+  const data = read();
+
+  data.notifications = data.notifications.map((item) =>
+    item.id === id ? { ...item, read: true } : item,
+  );
+
+  write(data);
+
+  return data.notifications;
+}
+
+export function markAllNotificationsRead() {
+  const data = read();
+
+  data.notifications = data.notifications.map((item) => ({
+    ...item,
+    read: true,
+  }));
+
+  write(data);
+
+  return data.notifications;
+}
+
 // =====================================
 // STAFF PROFILE
 // =====================================
@@ -329,45 +440,34 @@ export function getStaffData() {
 
 export function getStaffProfile() {
   const savedProfile = read().staff;
+  const user = getCurrentUser();
 
-  try {
-    const rawUser =
-      sessionStorage.getItem("smartstock_current_user") ||
-      localStorage.getItem("smartstock_current_user");
+  if (!user) return savedProfile;
 
-    if (!rawUser) return savedProfile;
+  const role = String(user.role || "").toLowerCase();
 
-    const currentUser = JSON.parse(rawUser);
-    const role = String(currentUser.role || "").toLowerCase();
+  return {
+    ...savedProfile,
 
-    return {
-      ...savedProfile,
+    id: user.uid || user.id || savedProfile.id,
 
-      id: currentUser.uid || currentUser.id || savedProfile.id,
+    name: user.fullName || user.displayName || user.name || savedProfile.name,
 
-      name:
-        currentUser.fullName ||
-        currentUser.displayName ||
-        currentUser.name ||
-        savedProfile.name,
+    email: user.email || savedProfile.email,
 
-      email: currentUser.email || savedProfile.email,
-
-      role:
-        role === "manager"
-          ? "Manager"
-          : role === "staff"
-            ? "Staff"
+    role:
+      role === "manager"
+        ? "Manager"
+        : role === "staff"
+          ? "Staff"
+          : role === "admin"
+            ? "Admin"
             : savedProfile.role,
 
-      avatar: currentUser.image || currentUser.avatar || savedProfile.avatar,
+    avatar: user.image || user.avatar || savedProfile.avatar,
 
-      department: currentUser.department || savedProfile.department,
-    };
-  } catch (error) {
-    console.error("Error loading staff profile:", error);
-    return savedProfile;
-  }
+    department: user.department || savedProfile.department,
+  };
 }
 
 export function updateStaffProfile(patch) {
@@ -390,9 +490,88 @@ export function updateStaffProfile(patch) {
 export function getTasks() {
   return read().tasks;
 }
+
+export function updateTask(id, patch) {
+  const data = read();
+
+  const task = data.tasks.find((item) => item.id === id);
+
+  if (!task) return data.tasks;
+
+  const oldStatus = task.status;
+
+  Object.assign(task, patch);
+
+  addActivity(data, `Task "${task.title}" updated.`, "task");
+
+  if (patch.status && patch.status !== oldStatus) {
+    data.notifications.unshift({
+      id: `N-${Date.now()}`,
+      title: "Task status updated",
+      message: `${task.title} is now ${patch.status}.`,
+      type: "task",
+      target: "/staff/tasks",
+      time: "Just now",
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  write(data);
+
+  return data.tasks;
+}
+
+export function addTask(task) {
+  const data = read();
+
+  const newTask = {
+    id: `T-${Date.now()}`,
+    priority: "Medium",
+    status: "Pending",
+    ...task,
+  };
+
+  data.tasks.unshift(newTask);
+
+  addActivity(data, `New task "${newTask.title}" added.`, "task");
+
+  write(data);
+
+  return data.tasks;
+}
+
+export function deleteTask(id) {
+  const data = read();
+
+  const task = data.tasks.find((item) => item.id === id);
+
+  data.tasks = data.tasks.filter((item) => item.id !== id);
+
+  if (task) {
+    addActivity(data, `Task "${task.title || id}" deleted.`, "task");
+  }
+
+  write(data);
+
+  return data.tasks;
+}
+
 // =====================================
 // ADMIN ASSIGNED TASKS
 // =====================================
+
+function readSharedRentals() {
+  try {
+    const raw = localStorage.getItem("smartstock_rentals");
+    const parsed = raw ? JSON.parse(raw) : [];
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error("Error reading shared rentals:", error);
+    return [];
+  }
+}
 
 export function getAssignedTasks() {
   const staff = getStaffProfile();
@@ -401,7 +580,6 @@ export function getAssignedTasks() {
 
   const staffId = String(staff.id);
 
-  // Read orders assigned by admin
   let orders = [];
 
   try {
@@ -411,7 +589,6 @@ export function getAssignedTasks() {
     console.error("Error reading assigned orders:", error);
   }
 
-  // Read rentals assigned by admin
   const rentals = readSharedRentals();
 
   const assignedOrders = (Array.isArray(orders) ? orders : [])
@@ -461,81 +638,6 @@ export function getAssignedTasks() {
 
   return [...assignedOrders, ...assignedRentals];
 }
-export function updateTask(id, patch) {
-  const data = read();
-
-  const task = data.tasks.find((item) => item.id === id);
-
-  if (!task) return data.tasks;
-
-  const oldStatus = task.status;
-
-  Object.assign(task, patch);
-
-  addActivity(data, `Task "${task.title}" updated.`, "task");
-
-  if (patch.status && patch.status !== oldStatus) {
-    data.notifications.unshift({
-      id: `N-${Date.now()}`,
-      title: "Task status updated",
-      message: `${task.title} is now ${patch.status}.`,
-      type: "task",
-      target: "/staff/tasks",
-      time: "Just now",
-      read: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
-
-  write(data);
-
-  return data.tasks;
-}
-
-export function addTask(task) {
-  const data = read();
-
-  const newTask = {
-    id: `T-${Date.now()}`,
-    priority: "Medium",
-    status: "Pending",
-    ...task,
-  };
-
-  data.tasks.unshift(newTask);
-
-  addActivity(data, `New task "${newTask.title}" added.`, "task");
-
-  data.notifications.unshift({
-    id: `N-${Date.now()}`,
-    title: "New task added",
-    message: `Task "${newTask.title}" has been added.`,
-    type: "task",
-    target: "/staff/tasks",
-    time: "Just now",
-    read: false,
-    createdAt: new Date().toISOString(),
-  });
-
-  write(data);
-
-  return data.tasks;
-}
-
-export function deleteTask(id) {
-  const data = read();
-  const task = data.tasks.find((item) => item.id === id);
-
-  data.tasks = data.tasks.filter((item) => item.id !== id);
-
-  if (task) {
-    addActivity(data, `Task "${task.title || id}" deleted.`, "task");
-  }
-
-  write(data);
-
-  return data.tasks;
-}
 
 // =====================================
 // ORDERS
@@ -556,9 +658,13 @@ export function updateOrder(id, status) {
 
   order.status = status;
 
-  addActivity(data, `Order #${id} status changed to ${status}.`, "order");
-
   if (oldStatus !== status) {
+    addActivity(
+      data,
+      `Order #${id} status changed from ${oldStatus} to ${status}.`,
+      "order",
+    );
+
     data.notifications.unshift({
       id: `N-${Date.now()}`,
       title: "Order status updated",
@@ -579,18 +685,6 @@ export function updateOrder(id, status) {
 // =====================================
 // RENTALS
 // =====================================
-
-function readSharedRentals() {
-  try {
-    const raw = localStorage.getItem("smartstock_rentals");
-    const parsed = raw ? JSON.parse(raw) : [];
-
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error("Error reading shared rentals:", error);
-    return [];
-  }
-}
 
 export function getRentals() {
   const staff = getStaffProfile();
@@ -632,21 +726,34 @@ export function updateRental(id, status, patch = {}) {
 
   const oldStatus = rental.status;
 
-  rentals[index] = {
+  const updatedRental = {
     ...rental,
     ...patch,
     ...(status ? { status } : {}),
   };
 
-  localStorage.setItem("smartstock_rentals", JSON.stringify(rentals));
+  rentals[index] = updatedRental;
+
+  try {
+    localStorage.setItem("smartstock_rentals", JSON.stringify(rentals));
+  } catch (error) {
+    console.error("Error updating shared rentals:", error);
+    return getRentals();
+  }
 
   const data = read();
 
-  addActivity(
-    data,
-    `Rental #${id} updated${status ? `: ${status}` : ""}.`,
-    "rental",
-  );
+  const changed =
+    (status && status !== oldStatus) ||
+    Object.keys(patch).some((key) => rental[key] !== updatedRental[key]);
+
+  if (changed) {
+    addActivity(
+      data,
+      `Rental #${id} updated${status ? `: ${status}` : ""}.`,
+      "rental",
+    );
+  }
 
   if (status && status !== oldStatus) {
     data.notifications.unshift({
@@ -707,59 +814,6 @@ export function updateCustomer(id, patch) {
   write(data);
 
   return data.customers;
-}
-
-// =====================================
-// ACTIVITY
-// =====================================
-
-export function logStaffActivity(text, type = "order") {
-  const data = read();
-
-  addActivity(data, text, type);
-
-  data.activity = data.activity.slice(0, 50);
-
-  write(data);
-
-  return data.activity;
-}
-
-export function getActivity() {
-  return read().activity;
-}
-
-// =====================================
-// NOTIFICATIONS
-// =====================================
-
-export function getNotifications() {
-  return read().notifications;
-}
-
-export function markNotificationRead(id) {
-  const data = read();
-
-  data.notifications = data.notifications.map((notification) =>
-    notification.id === id ? { ...notification, read: true } : notification,
-  );
-
-  write(data);
-
-  return data.notifications;
-}
-
-export function markAllNotificationsRead() {
-  const data = read();
-
-  data.notifications = data.notifications.map((notification) => ({
-    ...notification,
-    read: true,
-  }));
-
-  write(data);
-
-  return data.notifications;
 }
 
 // =====================================
